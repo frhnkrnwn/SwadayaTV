@@ -3,7 +3,6 @@ package com.swadaya.tv;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.provider.Settings;
-import android.util.Base64;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +12,7 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
 import java.text.SimpleDateFormat;
+import java.util.Base64;
 import java.util.Date;
 import java.util.Locale;
 
@@ -195,8 +195,11 @@ final class Aktivasi {
             byte[] tandaTangan = base32Decode(bagian[1]);
             String payload = new String(payloadBytes, StandardCharsets.UTF_8);
 
+            // java.util.Base64 (API 26+), not android.util.Base64: the Android one is a stub
+            // in JVM unit tests, where it returns null and every valid token looks invalid.
             PublicKey kunciPublik = KeyFactory.getInstance("EC").generatePublic(
-                    new X509EncodedKeySpec(Base64.decode(kunciPublikBase64, Base64.DEFAULT)));
+                    new X509EncodedKeySpec(Base64.getDecoder()
+                            .decode(kunciPublikBase64.replaceAll("\\s", ""))));
             Signature sig = Signature.getInstance("SHA256withECDSA");
             sig.initVerify(kunciPublik);
             sig.update(payloadBytes);
