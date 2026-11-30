@@ -1340,6 +1340,26 @@ final class SettingsScreen {
         out.add(info("Version", version));
         out.add(info("Installed", installed));
         out.add(info("APK size", (new File(ctx.getPackageCodePath()).length() / 1024) + " KB"));
+        // Activation: this TV's device code, its status, and where a bought code is entered.
+        // The check itself (Aktivasi) is offline and holds only the developer's public key.
+        Row dev = info("Device code", Aktivasi.getKodePerangkat(ctx));
+        dev.heading = "Activation";
+        out.add(dev);
+        out.add(info("Activation", Aktivasi.teksStatus(ctx)));
+        Row enter = new Row(ACTION, "Enter activation code");
+        enter.sub = "The code you received after paying. Easiest pasted with the phone remote";
+        enter.action = this::enterActivationCode;
+        out.add(enter);
+        if (Aktivasi.punyaToken(ctx)) {
+            Row remove = new Row(ACTION, "Remove activation code");
+            remove.sub = "This TV goes back to not activated";
+            remove.action = () -> {
+                Aktivasi.hapusToken(ctx);
+                Toast.makeText(ctx, "Activation code removed", Toast.LENGTH_SHORT).show();
+                refreshRows();
+            };
+            out.add(remove);
+        }
         out.add(updateRow());
         Row tv = new Row(ACTION, "TV settings");
         tv.sub = "Android Settings: network, display, sound, apps";
@@ -1360,6 +1380,30 @@ final class SettingsScreen {
                 : "Off: turn it on for the Files tab and the Wallpapers folder";
         files.action = this::openAllFilesAccess;
         out.add(files);
+    }
+
+    /** Settings → About → Activation → Enter activation code: the same EditText dialog as
+     *  Home → User name. The result is Aktivasi's verdict, shown as a toast, and the About
+     *  rows are rebuilt so the status line is current. */
+    private void enterActivationCode() {
+        android.widget.EditText input = new android.widget.EditText(ctx);
+        input.setHint("Paste the activation code");
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Activation code")
+                .setView(input)
+                .setPositiveButton("Save", (d, w) -> {
+                    Aktivasi.Status s = Aktivasi.simpanToken(ctx, input.getText().toString());
+                    String msg;
+                    switch (s) {
+                        case AKTIF: msg = "Activated. Thank you!"; break;
+                        case KEDALUWARSA: msg = "That code has expired"; break;
+                        default: msg = "That code isn't valid for this TV"; break;
+                    }
+                    Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show();
+                    refreshRows();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /** Settings → About → Usage access: Android's Usage access list, where this app is turned on. */

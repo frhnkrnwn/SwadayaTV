@@ -1,0 +1,209 @@
+package com.swadaya.tv;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.provider.Settings;
+import android.util.Base64;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Activation (Settings → About → Activation): an offline licence check with no server and no
+ * added libraries, so the APK stays small. A token is a signed statement
+ * "SWTV1|&lt;device code&gt;|&lt;expiry&gt;|&lt;tier&gt;" (expiry 0 = permanent, else yyyyMMdd),
+ * Base32-encoded with its ECDSA P-256 signature: {@code <payload>.<signature>}.
+ *
+ * <p>This class holds only the <b>public</b> key, which can verify a token but never make one.
+ * Tokens are made on the developer's computer by generator_aktivasi.py, which holds the private
+ * key; decompiling the APK therefore yields nothing that can forge a token. A token is bound to
+ * one TV's device code, so a shared token is useless on another TV.
+ *
+ * <p>Usage: show {@link #getKodePerangkat} on the TV, store a bought token with
+ * {@link #simpanToken}, and gate a Pro feature on {@code cekStatus(ctx) == Status.AKTIF}.
+ */
+final class Aktivasi {
+
+    // The public half of the developer's signing key (generator_aktivasi.py init printed it).
+    private static final String KUNCI_PUBLIK_BASE64 =
+            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9wBCmMo75+4Bj/OxdBGnaCnfxPhFCqAV0LNbGZXq/QzS74wauyGHbRnHzjwgd+XJQBSwaWyiTSH/Q/oVdudJog==";
+
+    private static final String PREFS = "aktivasi";
+    private static final String KEY_TOKEN = "token";
+    private static final String ALFABET_B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+    enum Status { BELUM_AKTIVASI, AKTIF, KEDALUWARSA, TOKEN_TIDAK_VALID }
+
+    private Aktivasi() {}
+
+    // ------------------------------------------------------------------ device code
+
+    /**
+     * This TV's device code, 10 characters like "K7X9M-P2Q8R": the first 10 Base32 characters
+     * of the SHA-256 of its ANDROID_ID. Stable across reinstalls, different on every TV, and
+     * changed only by a factory reset (the buyer then asks for a fresh token).
+     */
+    static String getKodePerangkat(Context ctx) {
+        String androidId = Settings.Secure.getString(
+                ctx.getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (androidId == null) androidId = "tidak-ada-id";
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(androidId.getBytes(StandardCharsets.UTF_8));
+            String mentah = base32Encode(hash).substring(0, 10);
+            return mentah.substring(0, 5) + "-" + mentah.substring(5);
+        } catch (Exception e) {
+            return "ERROR-IDDEV";
+        }
+    }
+
+    private static String normalisasiKode(String kode) {
+        return kode.replace("-", "").replace(" ", "").trim().toUpperCase(Locale.US);
+    }
+
+    // ------------------------------------------------------------------ stored token
+
+    /** Stores a token the buyer typed or pasted, and returns what it checks out as. */
+    static Status simpanToken(Context ctx, String token) {
+        String bersih = token.replaceAll("\\s", "").toUpperCase(Locale.US);
+        prefs(ctx).edit().putString(KEY_TOKEN, bersih).apply();
+        return cekStatus(ctx);
+    }
+
+    static void hapusToken(Context ctx) {
+        prefs(ctx).edit().remove(KEY_TOKEN).apply();
+    }
+
+    static boolean punyaToken(Context ctx) {
+        String t = prefs(ctx).getString(KEY_TOKEN, null);
+        return t != null && !t.isEmpty();
+    }
+
+    static Status cekStatus(Context ctx) {
+        String token = prefs(ctx).getString(KEY_TOKEN, null);
+        if (token == null || token.isEmpty()) return Status.BELUM_AKTIVASI;
+        return verifikasiToken(token, normalisasiKode(getKodePerangkat(ctx)), hariIni(),
+                KUNCI_PUBLIK_BASE64);
+    }
+
+    /** One line for the Settings row: "Active", "Active until 31 Dec 2027", and so on. */
+    static String teksStatus(Context ctx) {
+        Status s = cekStatus(ctx);
+        switch (s) {
+            case AKTIF: {
+                String sampai = bidangPayload(ctx, 2);
+                if (sampai == null || "0".equals(sampai)) return "Active";
+                try {
+                    Date d = new SimpleDateFormat("yyyyMMdd", Locale.US).parse(sampai);
+                    return "Active until " + new SimpleDateFormat("d MMM yyyy", Locale.US).format(d);
+                } catch (Exception e) {
+                    return "Active";
+                }
+            }
+            case KEDALUWARSA: return "Expired";
+            case TOKEN_TIDAK_VALID: return "Code not valid for this TV";
+            default: return "Not activated";
+        }
+    }
+
+    /** A field of the stored token's payload, or null when there is no readable token. */
+    private static String bidangPayload(Context ctx, int indeks) {
+        try {
+            String token = prefs(ctx).getString(KEY_TOKEN, null);
+            if (token == null) return null;
+            String[] bagian = token.split("\\.");
+            if (bagian.length != 2) return null;
+            String payload = new String(base32Decode(bagian[0]), StandardCharsets.UTF_8);
+            String[] f = payload.split("\\|");
+            return f.length == 4 ? f[indeks] : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String hariIni() {
+        return new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+    }
+
+    private static SharedPreferences prefs(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    // ------------------------------------------------------------------ verification
+
+    /**
+     * The whole check, free of Android calls so unit tests can drive it: split the token,
+     * verify the signature against the payload, match the device code, then the expiry.
+     * {@code hariIni} is yyyyMMdd; {@code kodePerangkat} is already normalised (no dashes).
+     */
+    static Status verifikasiToken(String token, String kodePerangkat, String hariIni,
+                                  String kunciPublikBase64) {
+        try {
+            String[] bagian = token.split("\\.");
+            if (bagian.length != 2) return Status.TOKEN_TIDAK_VALID;
+
+            byte[] payloadBytes = base32Decode(bagian[0]);
+            byte[] tandaTangan = base32Decode(bagian[1]);
+            String payload = new String(payloadBytes, StandardCharsets.UTF_8);
+
+            PublicKey kunciPublik = KeyFactory.getInstance("EC").generatePublic(
+                    new X509EncodedKeySpec(Base64.decode(kunciPublikBase64, Base64.DEFAULT)));
+            Signature sig = Signature.getInstance("SHA256withECDSA");
+            sig.initVerify(kunciPublik);
+            sig.update(payloadBytes);
+            if (!sig.verify(tandaTangan)) return Status.TOKEN_TIDAK_VALID;
+
+            String[] f = payload.split("\\|");
+            if (f.length != 4 || !"SWTV1".equals(f[0])) return Status.TOKEN_TIDAK_VALID;
+            if (!f[1].equals(kodePerangkat)) return Status.TOKEN_TIDAK_VALID; // another TV's token
+            if (!"0".equals(f[2]) && hariIni.compareTo(f[2]) > 0) return Status.KEDALUWARSA;
+            return Status.AKTIF;
+        } catch (Exception e) {
+            return Status.TOKEN_TIDAK_VALID;
+        }
+    }
+
+    // ------------------------------------------------------------------ Base32
+
+    // RFC 4648 Base32 without padding. Android has Base64 but no Base32, so these two small
+    // functions stand in for it; no library, no APK growth worth measuring.
+    static String base32Encode(byte[] data) {
+        StringBuilder sb = new StringBuilder();
+        int buffer = 0, sisaBit = 0;
+        for (byte b : data) {
+            buffer = (buffer << 8) | (b & 0xFF);
+            sisaBit += 8;
+            while (sisaBit >= 5) {
+                sisaBit -= 5;
+                sb.append(ALFABET_B32.charAt((buffer >> sisaBit) & 31));
+            }
+        }
+        if (sisaBit > 0) sb.append(ALFABET_B32.charAt((buffer << (5 - sisaBit)) & 31));
+        return sb.toString();
+    }
+
+    static byte[] base32Decode(String teks) {
+        teks = teks.toUpperCase(Locale.US);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int buffer = 0, sisaBit = 0;
+        for (int i = 0; i < teks.length(); i++) {
+            int nilai = ALFABET_B32.indexOf(teks.charAt(i));
+            if (nilai < 0) throw new IllegalArgumentException("bad base32 character");
+            buffer = (buffer << 5) | nilai;
+            sisaBit += 5;
+            if (sisaBit >= 8) {
+                sisaBit -= 8;
+                out.write((buffer >> sisaBit) & 0xFF);
+            }
+        }
+        return out.toByteArray();
+    }
+}
