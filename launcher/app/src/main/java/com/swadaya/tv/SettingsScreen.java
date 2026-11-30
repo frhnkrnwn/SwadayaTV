@@ -1464,7 +1464,7 @@ final class SettingsScreen {
         android.widget.TextView steps = new android.widget.TextView(ctx);
         steps.setText("1. Scan with any e-wallet or banking app. The account is WARUNG BABEH PASAR (DANA Bisnis).\n"
                 + "2. Pay exactly " + Aktivasi.teksHarga(ctx) + " — this TV's unique amount (the minimum is Rp5.000).\n"
-                + "3. Send this TV's device code, " + Aktivasi.getKodePerangkat(ctx) + ", and your payment proof to the developer.\n"
+                + "3. WhatsApp the developer at 0822-5893-4843: send this TV's device code, " + Aktivasi.getKodePerangkat(ctx) + ", and your payment proof.\n"
                 + "4. Enter the activation code you get back under \"Enter activation code\".");
         steps.setPadding(0, pad, 0, 0);
         box.addView(steps);
