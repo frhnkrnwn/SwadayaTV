@@ -178,7 +178,14 @@ final class RemoteSettings {
                 JSONArray items = wallpapers().getJSONArray("items");
                 for (int i = 0; i < items.length(); i++) {
                     if (items.getJSONObject(i).getString("id").equals(v)) {
-                        LauncherSettings.setWallpaper(ctx, (String) v);
+                        String id = (String) v;
+                        // A photo of your own is Pro, from the phone just as on the TV.
+                        if ((Wallpapers.CUSTOM.equals(id) || id.startsWith(Wallpapers.FILE))
+                                && Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
+                            return "A photo of your own as wallpaper is a Pro feature: "
+                                    + "activate the TV first (Settings → About → Activation).";
+                        }
+                        LauncherSettings.setWallpaper(ctx, id);
                         return null;
                     }
                 }

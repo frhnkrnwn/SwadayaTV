@@ -457,7 +457,9 @@ final class SettingsScreen {
             if (TrafficMonitor.running || TrafficMonitor.preparing) {
                 TrafficMonitor.stop(ctx);
             } else if (!pro) {
-                showProDialog();
+                showProDialog("Net traffic is a Pro feature",
+                        "Activate SwadayaTV to use the Net traffic monitor. "
+                                + "Everything else — the launcher, the phone remote, Live TV, the Globe — stays free.");
             } else {
                 host.startNetTraffic();
             }
@@ -952,9 +954,19 @@ final class SettingsScreen {
         out.add(w);
         out.add(toggle(LauncherSettings.WEATHER_FX, "Weather effects", "Rain, lightning and haze, as it is outside"));
         Row rw = new Row(ACTION, "Wallpaper from phone");
-        rw.sub = "Scan the QR code and enter the code shown on the TV";
-        rw.action = () -> ctx.startActivity(new android.content.Intent(ctx, RemoteWallpaperActivity.class)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        boolean pro = Aktivasi.cekStatus(ctx) == Aktivasi.Status.AKTIF;
+        rw.sub = pro ? "Scan the QR code and enter the code shown on the TV"
+                : "Pro feature — activate in About → Activation";
+        rw.action = () -> {
+            if (!pro) {
+                showProDialog("Your own photo is a Pro feature",
+                        "Activate SwadayaTV to use a photo of your own as the wallpaper. "
+                                + "Bing's photo of the day and the built-in photos stay free.");
+            } else {
+                ctx.startActivity(new android.content.Intent(ctx, RemoteWallpaperActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            }
+        };
         out.add(rw);
     }
 
@@ -1163,13 +1175,12 @@ final class SettingsScreen {
         out.add(state);
     }
 
-    /** Net traffic is the Pro feature (Aktivasi): without a licence, Start explains instead of
-     *  starting, and offers the trip to About → Activation, where the code is entered. */
-    private void showProDialog() {
+    /** A Pro feature (Aktivasi) without a licence: the action explains instead of running, and
+     *  offers the trip to About → Activation, where the code is entered. */
+    private void showProDialog(String title, String message) {
         new android.app.AlertDialog.Builder(ctx)
-                .setTitle("Net traffic is a Pro feature")
-                .setMessage("Activate SwadayaTV to use the Net traffic monitor. "
-                        + "Everything else — the launcher, the phone remote, Live TV, the Globe — stays free.")
+                .setTitle(title)
+                .setMessage(message)
                 .setPositiveButton("Open Activation", (d, w) -> {
                     cat = ABOUT;
                     row = 0;
@@ -1370,6 +1381,15 @@ final class SettingsScreen {
         enter.sub = "The code you received after paying. Easiest pasted with the phone remote";
         enter.action = this::enterActivationCode;
         out.add(enter);
+        if (Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
+            Row price = info("Activation price", Aktivasi.teksHarga(ctx));
+            price.sub = "One payment per TV, by QRIS. The exact amount is this TV's own, so a payment names its TV";
+            out.add(price);
+            Row pay = new Row(ACTION, "How to pay (QRIS)");
+            pay.sub = "Scan the code, pay the exact amount, send the device code, receive your code";
+            pay.action = this::showQrisDialog;
+            out.add(pay);
+        }
         if (Aktivasi.punyaToken(ctx)) {
             Row remove = new Row(ACTION, "Remove activation code");
             remove.sub = "This TV goes back to not activated";
@@ -1423,6 +1443,35 @@ final class SettingsScreen {
                     refreshRows();
                 })
                 .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /** Settings → About → Activation → How to pay: the developer's QRIS drawn by the app's own
+     *  Qr encoder, this TV's exact price, and the steps. The payment itself happens in the
+     *  buyer's wallet app; the code comes back from the developer and is entered above. */
+    private void showQrisDialog() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        int pad = (int) android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP, 16, ctx.getResources().getDisplayMetrics());
+        box.setPadding(pad, pad, pad, 0);
+        QrView qr = new QrView(ctx);
+        qr.setText(Aktivasi.QRIS_PAYLOAD);
+        int size = (int) android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP, 230, ctx.getResources().getDisplayMetrics());
+        box.addView(qr, new android.widget.LinearLayout.LayoutParams(size, size));
+        android.widget.TextView steps = new android.widget.TextView(ctx);
+        steps.setText("1. Scan with any e-wallet or banking app. The account is WARUNG BABEH PASAR (DANA Bisnis).\n"
+                + "2. Pay exactly " + Aktivasi.teksHarga(ctx) + " — this TV's unique amount (the minimum is Rp5.000).\n"
+                + "3. Send this TV's device code, " + Aktivasi.getKodePerangkat(ctx) + ", and your payment proof to the developer.\n"
+                + "4. Enter the activation code you get back under \"Enter activation code\".");
+        steps.setPadding(0, pad, 0, 0);
+        box.addView(steps);
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Pay by QRIS")
+                .setView(box)
+                .setPositiveButton("Done", null)
                 .show();
     }
 
@@ -1690,8 +1739,20 @@ final class SettingsScreen {
         return items;
     }
 
-    /** OK: the previewed wallpaper becomes the saved one. */
+    /** OK: the previewed wallpaper becomes the saved one. A photo of your own (the uploaded
+     *  picture, or a file from the Wallpapers folder) is Pro: without a licence the dialog
+     *  explains and the saved wallpaper stays. One already set stays set — only choosing
+     *  it is gated, so nobody's home screen changes under them at an update. */
     private void pickWallpaper(String id) {
+        boolean own = Wallpapers.CUSTOM.equals(id) || id.startsWith(Wallpapers.FILE);
+        if (own && Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
+            host.previewWallpaper(null);
+            showProDialog("Your own photo is a Pro feature",
+                    "Activate SwadayaTV to use a photo of your own as the wallpaper. "
+                            + "Bing's photo of the day and the built-in photos stay free.");
+            refreshWallpaperRows();
+            return;
+        }
         LauncherSettings.setWallpaper(ctx, id);
         host.previewWallpaper(null);
         refreshWallpaperRows();

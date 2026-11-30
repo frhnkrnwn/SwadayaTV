@@ -69,6 +69,46 @@ final class Aktivasi {
         return kode.replace("-", "").replace(" ", "").trim().toUpperCase(Locale.US);
     }
 
+    // ------------------------------------------------------------------ paying
+
+    /**
+     * The QRIS activations are paid to: a static DANA Bisnis merchant code (the account name
+     * buyers see is WARUNG BABEH PASAR). It carries no amount — the buyer types this TV's exact
+     * price — and the app draws it with its own Qr encoder, so paying needs no browser, no
+     * account and no server on the TV's side.
+     */
+    static final String QRIS_PAYLOAD =
+            "00020101021126570011ID.DANA.WWW011893600915324156839802092415683980303UMI51440014"
+            + "ID.CO.QRIS.WWW0215ID10221566499670303UMI5204581253033605802ID5919WARUNG BABEH PASAR "
+            + "6015Kota Jakarta Ba6105117306304E85E";
+
+    /**
+     * The unique suffix of a device code's price: 1..999, from the code's SHA-256. The TV and
+     * the seller derive the same number from the same code, so a payment of Rp5.0xx in the
+     * seller's DANA Bisnis history names the TV it belongs to. The seller's generator prints
+     * it too (generator_aktivasi.py, command "jumlah") — keep the two in step.
+     */
+    static int akhiranUnik(String kodePerangkat) {
+        try {
+            byte[] h = MessageDigest.getInstance("SHA-256")
+                    .digest(normalisasiKode(kodePerangkat).getBytes(StandardCharsets.UTF_8));
+            return (((h[0] & 0xFF) << 8) | (h[1] & 0xFF)) % 999 + 1;
+        } catch (Exception e) {
+            return 1; // no SHA-256: fall back to the plain base price rather than failing
+        }
+    }
+
+    /** What activating this TV costs: Rp5.000 plus its unique suffix (Rp5.001..Rp5.999). */
+    static int hargaAktivasi(Context ctx) {
+        return 5000 + akhiranUnik(getKodePerangkat(ctx));
+    }
+
+    /** {@link #hargaAktivasi} written the Indonesian way: "Rp5.123". */
+    static String teksHarga(Context ctx) {
+        int harga = hargaAktivasi(ctx);
+        return "Rp" + (harga / 1000) + "." + String.format(Locale.ROOT, "%03d", harga % 1000);
+    }
+
     // ------------------------------------------------------------------ stored token
 
     /** Stores a token the buyer typed or pasted, and returns what it checks out as. */

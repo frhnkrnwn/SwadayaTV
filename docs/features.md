@@ -159,9 +159,11 @@ The VPN forwards traffic directly on the TV using zdtun; there is **no remote VP
 
 ## Activation (Pro)
 
-SwadayaTV is free, and the launcher itself is never locked. One feature is Pro: the Net traffic monitor above. Without a licence, its Start row explains instead of starting; with one, it works exactly as described.
+SwadayaTV is free, and the launcher itself is never locked. Two features are Pro: the Net traffic monitor above, and using a photo of your own as the wallpaper. Without a licence they explain instead of starting; with one, they work exactly as described.
 
 Activation is fully offline. **Settings → About → Activation** shows this TV's device code (derived from its Android ID) and the activation status. An activation code is a signed token made for that one device code: enter it under **Enter activation code** and the TV checks it itself, against a public key built into the app — no account, no server, nothing is sent anywhere. A code is either permanent or carries an expiry date; an expired code simply turns Pro off again, and **Remove activation code** forgets the code on the TV. A factory reset changes the device code, so keep the code you were given somewhere safe: it belongs to the device code it was made for.
+
+**Paying.** The same screen shows this TV's price and a **How to pay (QRIS)** row: Rp5.000 plus a unique suffix (Rp5.001–5.999) derived from the device code, and the developer's QRIS (DANA Bisnis) drawn by the app itself. The buyer scans it with any e-wallet or banking app, pays that exact amount, sends the device code and payment proof to the developer, and receives the token to enter. The suffix is how a payment in the seller's history is matched to one TV — the seller's generator prints the expected amount for any device code (`jumlah` command). A custom wallpaper already set before activation existed stays set — only choosing or uploading one is gated.
 
 ## Now Playing
 
@@ -478,7 +480,7 @@ The dock holds **one row of apps** (5 by default; **Settings → Home screen →
 
 ## Change the wallpaper
 
-**Settings → Home screen → Wallpaper** offers **Bing wallpaper of the day**, seven built-in photos (lakes, landscapes, forest, night sky and a galaxy), **Your picture** (if you pushed one) and **None**.
+**Settings → Home screen → Wallpaper** offers **Bing wallpaper of the day**, seven built-in photos (lakes, landscapes, forest, night sky and a galaxy), **Your picture** (if you pushed one) and **None**. Bing and the built-in photos are free; **Your picture** — uploading one with **Wallpaper from phone**, or choosing one here or from the phone remote — is a Pro feature (see [Activation (Pro)](#activation-pro)).
 
 - **Bing wallpaper of the day** changes by itself every day. It pulls Bing's daily photo from `bing.com`'s public feed (`HPImageArchive.aspx`), keeping the last 7 days cached (~0.3 MB each) and showing today's; the picker sub-line names the place. Only scenic pictures are kept — any whose caption names people, or where a face is detected (Android's built-in `FaceDetector`), is skipped, so there are no people or faces. Bing's day follows its market, which is the TV's language: for en-US the new photo appears at 07:00 UTC (14:00 in Indonesia), and the launcher checks again only when that next photo is due. Offline it keeps showing the last one.
 

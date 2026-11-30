@@ -44,9 +44,27 @@ public class RemoteWallpaperActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Aktivasi.cekStatus(this) != Aktivasi.Status.AKTIF) {
+            setContentView(proMessage()); // Pro gate: the upload server never starts
+            return;
+        }
         newCode();
         setContentView(build());
         startServer();
+    }
+
+    /** Without a licence: why this screen is closed, and where activation lives. */
+    private View proMessage() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setBackgroundColor(0xFF0B0F0C);
+        TextView t = label("Your own photo as wallpaper is a Pro feature.\n"
+                + "Activate this TV in Settings → About → Activation, then come back.",
+                20, 0xFFFFFFFF, 0f, false);
+        t.setGravity(Gravity.CENTER);
+        root.addView(t);
+        return root;
     }
 
     @Override
