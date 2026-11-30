@@ -59,8 +59,8 @@ public class RemoteWallpaperActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(0xFF0B0F0C);
-        TextView t = label("Your own photo as wallpaper is a Pro feature.\n"
-                + "Activate this TV in Settings → About → Activation, then come back.",
+        TextView t = label("Foto sendiri sebagai wallpaper adalah fitur Pro.\n"
+                + "Aktifkan TV ini di Settings → About → Aktivasi, lalu kembali ke sini.",
                 20, 0xFFFFFFFF, 0f, false);
         t.setGravity(Gravity.CENTER);
         root.addView(t);

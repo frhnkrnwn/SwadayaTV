@@ -182,8 +182,8 @@ final class RemoteSettings {
                         // A photo of your own is Pro, from the phone just as on the TV.
                         if ((Wallpapers.CUSTOM.equals(id) || id.startsWith(Wallpapers.FILE))
                                 && Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
-                            return "A photo of your own as wallpaper is a Pro feature: "
-                                    + "activate the TV first (Settings → About → Activation).";
+                            return "Wallpaper foto sendiri adalah fitur Pro: "
+                                    + "aktifkan TV dulu (Settings → About → Aktivasi).";
                         }
                         LauncherSettings.setWallpaper(ctx, id);
                         return null;

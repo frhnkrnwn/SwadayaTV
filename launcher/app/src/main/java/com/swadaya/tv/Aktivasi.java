@@ -140,17 +140,18 @@ final class Aktivasi {
         switch (s) {
             case AKTIF: {
                 String sampai = bidangPayload(ctx, 2);
-                if (sampai == null || "0".equals(sampai)) return "Active";
+                if (sampai == null || "0".equals(sampai)) return "Aktif";
                 try {
                     Date d = new SimpleDateFormat("yyyyMMdd", Locale.US).parse(sampai);
-                    return "Active until " + new SimpleDateFormat("d MMM yyyy", Locale.US).format(d);
+                    return "Aktif sampai " + new SimpleDateFormat("d MMM yyyy",
+                            Locale.forLanguageTag("id")).format(d);
                 } catch (Exception e) {
-                    return "Active";
+                    return "Aktif";
                 }
             }
-            case KEDALUWARSA: return "Expired";
-            case TOKEN_TIDAK_VALID: return "Code not valid for this TV";
-            default: return "Not activated";
+            case KEDALUWARSA: return "Kedaluwarsa";
+            case TOKEN_TIDAK_VALID: return "Kode tidak cocok untuk TV ini";
+            default: return "Belum aktivasi";
         }
     }
 

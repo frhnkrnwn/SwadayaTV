@@ -20,7 +20,7 @@ final class TrafficMonitor {
         // this is the backstop for the Button Mapper action, which has no screen of its own, so
         // the refusal lands in the status line Settings shows.
         if (Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
-            status = "Net traffic is a Pro feature — activate it in Settings → About → Activation";
+            status = "Net Traffic adalah fitur Pro — aktifkan di Settings → About → Aktivasi";
             return;
         }
         preparing = true; // the spinner shows now, not when the service gets going
