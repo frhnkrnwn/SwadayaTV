@@ -1,8 +1,7 @@
 #!/bin/bash
-# Optional: rotate the launcher's release key. The key and its passwords are committed
-# (launcher/tvhome-release.jks, launcher/keystore.properties), so every build already signs with
-# the same key and the bell's in-app update installs over the last build; run this only to replace
-# it. It stores the new key as four repository secrets, which CI prefers over the committed one.
+# Rotate the launcher's release key. Release builds sign only with the key held in this
+# (private) repository's secrets — no key is committed anywhere. Run this here to replace
+# the key: it stores the new key as four repository secrets.
 # Usage: scripts/setup-signing.sh
 #        KEY=/path/to/tvhome-release.jks scripts/setup-signing.sh   use a key you already have
 # Needs the JDK's keytool (docs/install-*.md, step 2) and the GitHub CLI signed in (`gh auth login`).
@@ -35,7 +34,7 @@ printf '%s' "$PASSWORD" | gh secret set SIGNING_KEY_PASSWORD
 gh secret set SIGNING_KEY_ALIAS --body "$ALIAS"
 
 echo
-echo "Done: the four secrets are set, so CI now signs with this key instead of the committed one."
+echo "Done: the four secrets are set, so CI now signs with this key."
 echo "Back up $KEY and its password somewhere private, outside this repository: without them no"
 echo "future build can update the installed app."
 echo "Next: re-run the Build workflow (Actions -> Build -> Re-run all jobs) and install that APK on"

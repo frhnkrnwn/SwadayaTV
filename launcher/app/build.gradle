@@ -2,17 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
-// Release signing: one fixed key, so every build (CI or any computer) upgrades the last one in
-// place and the TV keeps the launcher's settings. The key and its passwords are committed
-// (launcher/tvhome-release.jks and launcher/keystore.properties): this project is open source and
-// the key only has to be the same in every build (see docs/development.md). SIGNING_* environment
-// variables, e.g. a rotated key in CI secrets, replace them when set. Without either, release
-// builds fall back to this computer's debug key, as before.
-def keyProps = new Properties()
-def keyPropsFile = rootProject.file('keystore.properties')
-if (keyPropsFile.exists()) keyPropsFile.withInputStream { keyProps.load(it) }
-def signing = { String env, String prop -> System.getenv(env) ?: keyProps.getProperty(prop) }
-def releaseStore = signing('SIGNING_STORE_FILE', 'storeFile')
+// Release signing: one fixed key, so every build upgrades the last one in place and the TV
+// keeps the launcher's settings. The key lives only in CI secrets (the SIGNING_* environment
+// variables, set by scripts/setup-signing.sh): it is not in this repository. The key that
+// signed builds up to 41 was committed publicly and is retired — see docs/development.md.
+// Without the variables, release builds fall back to this computer's debug key, which is
+// fine for local work and must never be published.
+def signing = { String env -> System.getenv(env) }
+def releaseStore = signing('SIGNING_STORE_FILE')
 
 android {
     namespace 'com.swadaya.tv'
@@ -37,9 +34,9 @@ android {
         release {
             if (releaseStore) {
                 storeFile rootProject.file(releaseStore)
-                storePassword signing('SIGNING_STORE_PASSWORD', 'storePassword')
-                keyAlias signing('SIGNING_KEY_ALIAS', 'keyAlias')
-                keyPassword signing('SIGNING_KEY_PASSWORD', 'keyPassword')
+                storePassword signing('SIGNING_STORE_PASSWORD')
+                keyAlias signing('SIGNING_KEY_ALIAS')
+                keyPassword signing('SIGNING_KEY_PASSWORD')
             }
         }
     }

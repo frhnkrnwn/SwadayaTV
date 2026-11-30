@@ -1,17 +1,24 @@
 name: Release Swadaya App
 
 # Publishes the phone-side app (phone-app/) as a signed APK on GitHub Releases, where it can be
-# downloaded straight to a phone. It runs on its own when a change to phone-app/ lands on main, and
-# can be started by hand from Actions → "Release Swadaya App" → Run workflow. The tag name comes
-# from versionName in phone-app/app/build.gradle, so bump that before a new release.
+# downloaded straight to a phone. The release lands in the public repository (REPO_PUBLIK):
+# this source repository is private, and a private repository's release files cannot be
+# downloaded without signing in. It runs on its own when a change to phone-app/ lands on main,
+# and can be started by hand from Actions → "Release Swadaya App" → Run workflow. The tag name
+# comes from versionName in phone-app/app/build.gradle, so bump that before a new release.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths: ['phone-app/**']
 
+# Publishing writes to the public repository with the RILIS_TOKEN secret, so this
+# workflow needs no write access here.
 permissions:
-  contents: write
+  contents: read
+
+env:
+  REPO_PUBLIK: frhnkrnwn/SwadayaTV
 
 concurrency:
   group: release-app-${{ github.ref }}
@@ -21,7 +28,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      # Normally empty: the committed key signs every build. A rotated key in secrets replaces it.
+      # The release key exists only as this secret (scripts/setup-signing.sh): there is no
+      # committed key any more.
       SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
     steps:
       # Always build main: the release body and the version-less APK below both belong to main.
@@ -69,15 +77,25 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
           cp "$APK" "swadaya-app-${{ steps.version.outputs.name }}.apk"
 
+      - name: Check out the public repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.REPO_PUBLIK }}
+          token: ${{ secrets.RILIS_TOKEN }}
+          path: publik
+          ref: main
+
       # The site states the app's version, size and SHA-256 from this file, so nobody copies numbers
-      # by hand and a visitor can check the file they just downloaded.
-      - name: Write release/app.json
-        working-directory: phone-app
+      # by hand and a visitor can check the file they just downloaded. It belongs to the public
+      # repository's release/ (the script resolves its own root), written from the APK built
+      # here; the version-less copy the download button serves is refreshed in the same step.
+      - name: Write release/app.json in the public repository
         env:
           VERSION: ${{ steps.version.outputs.name }}
         run: |
-          code=$(awk '/versionCode/{print $2; exit}' app/build.gradle)
-          ../scripts/write-app-json.sh "$VERSION" "$code" "swadaya-app-$VERSION.apk"
+          code=$(awk '/versionCode/{print $2; exit}' phone-app/app/build.gradle)
+          cp "phone-app/swadaya-app-$VERSION.apk" publik/release/swadaya-app.apk
+          publik/scripts/write-app-json.sh "$VERSION" "$code" "$GITHUB_WORKSPACE/phone-app/swadaya-app-$VERSION.apk"
 
       - name: Upload the APK artifact
         uses: actions/upload-artifact@v4
@@ -91,6 +109,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ env.REPO_PUBLIK }}
+          token: ${{ secrets.RILIS_TOKEN }}
           tag_name: swadaya-app-v${{ steps.version.outputs.name }}
           name: Swadaya App ${{ steps.version.outputs.name }}
           make_latest: false
@@ -106,104 +126,18 @@ jobs:
           files: phone-app/swadaya-app-*.apk
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      # The site's download button points at release/swadaya-app.apk, a name without a version in
-      # it, so it keeps working release after release. Replace that copy (GitHub Pages serves it
-      # from main) with this build; the versioned APK stays in the Release above. The path filter
-      # at the top of this file means this commit does not trigger the release again.
+      # The site's download button points at release/swadaya-app.apk in the public repository,
+      # a name without a version in it, so it keeps working release after release. The copy and
+      # app.json were prepared in the public checkout above; commit them there. The push starts
+      # the public repository's Pages workflow — this workflow no longer deploys the site itself.
       - name: Refresh release/swadaya-app.apk
-        working-directory: phone-app
         env:
           VERSION: ${{ steps.version.outputs.name }}
         run: |
-          cp "swadaya-app-$VERSION.apk" ../release/swadaya-app.apk
-          git add ../release
+          cd publik
+          git add release
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -q -m "chore(release): point release/swadaya-app.apk at $VERSION"
           git push -q origin HEAD:main
-
-  # That push uses GITHUB_TOKEN, and such a push never triggers another workflow — including a
-  # Pages build — so the site would still serve the previous APK. Deploy it here, from a fresh
-  # checkout of main, so the download button and the Release always describe the same build.
-  site:
-    needs: release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    outputs:
-      sha: ${{ steps.revision.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - name: Record the revision
-        id: revision
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Collect the site
-        run: ./scripts/collect-site.sh _site
-
-      - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
-
-  # Separate from the upload for the same reason as in pages.yml: in one job, deploy-pages can look
-  # for the artifact before the run lists it (actions/deploy-pages#451).
-  deploy:
-    needs: site
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    outputs:
-      deployed: ${{ steps.publish.outputs.deployed }}
-      sha: ${{ steps.publish.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v4
-
-      # Only the newest main publishes: an older deploy landing last would overwrite the newer
-      # site, and this run's smoke check (rightly) treat that as a failure.
-      - name: Is this still the newest main?
-        id: publish
-        run: |
-          sha="${{ needs.site.outputs.sha }}"
-          tip=$(git ls-remote origin refs/heads/main | cut -f1)
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          if [ "$sha" = "$tip" ]; then
-            echo "deployed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "deployed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::main is at $tip, so that run publishes the site instead of $sha."
-          fi
-
-      - name: Deploy to GitHub Pages
-        id: deploy
-        if: steps.publish.outputs.deployed == 'true'
-        uses: actions/deploy-pages@v5
-
-  # A download site fails silently: the button still looks right while it serves a 404 or last
-  # build's APK. Retries inside the script cover the minutes a deploy takes to reach every edge.
-  smoke:
-    needs: deploy
-    if: needs.deploy.outputs.deployed == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.deploy.outputs.sha }}
-
-      - name: Check the live site
-        run: ./scripts/check-site.sh

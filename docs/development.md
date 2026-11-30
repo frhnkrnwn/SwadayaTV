@@ -27,19 +27,13 @@ SwadayaTV/
 ├── launcher/                    the launcher source (Java, AndroidX RecyclerView, minSdk 26, targetSdk 36), incl. the phone remote
 │   ├── app/src/main/            the launcher, the phone remote page (assets/remote.html) and its resources
 │   └── app/src/test/            unit tests for the pure logic (no TV or emulator needed)
-├── index.html, id.html, …       the download site (also whats-new, help, tv/ and release/): published by CI, see below
+├── (the download site — index.html, release/, data/ and their workflows — lives in the public
+│    repository frhnkrnwn/SwadayaTV; this repository is the private source, see "Two repositories")
 ├── .github/workflows/ci.yml     GitHub Actions: lint, unit tests and the release build on every push
-├── .github/workflows/build.yml  build, publish the release, refresh release/ and deploy the site
-├── .github/workflows/pages.yml  deploy the site from main for a docs-only push (and check it)
-├── .github/workflows/release-app.yml  release Swadaya App, refresh release/swadaya-app.apk
-├── .github/workflows/download-stats.yml  refresh release/downloads.json once a day
+├── .github/workflows/build.yml  build, publish the release and refresh release/ in the public repository
+├── .github/workflows/release-app.yml  release Swadaya App into the public repository
 ├── scripts/
 │   ├── build-and-install.sh     check the computer and TV, build the launcher (R8 release, ~0.6 MB APK), install it, make it the home screen
-│   ├── collect-site.sh          copy exactly what the site serves into one folder (every deploy uses it)
-│   ├── check-site.sh            post-deploy smoke test: live pages, APKs and version files
-│   ├── write-version-json.sh    release/version.json + release/releases.json from a released APK
-│   ├── write-app-json.sh        release/app.json from the phone app's APK
-│   ├── write-downloads-json.sh  release/downloads.json from GitHub's release download counts
 │   ├── benchmark.sh             measure a launcher's memory, CPU, start-up and smoothness
 │   ├── restore.sh               undo everything (back to the TV's own launcher)
 │   ├── disable.sh               disable packages, or --recommended (and log them so restore.sh can undo)
@@ -65,17 +59,19 @@ Notes on the install:
 - While the stock launcher is enabled, it always wins (its priority is 2). That's why it has to be disabled.
 - **New TV IP:** run `TV=<new-ip> scripts/build-and-install.sh` once; the new address is saved in `.tv` for every script.
 - **Adding a permission:** adding a permission like INTERNET to an already-installed app doesn't reach the network firewall on Android 10, so the app gets `EPERM` on sockets. If you ever add one, reinstall cleanly: `adb shell pm uninstall com.swadaya.tv && scripts/build-and-install.sh`.
-- **Signing:** every release build is signed with the project's release key (`launcher/tvhome-release.jks` and `launcher/keystore.properties`, both committed; see [Release signing and GitHub Releases](#release-signing-and-github-releases)), so any build upgrades any other in place. Replacing that key needs one uninstall (`adb shell pm uninstall com.swadaya.tv`), which loses the launcher's settings and the paired phones.
+- **Signing:** every release build is signed with the project's release key, held only in this private repository's CI secrets (see [Release signing and GitHub Releases](#release-signing-and-github-releases)), so any build upgrades any other in place. Replacing that key needs one uninstall (`adb shell pm uninstall com.swadaya.tv`), which loses the launcher's settings and the paired phones.
 
 ## Release signing and GitHub Releases
 
-Every build, CI or on your own computer, is signed with one fixed **release key**, committed to the repository as `launcher/tvhome-release.jks` with its passwords in `launcher/keystore.properties` (alias `swadaya`, certificate `CN=SwadayaTV`). So an APK from GitHub installs over the previous one, the TV keeps the launcher's settings and the bell's update works. A version tag publishes the APK as a **GitHub Release**, which anyone can download without signing in.
+Every CI build is signed with one fixed **release key**, held only in this private repository's secrets (alias `tvhome`); a build on your own computer signs with your debug key unless you export the same `SIGNING_*` variables. So an APK from GitHub installs over the previous one, the TV keeps the launcher's settings and the bell's update works. A version tag publishes the APK as a **GitHub Release** in the public repository, which anyone can download without signing in.
 
-**The key is public on purpose.** This project is open source, and the key only has to be *the same* in every build, so it is committed instead of living in the repository owner's secrets: nothing to set up, and a build on any computer signs the same way. The cost is that anyone who can read the repository can sign an APK that Android accepts as an update of this app. The app itself only ever downloads the APK attached to this repository's latest release, and anyone else's APK has to be installed by hand like any other app. If that trade ever stops being acceptable, rotate the key (below) and take the new one out of the repository.
+**Two repositories.** This repository is the private source: code, add-ons, development docs. The public repository (`frhnkrnwn/SwadayaTV`) is the face downloaders and TVs touch: the site, `release/` (APKs, version files), `data/` (football), and the site workflows (Pages, Sync football, Download stats) with the site scripts (`collect-site.sh`, `check-site.sh`, `write-*.sh`). The workflows here publish into it with a fine-grained token (the `RILIS_TOKEN` secret, Contents read/write on the public repository only): Build and Release Swadaya App create their GitHub Releases there and commit their `release/` refreshes there, and that push is what starts the public repository's Pages deploy. Nothing public needs an account, and no source is public.
+
+**Why the key moved out of the repository.** Builds up to 41 were signed with a key committed to what was then a public repository (alias `swadaya`), so anyone could sign an APK that Android accepts as an update of this app. That key is retired. The first build signed with the new key cannot install over an old-key build: one uninstall, once, per TV that ran a pre-rotation build — which is why the rotation was done before the public launch, while the installed base was the developer's own TVs.
 
 ### Rotating the key (optional)
 
-`scripts/setup-signing.sh` creates a new key and stores it as the four repository secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD` (or add them on GitHub: repository → Settings → Secrets and variables → Actions → New repository secret). CI uses a secret when one is set and the committed key otherwise, and `SIGNING_*` environment variables win over `launcher/keystore.properties` everywhere (`launcher/app/build.gradle`).
+`scripts/setup-signing.sh` creates a new key and stores it as the four repository secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD` (or add them on GitHub: repository → Settings → Secrets and variables → Actions → New repository secret). CI signs only with that key: the `SIGNING_*` environment variables feed `launcher/app/build.gradle` and `phone-app/app/build.gradle` directly, and without them a release build falls back to the local debug key.
 
 **Changing the key costs one manual install.** Android only accepts an update signed with the same key, so an app installed from a build signed with a different one (any release before 1.1.2, signed with the runner's throwaway debug key) has to be removed once: `adb shell pm uninstall com.swadaya.tv`, then install the new APK. The launcher's settings and the paired phones are lost that once; every update after that installs from the bell and the settings stay.
 
@@ -84,14 +80,14 @@ Check a build's signature with `apksigner verify --print-certs launcher/app/buil
 ### Publishing a version
 
 1. Bump `versionName` in `launcher/app/build.gradle`, add the changelog line as `release/notes/<versionName>.txt`, and commit. (`versionCode` takes care of itself: a published build's code is its build number, see below — don't bump it by hand.)
-2. Push it to `main`. The Build workflow (`.github/workflows/build.yml`) builds the release APK, publishes the release `v<versionName>-build<number>` with `tvhome-<versionName>.apk` and the eight `netengine-*.so` files, then refreshes `release/` and deploys the site, where a smoke job checks the live files.
+2. Push it to `main`. The Build workflow (`.github/workflows/build.yml`) builds the release APK, publishes the release `v<versionName>-build<number>` with `tvhome-<versionName>.apk` and the eight `netengine-*.so` files to the public repository and refreshes its `release/`; the public repository's Pages workflow then deploys the site, where a smoke job checks the live files.
 3. CI (`.github/workflows/ci.yml`) runs lint and the unit tests on the push and on pull requests — separately from the Build workflow, so a red CI does not stop a release; watch both.
 
 TVs running 1.1.2 or newer see the release in the bell within a day and can update from there; **Settings → About** checks on demand.
 
 `release/notes/<versionName>.txt` is the one-paragraph changelog quoted in `version.json`, `releases.json` and the What's new history; it is named by `versionName`, so 1.2.1 adds `release/notes/1.2.1.txt`. Without it the changelog is left empty rather than copied from the previous release.
 
-The release tag is `v<versionName>-build<number>`, and the APK asset is named `tvhome-<versionName>.apk` so the in-app updater finds it. The number is the count of releases already published plus one (26, 27, 28…), so it runs on without gaps whatever happens to the CI runs; a push that is still building holds the next one back (the workflow has a concurrency group). The number is also the published APK's `versionCode` (build.yml computes it before building and passes it to Gradle as `APP_VERSION_CODE`), and `version.json` carries the same number: that is how the updater can offer **every** build, not only version bumps — a build-only release has the same `versionName` but a higher code than the build before it. (Builds published before this convention carried `versionCode 9`; their updater compares versionNames, so the first release after it must still bump `versionName` once — 1.2.1 did.) Every build signs with the committed release key (`launcher/tvhome-release.jks` and `launcher/keystore.properties`), so a downloaded release updates the previous one in place, settings kept. `SIGNING_*` secrets only override that key when it is rotated.
+The release tag is `v<versionName>-build<number>`, and the APK asset is named `tvhome-<versionName>.apk` so the in-app updater finds it. The number is the count of releases already published plus one (26, 27, 28…), so it runs on without gaps whatever happens to the CI runs; a push that is still building holds the next one back (the workflow has a concurrency group). The number is also the published APK's `versionCode` (build.yml computes it before building and passes it to Gradle as `APP_VERSION_CODE`), and `version.json` carries the same number: that is how the updater can offer **every** build, not only version bumps — a build-only release has the same `versionName` but a higher code than the build before it. (Builds published before this convention carried `versionCode 9`; their updater compares versionNames, so the first release after it must still bump `versionName` once — 1.2.1 did.) Every build signs with the release key from CI secrets, so a downloaded release updates the previous one in place, settings kept.
 
 
 ## The site, version files and download statistics
@@ -111,7 +107,7 @@ The site is the single place a TV reads its version from. Everything under `rele
 
 ### Collecting and checking a deploy
 
-Four workflows publish the site — Build (after the bot commit that updates `release/`), Release Swadaya App (after it replaces `release/swadaya-app.apk`), Download stats (nightly) and Pages (a docs-only push) — and all of them run the same two scripts:
+Three workflows in the public repository publish the site — Pages (any push to its `main`, including the release refreshes the private repository's workflows commit there), Download stats (nightly) and Sync football's data commits — and all of them run the same two scripts (which live in the public repository):
 
 - `scripts/collect-site.sh [out]` copies exactly what the pages load: every root `*.html`, `site.css`, `site.js`, `og.jpg`, `sitemap.xml`, `robots.txt`, `docs/`, `release/` and `tv/`. Nothing else goes into the artifact, and no workflow lists files by hand, so the four deploys cannot drift apart.
 - `scripts/check-site.sh` is the smoke test after a deploy. It fetches every page and asset with a cache-busting query, downloads the three APKs, and verifies that each JSON describes the APK actually served — SHA-256, size, `apkUrl`, and the `versionName` in the matching `build.gradle`. It retries for about two minutes because a deploy reaches GitHub's edges at different times; `BASE_URL`, `SMOKE_ATTEMPTS` and `SMOKE_DELAY` override the defaults for a local run.

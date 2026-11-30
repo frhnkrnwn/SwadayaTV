@@ -6,8 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+# This repository is the private source. Publishing writes to the public repository
+# (REPO_PUBLIK) with the RILIS_TOKEN secret, so this workflow needs no write access here.
 permissions:
-  contents: write
+  contents: read
+
+env:
+  REPO_PUBLIK: frhnkrnwn/SwadayaTV
 
 # One build at a time per branch: two quick pushes must not pick the same build number.
 concurrency:
@@ -18,9 +23,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      # Normally empty: every build signs with the committed release key (launcher/tvhome-release.jks
-      # and launcher/keystore.properties), so the released APK installs over the one the TV has.
-      # A repository secret here replaces that key when it is rotated (scripts/setup-signing.sh).
+      # The release key exists only as this secret (scripts/setup-signing.sh): there is no
+      # committed key any more, so a build without the secret signs with the debug key and
+      # must never be published.
       SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
@@ -49,9 +54,9 @@ jobs:
         if: github.event_name == 'push'
         id: buildnum
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RILIS_TOKEN }}
         run: |
-          last=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+          last=$(gh api --paginate "repos/${{ env.REPO_PUBLIK }}/releases?per_page=100" \
             --jq '.[].tag_name' | sed -n 's/.*-build\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
           echo "number=$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
 
@@ -102,6 +107,8 @@ jobs:
         with:
           tag_name: v${{ steps.version.outputs.name }}-build${{ steps.buildnum.outputs.number }}
           name: SwadayaTV ${{ steps.version.outputs.name }} build ${{ steps.buildnum.outputs.number }}
+          repository: ${{ env.REPO_PUBLIK }}
+          token: ${{ secrets.RILIS_TOKEN }}
           make_latest: true
           files: |
             launcher/tvhome-*.apk
@@ -113,7 +120,18 @@ jobs:
       # file, so the download button, the What's new page and the launcher's updater all describe
       # one build — without asking api.github.com (60 requests an hour per IP, shared networks use
       # them up). One previous build stays beside them for a one-tap rollback.
-      # The bot push uses GITHUB_TOKEN, so it never starts another workflow.
+      # The site lives in the public repository (this source repository is private): the refresh
+      # commits there with the RILIS_TOKEN secret, and that push is what starts the public
+      # repository's Pages workflow — this workflow no longer deploys the site itself.
+      - name: Check out the public repository
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.REPO_PUBLIK }}
+          token: ${{ secrets.RILIS_TOKEN }}
+          path: publik
+          ref: main
+
       - name: Refresh the site's APK, version file and history
         if: github.event_name == 'push'
         env:
@@ -121,7 +139,8 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
           BUILD: ${{ steps.buildnum.outputs.number }}
         run: |
-          APK="launcher/tvhome-$VERSION.apk"
+          APK="$GITHUB_WORKSPACE/launcher/tvhome-$VERSION.apk"
+          cd publik
           if [ -f release/tvhome-latest.apk ] && ! cmp -s release/tvhome-latest.apk "$APK"; then
             cp release/tvhome-latest.apk release/tvhome-previous.apk
           fi
@@ -133,94 +152,3 @@ jobs:
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -q -m "chore(release): point release/tvhome-latest.apk at $VERSION build $BUILD"
           git push -q origin HEAD:main
-
-  # That push uses GITHUB_TOKEN, and such a push never triggers another workflow — Pages included
-  # (see pages.yml) — so the site would keep serving the previous APK. Deploy it here, from a
-  # fresh checkout of main, so the download button and the Release always describe one build.
-  site:
-    needs: build
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    outputs:
-      sha: ${{ steps.revision.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - name: Record the revision
-        id: revision
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Collect the site
-        run: ./scripts/collect-site.sh _site
-
-      - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
-
-  # Separate from the upload for the same reason as in pages.yml: in one job, deploy-pages can look
-  # for the artifact before the run lists it (actions/deploy-pages#451).
-  deploy:
-    needs: site
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    outputs:
-      deployed: ${{ steps.publish.outputs.deployed }}
-      sha: ${{ steps.publish.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v4
-
-      # Pages and Download stats publish to the same place, and the shared concurrency group only
-      # queues them: it does not promise that the newer content lands last. So a run whose commit
-      # has already been overtaken steps aside instead of overwriting the newer site — otherwise
-      # the older deploy wins and the newer run's smoke check rightly (but confusingly) goes red.
-      - name: Is this still the newest main?
-        id: publish
-        run: |
-          sha="${{ needs.site.outputs.sha }}"
-          tip=$(git ls-remote origin refs/heads/main | cut -f1)
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          if [ "$sha" = "$tip" ]; then
-            echo "deployed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "deployed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::main is at $tip, so that run publishes the site instead of $sha."
-          fi
-
-      - name: Deploy to GitHub Pages
-        id: deploy
-        if: steps.publish.outputs.deployed == 'true'
-        uses: actions/deploy-pages@v5
-
-  # A download site fails silently: the button still looks right while it serves a 404 or last
-  # build's APK. This checks the live pages, both APKs (byte for byte) and the version files that
-  # the updater reads, so a bad deploy is a red run instead of a report from a user.
-  smoke:
-    needs: deploy
-    if: github.event_name == 'push' && needs.deploy.outputs.deployed == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      # The commit this run published, not whatever main is by now: a newer push must not turn
-      # this run's check into a comparison against a site it never deployed.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.deploy.outputs.sha }}
-
-      - name: Check the live site
-        run: ./scripts/check-site.sh

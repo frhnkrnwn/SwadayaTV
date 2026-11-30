@@ -3,15 +3,12 @@ plugins {
 }
 
 // Release signing: one fixed key, so an APK downloaded from Releases installs over the last one.
-// The key and its passwords are committed (../keystore.properties): this project is open source and
-// the key only has to be the same in every build. SIGNING_* environment variables, e.g. a rotated
-// key in CI secrets, replace them when set. Without either, release builds fall back to this
-// computer's debug key, as before.
-def keyProps = new Properties()
-def keyPropsFile = rootProject.file('keystore.properties')
-if (keyPropsFile.exists()) keyPropsFile.withInputStream { keyProps.load(it) }
-def signing = { String env, String prop -> System.getenv(env) ?: keyProps.getProperty(prop) }
-def releaseStore = signing('SIGNING_STORE_FILE', 'storeFile')
+// The key lives only in CI secrets (the SIGNING_* environment variables, set by
+// ../scripts/setup-signing.sh): it is not in this repository. Without the variables, release
+// builds fall back to this computer's debug key, which is fine for local work and must
+// never be published.
+def signing = { String env -> System.getenv(env) }
+def releaseStore = signing('SIGNING_STORE_FILE')
 
 android {
     namespace 'com.swadaya.app'
@@ -29,9 +26,9 @@ android {
         release {
             if (releaseStore) {
                 storeFile rootProject.file(releaseStore)
-                storePassword signing('SIGNING_STORE_PASSWORD', 'storePassword')
-                keyAlias signing('SIGNING_KEY_ALIAS', 'keyAlias')
-                keyPassword signing('SIGNING_KEY_PASSWORD', 'keyPassword')
+                storePassword signing('SIGNING_STORE_PASSWORD')
+                keyAlias signing('SIGNING_KEY_ALIAS')
+                keyPassword signing('SIGNING_KEY_PASSWORD')
             }
         }
     }
