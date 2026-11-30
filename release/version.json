@@ -1,13 +1,13 @@
 {
-  "versionName": "1.2.0",
-  "versionCode": 9,
-  "build": 41,
-  "tag": "v1.2.0-build41",
+  "versionName": "1.2.1",
+  "versionCode": 42,
+  "build": 42,
+  "tag": "v1.2.1-build42",
   "releaseDate": "2026-11-30",
   "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
   "apkName": "tvhome-latest.apk",
-  "apkSize": 597589,
-  "apkSha256": "9de22bd09921259ed768fb6966c53cf1690814406c05cb1b8a7d4e896dc81e4f",
-  "changelog": "Rilis fitur: Pemetaan Tombol (tekan sekali, dua kali, lama), unggah wallpaper dari HP lewat kode QR, Net traffic monitor tanpa ADB (mesin VPN ikut diunduh dari rilis), Live TV Indonesia (TVRI/Metro), data BMKG/Kemenag, speed test fast.com, pembaruan OTA dengan kunci rilis tetap",
+  "apkSize": 599209,
+  "apkSha256": "79183b371a77065656ca6ce7be46f16bb1647f7eb58aa06b0701d7b818abc987",
+  "changelog": "Rilis launch: monitor Net traffic dan wallpaper foto sendiri kini fitur Pro (aktivasi sekali per TV sebagai dukungan untuk pengembang, bayar QRIS mulai Rp5.000 dengan jumlah unik per TV — caranya di Settings → About → Activation, semua fitur lain tetap gratis), perbaikan pembaruan OTA — sekarang setiap build baru terdeteksi dan ditawarkan otomatis ke TV, bukan hanya saat versi naik",
   "notesUrl": "https://frhnkrnwn.github.io/SwadayaTV/whats-new.html"
 }
