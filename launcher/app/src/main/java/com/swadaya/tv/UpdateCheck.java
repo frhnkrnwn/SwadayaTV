@@ -20,6 +20,11 @@ import java.nio.charset.StandardCharsets;
  * can't be read (the API allows 60 requests an hour per IP, and a shared network uses them up).
  * Releases are signed with the same key as the installed app, so UpdateActivity can install one
  * over it, settings kept. Debug builds don't look: they're signed with another key.
+ *
+ * Published builds carry the CI build number as their versionCode (build.yml passes it to
+ * Gradle), so a release that only adds a build — same versionName, higher build — still counts
+ * as newer here and reaches TVs. This check used to compare versionNames only, which made every
+ * build after the first of a version invisible to it.
  */
 final class UpdateCheck {
     static final String REPO = "frhnkrnwn/SwadayaTV";
@@ -32,12 +37,19 @@ final class UpdateCheck {
     static final class Release {
         final String version, url, sha256; // sha256: null when GitHub doesn't give one
         final long size;
+        /** The release's versionCode — its build number on published builds; 0 when unknown. */
+        final long code;
 
         Release(String version, String url, long size, String sha256) {
+            this(version, url, size, sha256, 0);
+        }
+
+        Release(String version, String url, long size, String sha256, long code) {
             this.version = version;
             this.url = url;
             this.size = size;
             this.sha256 = sha256;
+            this.code = code;
         }
     }
 
@@ -59,8 +71,10 @@ final class UpdateCheck {
         lastAt = p.getLong("at", 0);
         lastFailed = p.getBoolean("failed", false);
         String v = p.getString("version", null), current = installedVersion(ctx);
-        if (v != null && current != null && compare(v, current) > 0) {
-            lastFound = new Release(v, p.getString("url", ""), p.getLong("size", 0), p.getString("sha256", null));
+        if (v != null && current != null
+                && isNewer(v, p.getLong("code", 0), current, installedVersionCode(ctx))) {
+            lastFound = new Release(v, p.getString("url", ""), p.getLong("size", 0),
+                    p.getString("sha256", null), p.getLong("code", 0));
         }
     }
 
@@ -70,6 +84,7 @@ final class UpdateCheck {
                 .putLong("at", lastAt).putBoolean("failed", lastFailed)
                 .putString("version", r != null ? r.version : null).putString("url", r != null ? r.url : null)
                 .putLong("size", r != null ? r.size : 0).putString("sha256", r != null ? r.sha256 : null)
+                .putLong("code", r != null ? r.code : 0)
                 .apply();
     }
 
@@ -123,13 +138,14 @@ final class UpdateCheck {
         }
         String current = installedVersion(ctx);
         if (current == null) throw new IllegalStateException("no version");
+        long currentCode = installedVersionCode(ctx);
         try {
-            return fromSite(current);
+            return fromSite(current, currentCode);
         } catch (Exception site) {
             // The site is one small file and never rate-limits. GitHub is only the fallback: an
             // unreachable or renamed site must not leave a TV unable to update.
             try {
-                return fromGitHub(current);
+                return fromGitHub(current, currentCode);
             } catch (Exception github) {
                 throw new IllegalStateException("situs: " + message(site) + "; GitHub: " + message(github));
             }
@@ -141,26 +157,30 @@ final class UpdateCheck {
      * Returns null when this build already has it, so being up to date never falls back to GitHub
      * and disagrees with the site.
      */
-    private static Release fromSite(String current) throws Exception {
+    private static Release fromSite(String current, long currentCode) throws Exception {
         JSONObject r = new JSONObject(get(SITE, null));
         String version = r.optString("versionName", "").trim();
         if (version.isEmpty()) throw new IllegalStateException("no version in version.json");
-        if (compare(version, current) <= 0) return null;
+        // version.json's versionCode is the build number of the APK it names (build.yml writes
+        // both from the same build), so it — not the versionName alone — settles "newer".
+        long code = r.optLong("versionCode", r.optLong("build", 0));
+        if (!isNewer(version, code, current, currentCode)) return null;
         String url = r.optString("apkUrl", "").trim();
         if (!url.startsWith("https://") || !url.endsWith(".apk")) {
             throw new IllegalStateException("no APK in version.json");
         }
         String sha = r.optString("apkSha256", "").trim().toLowerCase(java.util.Locale.ROOT);
         if (!sha.matches("[0-9a-f]{64}")) sha = null; // the installer still verifies the key
-        return new Release(version, url, r.optLong("apkSize", 0), sha);
+        return new Release(version, url, r.optLong("apkSize", 0), sha, code);
     }
 
     /** GitHub's latest release, used only when the site can't be read. Null when up to date. */
-    private static Release fromGitHub(String current) throws Exception {
+    private static Release fromGitHub(String current, long currentCode) throws Exception {
         JSONObject r = new JSONObject(get(LATEST, "application/vnd.github+json"));
-        String version = versionFromTag(r.optString("tag_name"));
+        String tag = r.optString("tag_name");
+        String version = versionFromTag(tag);
         if (version.isEmpty()) throw new IllegalStateException("no release");
-        if (compare(version, current) <= 0) return null;
+        if (!isNewer(version, buildFromTag(tag), current, currentCode)) return null;
         JSONArray assets = r.optJSONArray("assets");
         for (int i = 0; assets != null && i < assets.length(); i++) {
             JSONObject a = assets.getJSONObject(i);
@@ -168,7 +188,7 @@ final class UpdateCheck {
             if (!name.startsWith("tvhome-") || !name.endsWith(".apk")) continue;
             String digest = a.optString("digest", "");
             String sha = digest.startsWith("sha256:") ? digest.substring(7).toLowerCase(java.util.Locale.ROOT) : null;
-            return new Release(version, a.optString("browser_download_url"), a.optLong("size"), sha);
+            return new Release(version, a.optString("browser_download_url"), a.optLong("size"), sha, buildFromTag(tag));
         }
         return null; // a newer release without its APK yet (CI still building): nothing to install
     }
@@ -180,6 +200,30 @@ final class UpdateCheck {
     /** Releases are tagged v<version>-build<run>; the app compares and shows just the version. */
     static String versionFromTag(String tag) {
         return tag.replaceFirst("^[vV]", "").replaceFirst("-build\\d+$", "");
+    }
+
+    /**
+     * Is a release newer than what's installed? A higher version always is. With the same
+     * version, a higher code is: published builds carry their build number as the code, so a
+     * build-only release is newer than the build before it. A legacy install (code 9, from
+     * before codes were build numbers) counts every published build as newer exactly once —
+     * which moves it onto a build whose code is honest, and then it settles.
+     */
+    static boolean isNewer(String version, long code, String current, long currentCode) {
+        int c = compare(version, current);
+        return c > 0 || (c == 0 && code > currentCode);
+    }
+
+    /** The build number in a release tag ("v1.2.0-build41" → 41); 0 when the tag has none. */
+    static long buildFromTag(String tag) {
+        if (tag == null) return 0;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("-build(\\d+)$").matcher(tag.trim());
+        if (!m.find()) return 0;
+        try {
+            return Long.parseLong(m.group(1));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /**
@@ -232,6 +276,17 @@ final class UpdateCheck {
             return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException e) {
             return null;
+        }
+    }
+
+    /** The installed build's versionCode: its CI build number on published builds. 0 if unknown. */
+    static long installedVersionCode(Context ctx) {
+        try {
+            android.content.pm.PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            return android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+                    ? pi.getLongVersionCode() : pi.versionCode;
+        } catch (PackageManager.NameNotFoundException e) {
+            return 0;
         }
     }
 

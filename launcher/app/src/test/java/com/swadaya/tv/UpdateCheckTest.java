@@ -1,6 +1,7 @@
 package com.swadaya.tv;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -38,5 +39,28 @@ public class UpdateCheckTest {
                 "[{\"tag_name\":\"v1.1.3-build31\",\"draft\":true}]"), "1.1.3"));
         assertNull(UpdateCheck.tagFor(new JSONArray(
                 "[{\"tag_name\":\"v1.1.3-build31\",\"prerelease\":true}]"), "1.1.3"));
+    }
+
+    @Test
+    public void buildOnlyReleasesCountAsNewer() {
+        // Same versionName, next build: the case the version-only check could not see.
+        assertTrue(UpdateCheck.isNewer("1.2.0", 42, "1.2.0", 41));
+        assertFalse(UpdateCheck.isNewer("1.2.0", 41, "1.2.0", 41));
+        assertFalse(UpdateCheck.isNewer("1.2.0", 40, "1.2.0", 41));
+        // A version bump is newer whatever the codes say; an older version never is.
+        assertTrue(UpdateCheck.isNewer("1.2.1", 9, "1.2.0", 41));
+        assertFalse(UpdateCheck.isNewer("1.1.0", 99, "1.2.0", 41));
+        // A legacy install (code 9 on build 41) is offered the current build once, then settles.
+        assertTrue(UpdateCheck.isNewer("1.2.0", 41, "1.2.0", 9));
+        assertFalse(UpdateCheck.isNewer("1.2.0", 41, "1.2.0", 41));
+    }
+
+    @Test
+    public void buildNumbersComeOutOfTags() {
+        assertEquals(41, UpdateCheck.buildFromTag("v1.2.0-build41"));
+        assertEquals(7, UpdateCheck.buildFromTag("1.2.0-build7"));
+        assertEquals(0, UpdateCheck.buildFromTag("v1.2.0"));
+        assertEquals(0, UpdateCheck.buildFromTag(""));
+        assertEquals(0, UpdateCheck.buildFromTag(null));
     }
 }

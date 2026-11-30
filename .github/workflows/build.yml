@@ -40,12 +40,28 @@ jobs:
         working-directory: launcher
         run: chmod +x gradlew
 
+      # The build number now runs before the build: it becomes the APK's versionCode
+      # (passed to Gradle in the build step), so UpdateCheck can tell two builds of one
+      # version apart and every published build is offered to TVs as an update.
+      # The build number counts the releases already published (26, 27, 28…), not the CI runs:
+      # a failed run or a pull request doesn't use one up, so the series never skips.
+      - name: Next build number
+        if: github.event_name == 'push'
+        id: buildnum
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          last=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '.[].tag_name' | sed -n 's/.*-build\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          echo "number=$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
+
       - name: Read the version
         id: version
         working-directory: launcher
         run: |
           name=$(grep -o "versionName '[^']*'" app/build.gradle | head -1 | cut -d"'" -f2)
-          code=$(grep -o 'versionCode [0-9]*' app/build.gradle | head -1 | awk '{print $2}')
+          code="${{ steps.buildnum.outputs.number }}"
+          if [ -z "$code" ]; then code=9; fi # a pull request: the default in app/build.gradle
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
@@ -62,7 +78,7 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease
+        run: APP_VERSION_CODE="${{ steps.version.outputs.code }}" ./gradlew --no-daemon assembleRelease
 
       # UpdateCheck looks for tvhome-<something>.apk in the latest release: name it that way.
       - name: Name the OTA APK
@@ -75,20 +91,9 @@ jobs:
           name: app-release
           path: launcher/tvhome-*.apk
 
-      # The build number counts the releases already published (26, 27, 28…), not the CI runs:
-      # a failed run or a pull request doesn't use one up, so the series never skips.
-      - name: Next build number
-        if: github.event_name == 'push'
-        id: buildnum
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          last=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
-            --jq '.[].tag_name' | sed -n 's/.*-build\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
-          echo "number=$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
-
       # The app checks the latest release on GitHub (UpdateCheck), so every push publishes one.
-      # The build number keeps the tag unique while the version stays readable to the app.
+      # The build number keeps the tag unique while the version stays readable to the app,
+      # and as the APK's versionCode it is what UpdateCheck compares (see UpdateCheck.java).
       # The Net traffic engine rides along: the APK leaves it out and TrafficEngine downloads the
       # files for this TV's CPU from this same release, so an APK installed from here needs no ADB.
       - name: Create GitHub Release

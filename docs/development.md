@@ -83,15 +83,15 @@ Check a build's signature with `apksigner verify --print-certs launcher/app/buil
 
 ### Publishing a version
 
-1. Bump `versionCode` (by 1) and `versionName` in `launcher/app/build.gradle`, add the changelog line as `release/notes/<versionName>.txt`, and commit.
-2. Push it to `main`. The Build workflow (`.github/workflows/build.yml`) runs the tests, builds the release APK, publishes the release `v<versionName>-build<number>` with `tvhome-<versionName>.apk` and the eight `netengine-*.so` files, then refreshes `release/` and deploys the site, where a smoke job checks the live files.
-3. CI (`.github/workflows/ci.yml`) runs lint and the unit tests on the push and on pull requests.
+1. Bump `versionName` in `launcher/app/build.gradle`, add the changelog line as `release/notes/<versionName>.txt`, and commit. (`versionCode` takes care of itself: a published build's code is its build number, see below — don't bump it by hand.)
+2. Push it to `main`. The Build workflow (`.github/workflows/build.yml`) builds the release APK, publishes the release `v<versionName>-build<number>` with `tvhome-<versionName>.apk` and the eight `netengine-*.so` files, then refreshes `release/` and deploys the site, where a smoke job checks the live files.
+3. CI (`.github/workflows/ci.yml`) runs lint and the unit tests on the push and on pull requests — separately from the Build workflow, so a red CI does not stop a release; watch both.
 
 TVs running 1.1.2 or newer see the release in the bell within a day and can update from there; **Settings → About** checks on demand.
 
 `release/notes/<versionName>.txt` is the one-paragraph changelog quoted in `version.json`, `releases.json` and the What's new history; it is named by `versionName`, so 1.2.1 adds `release/notes/1.2.1.txt`. Without it the changelog is left empty rather than copied from the previous release.
 
-The release tag is `v<versionName>-build<number>`, and the APK asset is named `tvhome-<versionName>.apk` so the in-app updater finds it. The number is the count of releases already published plus one (26, 27, 28…), so it runs on without gaps whatever happens to the CI runs; a push that is still building holds the next one back (the workflow has a concurrency group). Every build signs with the committed release key (`launcher/tvhome-release.jks` and `launcher/keystore.properties`), so a downloaded release updates the previous one in place, settings kept. `SIGNING_*` secrets only override that key when it is rotated.
+The release tag is `v<versionName>-build<number>`, and the APK asset is named `tvhome-<versionName>.apk` so the in-app updater finds it. The number is the count of releases already published plus one (26, 27, 28…), so it runs on without gaps whatever happens to the CI runs; a push that is still building holds the next one back (the workflow has a concurrency group). The number is also the published APK's `versionCode` (build.yml computes it before building and passes it to Gradle as `APP_VERSION_CODE`), and `version.json` carries the same number: that is how the updater can offer **every** build, not only version bumps — a build-only release has the same `versionName` but a higher code than the build before it. (Builds published before this convention carried `versionCode 9`; their updater compares versionNames, so the first release after it must still bump `versionName` once — 1.2.1 did.) Every build signs with the committed release key (`launcher/tvhome-release.jks` and `launcher/keystore.properties`), so a downloaded release updates the previous one in place, settings kept. `SIGNING_*` secrets only override that key when it is rotated.
 
 
 ## The site, version files and download statistics

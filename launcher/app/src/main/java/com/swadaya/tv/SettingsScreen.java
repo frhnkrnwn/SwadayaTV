@@ -49,7 +49,7 @@ final class SettingsScreen {
     private static final int TOGGLE = 0, CHOICE = 1, PICKER = 2, ACTION = 3, INFO = 4, CHECK = 5;
 
     private static final int HOME = 0, PRAYER = 1, WEATHER = 2, USAGE = 3, SAVER = 4, NET = 5, ALERTS = 6, STATUS = 7,
-            REMOTE = 8, BUTTONS = 9, HIDDEN = 10, LIVE = 11, SPEED = 12, MISC = 13; // About: 14
+            REMOTE = 8, BUTTONS = 9, HIDDEN = 10, LIVE = 11, SPEED = 12, MISC = 13, ABOUT = 14;
     private static final String[] CATS = {"Home screen", "Prayer times", "Weather", "Most used", "Screen saver",
             "Net traffic", "Notifications", "Info overlay", "Phone remote", "Button Mapper", "Running apps",
             "Live TV", "Speed test", "Misc", "About"};
@@ -447,13 +447,20 @@ final class SettingsScreen {
         Row capture = new Row(ACTION, busy ? "Stop capture" : "Start capture");
         capture.busy = TrafficMonitor.preparing || TrafficMonitor.stopping;
         // What it's doing (the value on the right already says On or Off); with nothing to say, what it is.
-        capture.sub = TrafficMonitor.status.isEmpty() ? "See where the TV's apps connect" : TrafficMonitor.status;
+        boolean pro = Aktivasi.cekStatus(ctx) == Aktivasi.Status.AKTIF;
+        capture.sub = !TrafficMonitor.status.isEmpty() ? TrafficMonitor.status
+                : pro ? "See where the TV's apps connect" : "Pro feature — activate in About → Activation";
         capture.value = () -> TrafficMonitor.stopping ? "Stopping…" : TrafficMonitor.preparing ? "Starting…"
                 : TrafficMonitor.running ? "On" : "Off";
         capture.action = () -> {
             if (TrafficMonitor.stopping) return; // already on its way
             if (TrafficMonitor.running || TrafficMonitor.preparing) {
                 TrafficMonitor.stop(ctx);
+            } else if (!pro) {
+                showProDialog("Net Traffic adalah fitur Pro",
+                        "Aktifkan SwadayaTV untuk memakai monitor Net traffic. "
+                                + "Semua fitur lain — launcher, remote HP, Live TV, Globe — tetap gratis. "
+                                + "Aktivasi ini juga bentuk dukungan untuk pengembang.");
             } else {
                 host.startNetTraffic();
             }
@@ -948,9 +955,19 @@ final class SettingsScreen {
         out.add(w);
         out.add(toggle(LauncherSettings.WEATHER_FX, "Weather effects", "Rain, lightning and haze, as it is outside"));
         Row rw = new Row(ACTION, "Wallpaper from phone");
-        rw.sub = "Scan the QR code and enter the code shown on the TV";
-        rw.action = () -> ctx.startActivity(new android.content.Intent(ctx, RemoteWallpaperActivity.class)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        boolean pro = Aktivasi.cekStatus(ctx) == Aktivasi.Status.AKTIF;
+        rw.sub = pro ? "Pindai kode QR dan masukkan kode yang tampil di TV"
+                : "Fitur Pro — aktifkan di About → Aktivasi";
+        rw.action = () -> {
+            if (!pro) {
+                showProDialog("Foto sendiri adalah fitur Pro",
+                        "Aktifkan SwadayaTV untuk memakai foto sendiri sebagai wallpaper. "
+                                + "Foto harian Bing dan foto bawaan tetap gratis.");
+            } else {
+                ctx.startActivity(new android.content.Intent(ctx, RemoteWallpaperActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            }
+        };
         out.add(rw);
     }
 
@@ -1159,6 +1176,21 @@ final class SettingsScreen {
         out.add(state);
     }
 
+    /** A Pro feature (Aktivasi) without a licence: the action explains instead of running, and
+     *  offers the trip to About → Activation, where the code is entered. */
+    private void showProDialog(String title, String message) {
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("Buka Aktivasi", (d, w) -> {
+                    cat = ABOUT;
+                    row = 0;
+                    render();
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
     /** "Add a button": the next key pressed (RemoteAccessibilityService) is the one, for 10 s. */
     private void startCapture() {
         if (capturing || !RemoteAccessibilityService.isOn()) return;
@@ -1342,20 +1374,29 @@ final class SettingsScreen {
         out.add(info("APK size", (new File(ctx.getPackageCodePath()).length() / 1024) + " KB"));
         // Activation: this TV's device code, its status, and where a bought code is entered.
         // The check itself (Aktivasi) is offline and holds only the developer's public key.
-        Row dev = info("Device code", Aktivasi.getKodePerangkat(ctx));
-        dev.heading = "Activation";
+        Row dev = info("Kode perangkat", Aktivasi.getKodePerangkat(ctx));
+        dev.heading = "Aktivasi";
         out.add(dev);
-        out.add(info("Activation", Aktivasi.teksStatus(ctx)));
-        Row enter = new Row(ACTION, "Enter activation code");
-        enter.sub = "The code you received after paying. Easiest pasted with the phone remote";
+        out.add(info("Aktivasi", Aktivasi.teksStatus(ctx)));
+        Row enter = new Row(ACTION, "Masukkan kode aktivasi");
+        enter.sub = "Kode yang kamu terima setelah membayar. Paling gampang ditempel lewat remote HP";
         enter.action = this::enterActivationCode;
         out.add(enter);
+        if (Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
+            Row price = info("Harga aktivasi", Aktivasi.teksHarga(ctx));
+            price.sub = "Sekali bayar per TV lewat QRIS, sebagai dukungan untuk pengembang. Jumlahnya unik untuk TV ini, jadi pembayaranmu bisa dikenali";
+            out.add(price);
+            Row pay = new Row(ACTION, "Cara bayar (QRIS)");
+            pay.sub = "Pindai kodenya, bayar jumlah yang tepat, kirim kode perangkat, terima kodemu";
+            pay.action = this::showQrisDialog;
+            out.add(pay);
+        }
         if (Aktivasi.punyaToken(ctx)) {
-            Row remove = new Row(ACTION, "Remove activation code");
-            remove.sub = "This TV goes back to not activated";
+            Row remove = new Row(ACTION, "Hapus kode aktivasi");
+            remove.sub = "TV ini kembali ke belum aktivasi";
             remove.action = () -> {
                 Aktivasi.hapusToken(ctx);
-                Toast.makeText(ctx, "Activation code removed", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ctx, "Kode aktivasi dihapus", Toast.LENGTH_SHORT).show();
                 refreshRows();
             };
             out.add(remove);
@@ -1387,22 +1428,56 @@ final class SettingsScreen {
      *  rows are rebuilt so the status line is current. */
     private void enterActivationCode() {
         android.widget.EditText input = new android.widget.EditText(ctx);
-        input.setHint("Paste the activation code");
+        input.setHint("Tempel kode aktivasi di sini");
         new android.app.AlertDialog.Builder(ctx)
-                .setTitle("Activation code")
+                .setTitle("Kode aktivasi")
                 .setView(input)
-                .setPositiveButton("Save", (d, w) -> {
+                .setPositiveButton("Aktifkan", (d, w) -> {
                     Aktivasi.Status s = Aktivasi.simpanToken(ctx, input.getText().toString());
                     String msg;
                     switch (s) {
-                        case AKTIF: msg = "Activated. Thank you!"; break;
-                        case KEDALUWARSA: msg = "That code has expired"; break;
-                        default: msg = "That code isn't valid for this TV"; break;
+                        case AKTIF: msg = "Berhasil diaktifkan. Terima kasih sudah mendukung!"; break;
+                        case KEDALUWARSA: msg = "Kode itu sudah kedaluwarsa"; break;
+                        default: msg = "Kode itu tidak cocok untuk TV ini"; break;
                     }
                     Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show();
                     refreshRows();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    /** Settings → About → Activation → How to pay: the developer's QRIS drawn by the app's own
+     *  Qr encoder, this TV's exact price, and the steps. The payment itself happens in the
+     *  buyer's wallet app; the code comes back from the developer and is entered above. */
+    private void showQrisDialog() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        int pad = (int) android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP, 16, ctx.getResources().getDisplayMetrics());
+        box.setPadding(pad, pad, pad, 0);
+        android.widget.TextView intro = new android.widget.TextView(ctx);
+        intro.setText("SwadayaTV tetap gratis dan bisa dipakai tanpa aktivasi. Aktivasi Pro adalah "
+                + "bentuk dukungan untuk pengembangnya — sekali bayar untuk TV ini.");
+        intro.setPadding(0, 0, 0, pad);
+        box.addView(intro);
+        QrView qr = new QrView(ctx);
+        qr.setText(Aktivasi.QRIS_PAYLOAD);
+        int size = (int) android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP, 230, ctx.getResources().getDisplayMetrics());
+        box.addView(qr, new android.widget.LinearLayout.LayoutParams(size, size));
+        android.widget.TextView steps = new android.widget.TextView(ctx);
+        steps.setText("1. Pindai dengan aplikasi e-wallet atau perbankan apa pun. Nama akunnya WARUNG BABEH PASAR (DANA Bisnis).\n"
+                + "2. Bayar tepat sebesar " + Aktivasi.teksHarga(ctx) + " — jumlah unik TV ini (minimal Rp5.000).\n"
+                + "3. WhatsApp pengembang di 0822-5893-4843: kirim kode perangkat TV ini, " + Aktivasi.getKodePerangkat(ctx) + ", dan bukti bayarmu.\n"
+                + "4. Masukkan kode aktivasi yang kamu terima lewat \"Masukkan kode aktivasi\".");
+        steps.setPadding(0, pad, 0, 0);
+        box.addView(steps);
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Bayar via QRIS")
+                .setView(box)
+                .setPositiveButton("Selesai", null)
                 .show();
     }
 
@@ -1670,8 +1745,20 @@ final class SettingsScreen {
         return items;
     }
 
-    /** OK: the previewed wallpaper becomes the saved one. */
+    /** OK: the previewed wallpaper becomes the saved one. A photo of your own (the uploaded
+     *  picture, or a file from the Wallpapers folder) is Pro: without a licence the dialog
+     *  explains and the saved wallpaper stays. One already set stays set — only choosing
+     *  it is gated, so nobody's home screen changes under them at an update. */
     private void pickWallpaper(String id) {
+        boolean own = Wallpapers.CUSTOM.equals(id) || id.startsWith(Wallpapers.FILE);
+        if (own && Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
+            host.previewWallpaper(null);
+            showProDialog("Foto sendiri adalah fitur Pro",
+                    "Aktifkan SwadayaTV untuk memakai foto sendiri sebagai wallpaper. "
+                            + "Foto harian Bing dan foto bawaan tetap gratis.");
+            refreshWallpaperRows();
+            return;
+        }
         LauncherSettings.setWallpaper(ctx, id);
         host.previewWallpaper(null);
         refreshWallpaperRows();

@@ -2,6 +2,8 @@ package com.swadaya.tv;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -70,5 +72,29 @@ public class AktivasiTest {
         assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID, Aktivasi.verifikasiToken(
                 TOKEN_PERMANEN, PERANGKAT, "20261201",
                 "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9wBCmMo75+4Bj/OxdBGnaCnfxPhFCqAV0LNbGZXq/QzS74wauyGHbRnHzjwgd+XJQBSwaWyiTSH/Q/oVdudJog=="));
+    }
+
+    @Test public void uniqueSuffixesAreStableInRangeAndNormalized() {
+        // The price suffix (Aktivasi.akhiranUnik): the seller's generator derives the same
+        // number from the same device code, so it must never drift between calls or spellings.
+        for (String code : new String[] {"ABCDE-FGHIJ", "KLMNO-PQRST", "UVWXY-Z2345", "23456-789AB"}) {
+            int a = Aktivasi.akhiranUnik(code);
+            assertTrue(a >= 1 && a <= 999);
+            assertEquals(a, Aktivasi.akhiranUnik(code));
+            assertEquals(a, Aktivasi.akhiranUnik(code.replace("-", "").toLowerCase(java.util.Locale.US)));
+        }
+    }
+
+    @Test public void qrisPayloadIsIntactAndFitsTheAppsQr() {
+        // The payload's own EMV checksum (CRC-16/CCITT-FALSE over everything before it) must
+        // still match: one mistyped character would send buyers to a broken or wrong code.
+        String p = Aktivasi.QRIS_PAYLOAD;
+        int crc = 0xFFFF;
+        for (int i = 0; i < p.length() - 4; i++) {
+            crc ^= p.charAt(i) << 8;
+            for (int b = 0; b < 8; b++) crc = (crc & 0x8000) != 0 ? (crc << 1) ^ 0x1021 : crc << 1;
+        }
+        assertEquals(p.substring(p.length() - 4), String.format("%04X", crc & 0xFFFF));
+        assertNotNull(Qr.encode(p)); // and the TV can actually draw it
     }
 }
