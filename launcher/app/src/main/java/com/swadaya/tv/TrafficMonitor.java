@@ -16,6 +16,13 @@ final class TrafficMonitor {
 
     /** Starts capture (Android's VPN approval already given). Settings and Button Mapper. */
     static void start(android.content.Context ctx) {
+        // The Pro gate (Aktivasi): the Settings row explains with a dialog before it gets here;
+        // this is the backstop for the Button Mapper action, which has no screen of its own, so
+        // the refusal lands in the status line Settings shows.
+        if (Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
+            status = "Net traffic is a Pro feature — activate it in Settings → About → Activation";
+            return;
+        }
         preparing = true; // the spinner shows now, not when the service gets going
         status = "Starting…";
         try {

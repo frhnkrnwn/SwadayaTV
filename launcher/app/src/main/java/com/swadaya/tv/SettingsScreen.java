@@ -49,7 +49,7 @@ final class SettingsScreen {
     private static final int TOGGLE = 0, CHOICE = 1, PICKER = 2, ACTION = 3, INFO = 4, CHECK = 5;
 
     private static final int HOME = 0, PRAYER = 1, WEATHER = 2, USAGE = 3, SAVER = 4, NET = 5, ALERTS = 6, STATUS = 7,
-            REMOTE = 8, BUTTONS = 9, HIDDEN = 10, LIVE = 11, SPEED = 12, MISC = 13; // About: 14
+            REMOTE = 8, BUTTONS = 9, HIDDEN = 10, LIVE = 11, SPEED = 12, MISC = 13, ABOUT = 14;
     private static final String[] CATS = {"Home screen", "Prayer times", "Weather", "Most used", "Screen saver",
             "Net traffic", "Notifications", "Info overlay", "Phone remote", "Button Mapper", "Running apps",
             "Live TV", "Speed test", "Misc", "About"};
@@ -447,13 +447,17 @@ final class SettingsScreen {
         Row capture = new Row(ACTION, busy ? "Stop capture" : "Start capture");
         capture.busy = TrafficMonitor.preparing || TrafficMonitor.stopping;
         // What it's doing (the value on the right already says On or Off); with nothing to say, what it is.
-        capture.sub = TrafficMonitor.status.isEmpty() ? "See where the TV's apps connect" : TrafficMonitor.status;
+        boolean pro = Aktivasi.cekStatus(ctx) == Aktivasi.Status.AKTIF;
+        capture.sub = !TrafficMonitor.status.isEmpty() ? TrafficMonitor.status
+                : pro ? "See where the TV's apps connect" : "Pro feature — activate in About → Activation";
         capture.value = () -> TrafficMonitor.stopping ? "Stopping…" : TrafficMonitor.preparing ? "Starting…"
                 : TrafficMonitor.running ? "On" : "Off";
         capture.action = () -> {
             if (TrafficMonitor.stopping) return; // already on its way
             if (TrafficMonitor.running || TrafficMonitor.preparing) {
                 TrafficMonitor.stop(ctx);
+            } else if (!pro) {
+                showProDialog();
             } else {
                 host.startNetTraffic();
             }
@@ -1157,6 +1161,22 @@ final class SettingsScreen {
         Row state = new Row(INFO, "Accessibility service");
         state.value = () -> AccessibilityKeeper.status(ctx);
         out.add(state);
+    }
+
+    /** Net traffic is the Pro feature (Aktivasi): without a licence, Start explains instead of
+     *  starting, and offers the trip to About → Activation, where the code is entered. */
+    private void showProDialog() {
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Net traffic is a Pro feature")
+                .setMessage("Activate SwadayaTV to use the Net traffic monitor. "
+                        + "Everything else — the launcher, the phone remote, Live TV, the Globe — stays free.")
+                .setPositiveButton("Open Activation", (d, w) -> {
+                    cat = ABOUT;
+                    row = 0;
+                    render();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /** "Add a button": the next key pressed (RemoteAccessibilityService) is the one, for 10 s. */

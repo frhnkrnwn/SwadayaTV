@@ -49,8 +49,9 @@ here. See the rules below.
 ## How an add-on works
 
 An add-on is a normal Android TV app with its own Gradle project in `addons/<name>/`. It declares a
-card with the existing module-card contract: the how-to is [`docs/modules.md`](../docs/modules.md)
-and the spec is [`docs/specs/card.md`](../docs/specs/card.md). The launcher finds the card, asks the
+card with the existing module-card contract (the how-to is [`docs/TUTORIAL_ADDONS.md`](../docs/TUTORIAL_ADDONS.md)):
+its manifest carries a `com.gathin.tvhome.card` meta-data pointing at an `xml/module_card.xml` that
+names the card's label, caption and accent colour. The launcher finds the card, asks the
 TV owner once, and shows it as a tile with the add-on's label, caption and glow colour. Nothing else
 connects the two.
 
@@ -100,14 +101,9 @@ sdk.dir=C:/Users/<user name>/AppData/Local/Android/Sdk
 
 </details>
 
-Or let `tools/manage.py` do it the creator's way: it lists every add-on with its screenshot, shows which are on
-the TV, and installs, updates or removes one by running the add-on's own `install.sh` or `build-and-install.sh`
-(or the three steps above when it has none):
-```bash
-tools/venv/bin/python -I tools/manage.py list addons
-TV_HOST=<tv ip> tools/venv/bin/python -I tools/manage.py status
-TV_HOST=<tv ip> tools/venv/bin/python -I tools/manage.py install weather
-```
+To put one on a TV, install the built APK like any TV app (Downloader, or `adb install`): most add-ons
+carry an `install.sh` or `build-and-install.sh` that builds and installs over ADB in one go, and each
+add-on's own README gives its exact steps.
 
 ## Rules
 
@@ -121,7 +117,7 @@ TV_HOST=<tv ip> tools/venv/bin/python -I tools/manage.py install weather
   any network access or background service, and the Permissions column of the table above carries the
   same list in one line: a reader scanning it sees what each add-on can do without opening its README,
   so an add-on whose manifest asks for something the column leaves out is a bug in this page.
-  The rules in [`docs/modules.md`](../docs/modules.md)
+  Two more rules
   apply: no telemetry without an opt-in, no ads, your own art.
 - **Tested on a real TV.** Say which one in the README and in the table above.
 - **A screenshot.** `addons/<name>/screenshot.jpg`: the add-on on a real TV, its card in the grid or

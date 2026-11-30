@@ -136,6 +136,8 @@ Each layer has its own switch (Settings → Screen saver, with Globe chosen). No
 
 New in 1.15, optional and off until you start it: see which apps on the TV connect where, with each server's name, the protocol and the data used, listed in Settings → Net traffic and drawn as routes on the Globe screen saver. Experimental.
 
+**Pro feature.** Starting capture needs an activated licence — see [Activation (Pro)](#activation-pro) below. Everything else in the launcher is free.
+
 1. Open **Settings → Net traffic** (the notification while it runs opens it too). Capture is off by default and does not start at boot or restart after the service is killed.
 2. Read the two notes, choose **Start capture**, and approve Android's VPN dialog yourself. The first use downloads the monitor's engine (about 30 KB for the TV's processor, from the GitHub release of the installed version, checked against fingerprints built into the APK; it isn't in the APK, to keep TV Home small) and about 30 MB of offline IPv4/IPv6 country ranges; allow roughly 60 MB of storage. The downloads happen before traffic is rerouted. If preparation fails, normal routing is left alone.
 3. Select **Globe** as the screen saver. The Globe's **Internet connections** layer (Settings → Screen saver) controls drawing only; it does **not** stop capture. Use **Start now** to preview the Globe. Capture continues while other apps play.
@@ -154,6 +156,12 @@ The VPN forwards traffic directly on the TV using zdtun; there is **no remote VP
 **Performance/reliability:** this occupies Android's single VPN slot, can conflict with an existing VPN, adds native forwarding work, and increases the APK size. The forwarding engine supports up to **128 simultaneous sockets** and may purge flows under pressure, interrupting transfers. Stop capture if a streaming app or network behaves incorrectly. It is experimental until tested with your apps, IPv4/IPv6, DNS, pause/resume, consent revocation and stop/reconnect behavior. Do not enable Android's always-on VPN or “block connections without VPN” for this optional monitor.
 
 **Licenses:** the forwarding library is dynamically linked under LGPL-3.0-or-later; its pinned, unmodified source and notices are in `launcher/app/src/main/cpp/zdtun/`. It isn't in the APK: each release carries it as `netengine-<cpu>-<lib>.so` files, with the licence texts and source notice beside them. The IP-to-country ranges are open data (PDDL), downloaded once; country points are Natural Earth (public domain).
+
+## Activation (Pro)
+
+SwadayaTV is free, and the launcher itself is never locked. One feature is Pro: the Net traffic monitor above. Without a licence, its Start row explains instead of starting; with one, it works exactly as described.
+
+Activation is fully offline. **Settings → About → Activation** shows this TV's device code (derived from its Android ID) and the activation status. An activation code is a signed token made for that one device code: enter it under **Enter activation code** and the TV checks it itself, against a public key built into the app — no account, no server, nothing is sent anywhere. A code is either permanent or carries an expiry date; an expired code simply turns Pro off again, and **Remove activation code** forgets the code on the TV. A factory reset changes the device code, so keep the code you were given somewhere safe: it belongs to the device code it was made for.
 
 ## Now Playing
 

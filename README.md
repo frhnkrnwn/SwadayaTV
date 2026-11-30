@@ -73,7 +73,7 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
     <td width="50%"><img src="docs/net-traffic-detail.jpg" width="100%" alt="One connection's details: app, package, server, address, protocol, request, country, time and data"></td>
   </tr>
   <tr>
-    <td valign="top"><b>Net traffic</b> (new in 1.15, optional): see where the TV's apps connect. Start capture in Settings → Net traffic and it lists each connection, newest first: "RadioStream → United States", the server's name (<code>27223.live.streamtheworld.com</code>), how often and how much. The routes also arc across the Globe screen saver, from your city to each country.</td>
+    <td valign="top"><b>Net traffic</b> (new in 1.15, optional, Pro — see Activation in Settings → About): see where the TV's apps connect. Start capture in Settings → Net traffic and it lists each connection, newest first: "RadioStream → United States", the server's name (<code>27223.live.streamtheworld.com</code>), how often and how much. The routes also arc across the Globe screen saver, from your city to each country.</td>
     <td valign="top"><b>Connection details</b>: OK on a connection shows its app and package, server name, address and port, protocol (HTTPS asking for h2, HTTP, QUIC, DNS…), the request where it's visible, country, when, and data. It works as a local VPN on the TV: no outside server, nothing decrypted, the last 30 minutes kept in memory only. The home screen's IP shows a <b>VPN</b> badge while it runs.</td>
   </tr>
   <tr>
@@ -119,7 +119,7 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
         <li><b>Live TV</b>: TVRI Nasional, TVRI World, TVRI's regional stations and Metro TV, played directly over HLS in Settings → Live TV.</li>
         <li><b>Inputs</b> menu for HDMI 1–3, AV and Live TV.</li>
         <li><b>Button Mapper</b>: give any remote button a new single, double or long press (open an app, the screen saver, sleep, the quick menu, mute, media keys and more), with USB debugging off.</li>
-        <li>Light: a 0.53 MB app that starts about twice as fast as the stock launcher, uses about a third less memory after navigating, and has a sixth of its janky frames (<a href="#benchmark">benchmark</a>).</li>
+        <li>Light: a ±0.6 MB app that starts about twice as fast as the stock launcher, uses about a third less memory after navigating, and has a sixth of its janky frames (<a href="#benchmark">benchmark</a>).</li>
       </ul>
     </td>
   </tr>
@@ -221,7 +221,7 @@ Against the stock Android TV launcher on the Mi TV (2026-11-04, TV Home 1.16.0).
 | Back to home from an app (wait time) | 18–20 ms | 15–17 ms |
 | Janky frames while navigating | **4.8 % (59/1240)** | 29.4 % (109/371) |
 | Frame time p50 / p90 / p99 | 9 / **12** / **38** ms | 7 / 28 / 150 ms |
-| APK size | **0.53 MB** | 12.7 MB |
+| APK size | **0.60 MB** (current build) | 12.7 MB |
 
 ## Security
 
