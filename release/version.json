@@ -1,13 +1,13 @@
 {
   "versionName": "1.2.0",
   "versionCode": 9,
-  "build": 40,
-  "tag": "v1.2.0-build40",
-  "releaseDate": "2026-11-24",
+  "build": 41,
+  "tag": "v1.2.0-build41",
+  "releaseDate": "2026-11-30",
   "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
   "apkName": "tvhome-latest.apk",
-  "apkSize": 595941,
-  "apkSha256": "287cc0a632491fc9762afa42fed1d51bea91c6fbc1403a2c7052cd47fc85b7af",
+  "apkSize": 597589,
+  "apkSha256": "9de22bd09921259ed768fb6966c53cf1690814406c05cb1b8a7d4e896dc81e4f",
   "changelog": "Rilis fitur: Pemetaan Tombol (tekan sekali, dua kali, lama), unggah wallpaper dari HP lewat kode QR, Net traffic monitor tanpa ADB (mesin VPN ikut diunduh dari rilis), Live TV Indonesia (TVRI/Metro), data BMKG/Kemenag, speed test fast.com, pembaruan OTA dengan kunci rilis tetap",
   "notesUrl": "https://frhnkrnwn.github.io/SwadayaTV/whats-new.html"
 }
