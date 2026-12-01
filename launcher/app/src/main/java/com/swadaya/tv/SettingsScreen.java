@@ -48,7 +48,7 @@ final class SettingsScreen {
     private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, GREEN = 0xFF34C759, AMBER = 0xFFFFB340;
     private static final int TOGGLE = 0, CHOICE = 1, PICKER = 2, ACTION = 3, INFO = 4, CHECK = 5;
 
-    private static final int HOME = 0, PRAYER = 1, WEATHER = 2, USAGE = 3, SAVER = 4, NET = 5, ALERTS = 6, STATUS = 7,
+    static final int HOME = 0, PRAYER = 1, WEATHER = 2, USAGE = 3, SAVER = 4, NET = 5, ALERTS = 6, STATUS = 7,
             REMOTE = 8, BUTTONS = 9, HIDDEN = 10, SPEED = 11, MISC = 12, ABOUT = 13;
     private static final String[] CATS = {"Beranda", "Waktu salat", "Cuaca", "Paling sering dipakai", "Screen saver",
             "Net traffic", "Notifikasi", "Overlay info", "Remote HP", "Pemetaan tombol", "Aplikasi berjalan",
@@ -261,6 +261,12 @@ final class SettingsScreen {
     /** Opened on Net traffic (the monitor's notification). */
     void openNetTraffic() {
         cat = NET;
+        open();
+    }
+
+    /** Dibuka langsung pada satu kategori (tekan lama kartu di beranda). */
+    void openAt(int c) {
+        if (c >= 0 && c < CATS.length) cat = c;
         open();
     }
 

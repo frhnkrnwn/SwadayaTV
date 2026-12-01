@@ -131,6 +131,10 @@ final class SoccerData {
                     : (err.length() > 0 ? err.toString() : "data kosong");
             return r;
         }
+        // Stempel waktu unduh di perangkat ini, bukan waktu snapshot dibuat di server:
+        // TTL cache dan label "data terakhir" harus mengacu ke kapan TV terakhir berhasil
+        // mengambil data, kalau tidak cache selalu dianggap basi dan labelnya menyesatkan.
+        d.fetchedAt = System.currentTimeMillis();
         if (ctx != null) {
             saveCache(ctx, l, d);
         }
@@ -142,6 +146,12 @@ final class SoccerData {
      *  Strategi: tampilkan cache (jika ada) segera; fetch jaringan hanya jika cache
      *  kosong atau lebih tua dari CACHE_TTL_MS. Saat offline, pakai cache terakhir. */
     static void fetchAsync(final Activity act, final League l, final Callback cb) {
+        fetchAsync(act, l, cb, false);
+    }
+
+    /** Seperti {@link #fetchAsync(Activity, League, Callback)}; {@code paksa} melewati TTL
+     *  cache (muat ulang manual dari kartu di beranda). */
+    static void fetchAsync(final Activity act, final League l, final Callback cb, final boolean paksa) {
         new Thread(() -> {
             final Context appCtx = act.getApplicationContext();
             SoccerParse.Data cached = loadCached(appCtx, l);
@@ -149,7 +159,7 @@ final class SoccerData {
             boolean cacheFresh = cached != null && cached.fetchedAt > 0
                     && (now - cached.fetchedAt) < CACHE_TTL_MS;
 
-            if (cacheFresh) {
+            if (cacheFresh && !paksa) {
                 Result r = new Result();
                 r.data = cached;
                 if (act == null || act.isFinishing()) return;
@@ -157,10 +167,13 @@ final class SoccerData {
                 return;
             }
 
-            // Cache kosong/stale: coba jaringan.
+            // Cache kosong/stale (atau diminta paksa): coba jaringan.
             final Result r = fetch(appCtx, l);
             if (r.data == null && cached != null) {
-                // Offline / gagal: pakai cache terakhir, tandai offline.
+                // Offline / gagal: pakai cache terakhir, tandai offline. Galat aslinya
+                // (kode HTTP / pengecualian) dicatat di log supaya bisa didiagnosis;
+                // label di kartu tetap ringkas seperti sebelumnya.
+                Log.w(TAG, "fetch " + l.code + " gagal, pakai cache: " + r.error);
                 Result fallback = new Result();
                 fallback.data = cached;
                 fallback.error = "Offline \u2014 data terakhir";
@@ -196,5 +209,19 @@ final class SoccerData {
     static String jamPerbarui(long ms) {
         if (ms <= 0) return "-";
         return new SimpleDateFormat("HH:mm", ID).format(new Date(ms));
+    }
+
+    /** "Minggu, 1 Nov · 01:00 WIB" — hari, tanggal, dan jam kick-off di zona waktu perangkat. */
+    static String tanggalJam(long utcMs) {
+        if (utcMs <= 0) return "Tanggal belum pasti";
+        String s = new SimpleDateFormat("EEEE, d MMM · HH:mm", ID).format(new Date(utcMs));
+        String zona = java.util.TimeZone.getDefault().getDisplayName(false, java.util.TimeZone.SHORT, ID);
+        return zona == null || zona.isEmpty() ? s : s + " " + zona;
+    }
+
+    /** "Min 8 Nov 03:45" — ringkas untuk baris jadwal berikutnya. */
+    static String hariJamSingkat(long utcMs) {
+        if (utcMs <= 0) return "Tanggal belum pasti";
+        return new SimpleDateFormat("EEE d MMM HH:mm", ID).format(new Date(utcMs));
     }
 }

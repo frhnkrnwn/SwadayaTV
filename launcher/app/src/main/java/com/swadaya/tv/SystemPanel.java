@@ -126,6 +126,14 @@ final class SystemPanel {
         updateTicking();
     }
 
+    /** Muat ulang semua bacaan sekarang (OK singkat pada kartu Sistem di beranda). */
+    void refreshNow() {
+        refreshFast();
+        refreshDisk();
+        refreshNetwork();
+        refreshAdb();
+    }
+
     private void updateTicking() {
         boolean want = resumed && visible;
         if (want == ticking) return;

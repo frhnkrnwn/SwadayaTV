@@ -133,7 +133,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/sys_bg"
-                android:maxHeight="200dp"
+                android:maxHeight="264dp"
                 android:orientation="vertical"
                 android:paddingStart="14dp"
                 android:paddingTop="11dp"

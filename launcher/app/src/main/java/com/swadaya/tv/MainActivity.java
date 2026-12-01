@@ -77,7 +77,9 @@ import java.util.concurrent.Executors;
  * outcome: Up/Down move one row, Up from the dock goes to the top bar, row and bar ends stop.
  */
 public class MainActivity extends Activity {
-    private static final int TOP = 0, DOCK = 1, GRID = 2, MENU = 3, NOW = 4, UP = 5, SETTINGS = 6;
+    private static final int TOP = 0, DOCK = 1, GRID = 2, MENU = 3, NOW = 4, UP = 5, SETTINGS = 6, CARD = 7;
+    // Home cards that can take focus (OK: refresh, hold OK: their Settings section), in reading order.
+    private static final int CARD_PRAYER = 0, CARD_WEATHER = 1, CARD_SOCCER = 2, CARD_SYSTEM = 3, CARD_DAILY = 4;
     private static final float NOW_SCALE = 1.12f;
     /**
      * The card columns' width, dp: left (Prayer, Weather) and right (System, Daily, Now
@@ -145,6 +147,7 @@ public class MainActivity extends Activity {
     private WeatherPanel weather;
     private SoccerPanel soccer;
     private DailyPanel daily;
+    private View prayerCard, weatherCard, soccerCard, sysCardView, dailyCardView;
     private TextView greeting, holidayCountdown;
     private WeatherEffects weatherFx;
     /** Usage scores; all time drives the grid order. */
@@ -201,7 +204,7 @@ public class MainActivity extends Activity {
     private Set<String> installedPkgs = new HashSet<>();
     private List<AppEntry> apps = new ArrayList<>();
 
-    private int section = DOCK, topIdx, dockIdx, gridIdx, menuIdx, nowIdx, upIdx;
+    private int section = DOCK, topIdx, dockIdx, gridIdx, menuIdx, nowIdx, upIdx, cardIdx;
     // Where the grid's scroll is heading (scrollGridToRow / return home); the highlight is placed
     // against this, so it goes straight to its final spot while the list scrolls under it.
     private int gridScrollTarget;
@@ -321,6 +324,11 @@ public class MainActivity extends Activity {
                 prayerCard = findViewById(R.id.prayerPanel),
                 soccerCard = findViewById(R.id.soccerPanel), dailyCard = findViewById(R.id.dailyPanel),
                 nowCard = findViewById(R.id.nowPlaying);
+        this.prayerCard = prayerCard;
+        this.weatherCard = weatherCard;
+        this.soccerCard = soccerCard;
+        this.sysCardView = sysCard;
+        this.dailyCardView = dailyCard;
         homeViews = new View[] {findViewById(R.id.clockBlock), findViewById(R.id.pills), findViewById(R.id.dockBand),
                 sysCard, prayerCard, dailyCard, weatherCard, findViewById(R.id.peekFade), nowCard};
         system = new SystemPanel(this, sysCard, worker);
@@ -853,6 +861,7 @@ public class MainActivity extends Activity {
             case GRID: return gridIdx;
             case NOW: return nowIdx;
             case UP: return upIdx;
+            case CARD: return cardIdx;
             case SETTINGS: return 0; // this screen keeps its own focus
             default: return menuIdx;
         }
@@ -868,6 +877,7 @@ public class MainActivity extends Activity {
             case GRID: gridIdx = newIndex; break;
             case NOW: nowIdx = newIndex; break;
             case UP: upIdx = newIndex; break;
+            case CARD: cardIdx = newIndex; break;
             case SETTINGS: break; // SettingsScreen keeps its own focus
             default: menuIdx = newIndex; break;
         }
@@ -989,6 +999,7 @@ public class MainActivity extends Activity {
     }
 
     private void applyLook(int sec, int idx, boolean on, boolean animate) {
+        if (sec == CARD) return; // cards aren't scaled; the glass ring alone marks the focused one
         View v = null;
         View label = null;
         float scale = on ? TILE_SCALE : 1f;
@@ -1081,6 +1092,13 @@ public class MainActivity extends Activity {
                 scale = NOW_SCALE;
                 radius = v.getHeight() * scale / 2f;
                 break;
+            case CARD: {
+                List<Integer> vc = visibleCards();
+                if (!vc.isEmpty()) v = cardView(vc.get(clamp(cardIdx, vc.size())));
+                scale = 1f;
+                radius = px(16);
+                break;
+            }
             case UP:
                 v = up.row(upIdx);
                 break;
@@ -1202,6 +1220,13 @@ public class MainActivity extends Activity {
                     openQuickMenu();
                     return true;
                 }
+                // Hold OK on a home card: open that card's Settings section.
+                if (down && e.getRepeatCount() == 1 && armedKey == code && editMode == EDIT_NONE
+                        && section == CARD) {
+                    armedKey = KeyEvent.KEYCODE_UNKNOWN;
+                    openCardSettings();
+                    return true;
+                }
                 // fall through
             case KeyEvent.KEYCODE_BACK:
             case KeyEvent.KEYCODE_ESCAPE:
@@ -1229,10 +1254,16 @@ public class MainActivity extends Activity {
         switch (section) {
             case DOCK:
                 if (nowPlaying.isShown()) moveFocus(NOW, NowPlayingPanel.PLAY_PAUSE);
+                else if (!visibleCards().isEmpty()) moveFocus(CARD, visibleCards().size() - 1);
                 else moveFocus(TOP, topIdx);
                 break;
             case NOW:
-                moveFocus(TOP, topIdx);
+                if (!visibleCards().isEmpty()) moveFocus(CARD, visibleCards().size() - 1);
+                else moveFocus(TOP, topIdx);
+                break;
+            case CARD:
+                if (cardIdx > 0) moveFocus(CARD, cardIdx - 1);
+                else moveFocus(TOP, topIdx);
                 break;
             case TOP:
                 moveFocus(UP, 0);
@@ -1264,11 +1295,18 @@ public class MainActivity extends Activity {
         switch (section) {
             case TOP:
                 if (nowPlaying.isShown()) moveFocus(NOW, NowPlayingPanel.PLAY_PAUSE);
+                else if (!visibleCards().isEmpty()) moveFocus(CARD, cardEntryFromTop());
                 else if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
                 else if (n > 0) moveFocus(GRID, 0);
                 break;
             case NOW:
-                if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
+                if (!visibleCards().isEmpty()) moveFocus(CARD, cardEntryFromTop());
+                else if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
+                break;
+            case CARD:
+                if (cardIdx < visibleCards().size() - 1) moveFocus(CARD, cardIdx + 1);
+                else if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
+                else if (n > 0) moveFocus(GRID, 0);
                 break;
             case UP:
                 if (upIdx < up.count() - 1) moveFocus(UP, upIdx + 1);
@@ -1312,6 +1350,12 @@ public class MainActivity extends Activity {
             case NOW: {
                 int i = nowIdx + dir;
                 if (i >= 0 && i < NowPlayingPanel.BUTTONS) moveFocus(NOW, i);
+                break;
+            }
+            case CARD: {
+                // Left/Right walk the same reading-order list as Up/Down.
+                int i = cardIdx + dir;
+                if (i >= 0 && i < visibleCards().size()) moveFocus(CARD, i);
                 break;
             }
             case GRID: {
@@ -1358,6 +1402,9 @@ public class MainActivity extends Activity {
             case NOW:
                 nowPlaying.press(nowIdx);
                 break;
+            case CARD:
+                refreshCard(currentCard());
+                break;
             case MENU:
                 if (menuIdx < menuItems.size()) {
                     Runnable action = menuItems.get(menuIdx).action;
@@ -1383,7 +1430,7 @@ public class MainActivity extends Activity {
         else if (section == SETTINGS) {
             if (settingsScreen.back()) moveFocus(TOP, PILL_SETTINGS);
         } else if (section == UP) moveFocus(TOP, topIdx);
-        else if (section == GRID || section == TOP || section == NOW) {
+        else if (section == GRID || section == TOP || section == NOW || section == CARD) {
             if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
         }
     }
@@ -1740,6 +1787,77 @@ public class MainActivity extends Activity {
         moveFocus(SETTINGS, 0);
     }
 
+    private void openSettingsAt(int cat) {
+        settingsScreen.openAt(cat);
+        moveFocus(SETTINGS, 0);
+    }
+
+    // ---------------------------------------------------------------- home cards
+
+    /** Cards that can take focus right now, in reading order (left column down, then right). */
+    private List<Integer> visibleCards() {
+        List<Integer> out = new ArrayList<>();
+        if (prayerCard != null && prayerCard.getVisibility() == View.VISIBLE) out.add(CARD_PRAYER);
+        if (weatherCard != null && weatherCard.getVisibility() == View.VISIBLE) out.add(CARD_WEATHER);
+        if (soccerCard != null && soccerCard.getVisibility() == View.VISIBLE) out.add(CARD_SOCCER);
+        if (sysCardView != null && sysCardView.getVisibility() == View.VISIBLE && showSystem()) out.add(CARD_SYSTEM);
+        if (dailyCardView != null && dailyCardView.getVisibility() == View.VISIBLE) out.add(CARD_DAILY);
+        return out;
+    }
+
+    private View cardView(int card) {
+        switch (card) {
+            case CARD_PRAYER: return prayerCard;
+            case CARD_WEATHER: return weatherCard;
+            case CARD_SOCCER: return soccerCard;
+            case CARD_SYSTEM: return sysCardView;
+            default: return dailyCardView;
+        }
+    }
+
+    /** The focused card's id, or -1 when no card is visible. */
+    private int currentCard() {
+        List<Integer> vc = visibleCards();
+        if (vc.isEmpty()) return -1;
+        return vc.get(clamp(cardIdx, vc.size()));
+    }
+
+    /** Entering the cards from the top bar: the card nearest the pills (System, else Daily, else first). */
+    private int cardEntryFromTop() {
+        List<Integer> vc = visibleCards();
+        int i = vc.indexOf(CARD_SYSTEM);
+        if (i < 0) i = vc.indexOf(CARD_DAILY);
+        return i >= 0 ? i : 0;
+    }
+
+    /** Short OK on a card: reload that card's data now, other cards untouched. */
+    private void refreshCard(int card) {
+        switch (card) {
+            case CARD_PRAYER: prayer.refresh(); break;
+            case CARD_WEATHER: weather.refresh(); break;
+            case CARD_SOCCER: soccer.refresh(); break;
+            case CARD_SYSTEM: system.refreshNow(); break;
+            case CARD_DAILY: daily.refresh(); break;
+            default: return;
+        }
+        Toast.makeText(this, "Memperbarui\u2026", Toast.LENGTH_SHORT).show();
+    }
+
+    /** Hold OK on a card: Settings, opened on the section that belongs to that card. */
+    private void openCardSettings() {
+        switch (currentCard()) {
+            case CARD_PRAYER: openSettingsAt(SettingsScreen.PRAYER); break;
+            case CARD_WEATHER: openSettingsAt(SettingsScreen.WEATHER); break;
+            case CARD_SYSTEM: openSettingsAt(SettingsScreen.NET); break;
+            case CARD_SOCCER:
+            case CARD_DAILY:
+                // The soccer league/team and the card switches live on the Home section.
+                openSettingsAt(SettingsScreen.HOME);
+                break;
+            default: break;
+        }
+    }
+
     /** A setting changed (Settings page): apply it to what's on screen. */
     private final LauncherSettings.Listener settingsChanged = key -> {
         switch (key) {
@@ -1818,6 +1936,11 @@ public class MainActivity extends Activity {
         weatherCard.setLayoutParams(wlp);
         showDaily();
         findViewById(R.id.sysPanel).setVisibility(showSystem() ? View.VISIBLE : View.GONE);
+        // A card that just got switched off mustn't keep the focus.
+        if (section == CARD) {
+            if (visibleCards().isEmpty()) moveFocus(!dock.isEmpty() ? DOCK : TOP, dockIdx);
+            else cardIdx = clamp(cardIdx, visibleCards().size());
+        }
         setSystemVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS);
         if (!LauncherSettings.flag(this, LauncherSettings.SHOW_NOW)) nowPlaying.disable();
         else if (live) nowPlaying.start();
