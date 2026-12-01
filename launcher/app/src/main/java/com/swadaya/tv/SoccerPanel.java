@@ -3,9 +3,11 @@ package com.swadaya.tv;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,11 +16,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.List;
 
 /**
@@ -29,7 +26,6 @@ import java.util.List;
 final class SoccerPanel {
     private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, GOLD = 0xFFFFC857;
     private static final int HIJAU = 0xFF2F9E44, ABU = 0xFF868E96, MERAH = 0xFFE03131;
-    private static final int[] WARNA_LENCANA = {0xFF7A1F1F, 0xFF1F4D7A, 0xFF1F7A4D, 0xFF6B4E12, 0xFF4A2A6B, 0xFF14586B};
 
     private final Context ctx;
     private final LinearLayout root;
@@ -74,7 +70,7 @@ final class SoccerPanel {
 
     private TextView judulKartu() {
         TextView title = teks("Sepak bola \u00b7 " + league.name, 12, DIM, 400);
-        title.setPadding(0, 0, 0, px(6));
+        title.setPadding(0, 0, 0, px(3));
         return title;
     }
 
@@ -123,7 +119,6 @@ final class SoccerPanel {
         boolean kandang = SoccerParse.samaTim(fav, next.home);
 
         LinearLayout blok = kolom();
-        blok.setPadding(0, px(1), 0, 0);
 
         LinearLayout barisA = baris();
         barisA.addView(lencana(fav, favRow), new LinearLayout.LayoutParams(px(32), px(32)));
@@ -148,12 +143,18 @@ final class SoccerPanel {
             hitung = mundur.isEmpty() ? "Kick-off " + SoccerData.jam(next.utcTime)
                     : "Kick-off dalam " + mundur;
         }
-        TextView hitungV = teks(hitung, 12, GOLD, 600);
-        hitungV.setPadding(0, px(3), 0, 0);
+        // Hitung mundur + tanggal digabung satu baris (hemat satu baris penuh demi
+        // ruang klasemen; bagian tanggal diwarnai redup lewat span).
+        String gabung = hitung + " \u00b7 " + SoccerData.tanggalJam(next.utcTime);
+        TextView hitungV = teks(gabung, 12, GOLD, 600);
+        SpannableString ss = new SpannableString(gabung);
+        ss.setSpan(new ForegroundColorSpan(DIM), hitung.length(), gabung.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        hitungV.setText(ss);
+        hitungV.setSingleLine(true);
+        hitungV.setEllipsize(TextUtils.TruncateAt.END);
+        hitungV.setPadding(0, px(2), 0, 0);
         blok.addView(hitungV);
-
-        TextView tanggal = teks(SoccerData.tanggalJam(next.utcTime), 11, DIM, 400);
-        blok.addView(tanggal);
 
         List<Integer> form = SoccerParse.formTerakhir(data, fav);
         if (!form.isEmpty()) blok.addView(barisForm(form));
@@ -184,14 +185,14 @@ final class SoccerPanel {
                 + last.awayScore + " " + last.away, 11, 0xD9FFFFFF, 400);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setPadding(0, px(3), 0, 0);
+        t.setPadding(0, px(2), 0, 0);
         return t;
     }
 
     /** "FORM" + lencana M (menang, hijau) / S (seri, abu) / K (kalah, merah), kronologis. */
     private LinearLayout barisForm(List<Integer> form) {
         LinearLayout baris = baris();
-        baris.setPadding(0, px(4), 0, 0);
+        baris.setPadding(0, px(2), 0, 0);
         TextView label = teks("FORM", 9, DIM, 700);
         label.setLetterSpacing(0.06f);
         baris.addView(label);
@@ -216,12 +217,12 @@ final class SoccerPanel {
      */
     private View lencana(String fav, SoccerParse.Row favRow) {
         FrameLayout f = new FrameLayout(ctx);
-        TextView inisial = teks(inisialNama(fav), 12, TEXT, 700);
+        TextView inisial = teks(Crests.inisial(fav), 12, TEXT, 700);
         inisial.setGravity(Gravity.CENTER);
         inisial.setIncludeFontPadding(false);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(WARNA_LENCANA[Math.abs(fav.hashCode()) % WARNA_LENCANA.length]);
+        bg.setColor(Crests.warna(fav));
         inisial.setBackground(bg);
         f.addView(inisial, new FrameLayout.LayoutParams(px(32), px(32)));
 
@@ -242,42 +243,8 @@ final class SoccerPanel {
             return;
         }
         new Thread(() -> {
-            Bitmap bmp = null;
-            File cache = new File(ctx.getCacheDir(), "crest-" + Math.abs(url.hashCode()) + ".png");
-            if (cache.isFile()) bmp = BitmapFactory.decodeFile(cache.getPath());
-            if (bmp == null) {
-                HttpURLConnection conn = null;
-                try {
-                    conn = (HttpURLConnection) new URL(url).openConnection();
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(8000);
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android TV) SwadayaTV");
-                    if (conn.getResponseCode() == 200) {
-                        InputStream in = conn.getInputStream();
-                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = in.read(buf)) > 0) {
-                            bos.write(buf, 0, n);
-                            if (bos.size() > 1_000_000) break; // crest kecil; pengaman saja
-                        }
-                        in.close();
-                        byte[] bytes = bos.toByteArray();
-                        bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                        if (bmp != null) {
-                            FileOutputStream out = new FileOutputStream(cache);
-                            out.write(bytes);
-                            out.close();
-                        }
-                    }
-                } catch (Exception e) {
-                    bmp = null; // lencana huruf awal tetap tampil
-                } finally {
-                    if (conn != null) conn.disconnect();
-                }
-            }
-            final Bitmap hasil = bmp;
-            if (hasil == null) return;
+            final Bitmap hasil = Crests.ambil(ctx, url); // cache disk bersama (Crests)
+            if (hasil == null) return; // lencana huruf awal tetap tampil
             crestDimuat = url;
             crestBitmap = hasil;
             ((Activity) ctx).runOnUiThread(() -> {
@@ -288,23 +255,11 @@ final class SoccerPanel {
         }, "crest").start();
     }
 
-    /** "AS Roma" \u2192 "AR", "Chelsea" \u2192 "C", "Manchester United" \u2192 "MU". */
-    private static String inisialNama(String nama) {
-        String[] kata = nama.trim().split("\\s+");
-        StringBuilder sb = new StringBuilder();
-        for (String k : kata) {
-            if (k.isEmpty()) continue;
-            sb.append(Character.toUpperCase(k.charAt(0)));
-            if (sb.length() >= 2) break;
-        }
-        return sb.length() == 0 ? "?" : sb.toString();
-    }
-
     // ---------------------------------------------------------------- klasemen
 
     private void blokKlasemen(List<SoccerParse.Baris> baris) {
         LinearLayout blok = kolom();
-        blok.setPadding(0, px(5), 0, 0);
+        blok.setPadding(0, px(2), 0, 0);
 
         LinearLayout head = baris();
         head.addView(sel("#", 22, 9, DIM, 700, Gravity.START));
@@ -319,7 +274,7 @@ final class SoccerPanel {
                 TextView titik = teks("\u00b7 \u00b7 \u00b7", 10, DIM, 400);
                 titik.setGravity(Gravity.CENTER);
                 blok.addView(titik, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, px(10)));
+                        ViewGroup.LayoutParams.MATCH_PARENT, px(8)));
                 continue;
             }
             SoccerParse.Row r = b.row;

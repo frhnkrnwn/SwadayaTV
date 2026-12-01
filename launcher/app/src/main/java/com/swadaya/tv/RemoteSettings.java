@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -58,6 +59,10 @@ final class RemoteSettings {
                         new int[] {5, 6, 7}, new String[] {"5", "6", "7"}),
                 toggle(LauncherSettings.SHOW_SYSTEM, "Kartu sistem", "CPU, RAM, penyimpanan, jaringan, dan debugging USB"),
                 toggle(LauncherSettings.SHOW_NOW, "Kartu Sedang Diputar", "Sampul, judul, dan kontrol saat ada yang diputar"),
+                toggle(LauncherSettings.SHOW_SOCCER, "Kartu sepak bola", "Klasemen liga pilihanmu"),
+                choice(LauncherSettings.SOCCER_LEAGUE, "Liga sepak bola", "Klasemen liga mana yang ditampilkan",
+                        leagueIds(), leagueNames()),
+                teamRow(),
                 choice(LauncherSettings.WALL_DIM, "Kegelapan wallpaper", "Seberapa gelap wallpaper di belakang kartu",
                         new int[] {0, 1, 2, 3}, new String[] {"Nonaktif", "Rendah", "Sedang", "Tinggi"}),
                 row("wallpaper", LauncherSettings.WALLPAPER, "Wallpaper", "Foto harian Bing, foto bawaan, atau foto kamu sendiri")
@@ -176,6 +181,23 @@ final class RemoteSettings {
                 }
                 return "Bukan salah satu pilihan.";
             }
+            case "team": {
+                if (!(v instanceof String)) return "Harusnya nama tim.";
+                String name = ((String) v).trim();
+                if (name.isEmpty()) {
+                    LauncherSettings.setSoccerTeam(ctx, "");
+                    return null;
+                }
+                // Only a team of the league picked on the TV, stored under the snapshot's
+                // exact spelling — the same rule as the TV's own team picker.
+                SoccerData.League league = SoccerData.byId(
+                        LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE));
+                String kanonik = SoccerTeams.namaKanonik(
+                        SoccerTeams.daftar(SoccerData.loadCached(ctx, league)), name);
+                if (kanonik == null) return "Tim itu tidak ada di " + league.name + ".";
+                LauncherSettings.setSoccerTeam(ctx, kanonik);
+                return null;
+            }
             case "zone":
                 if (LauncherSettings.ZONE_AUTO.equals(v)) {
                     LauncherSettings.setZone(ctx, LauncherSettings.ZONE_AUTO);
@@ -241,6 +263,38 @@ final class RemoteSettings {
         return new JSONObject().put("ok", true)
                 .put("current", WeatherPanel.zoneLabel(ctx, zone))
                 .put("auto", LauncherSettings.zoneAuto(ctx)).put("zones", out);
+    }
+
+    /**
+     * The phone's favorite-team list: every team of the league currently picked on the TV,
+     * from the TV's cached snapshot, with crest URLs the phone loads itself. No snapshot
+     * yet: a fetch starts on the TV and "pending" tells the phone to ask again.
+     */
+    JSONObject teams() throws JSONException {
+        SoccerData.League league = SoccerData.byId(LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE));
+        List<SoccerTeams.Team> teams = SoccerTeams.daftar(SoccerData.loadCached(ctx, league));
+        JSONArray out = new JSONArray();
+        for (SoccerTeams.Team t : teams) {
+            out.put(new JSONObject().put("name", t.name).put("logo", t.logo).put("rank", t.rank));
+        }
+        boolean pending = teams.isEmpty();
+        if (pending) fetchTeams(league);
+        return new JSONObject().put("ok", true).put("league", league.name)
+                .put("current", LauncherSettings.soccerTeam(ctx))
+                .put("pending", pending).put("teams", out);
+    }
+
+    private final AtomicBoolean teamFetching = new AtomicBoolean();
+
+    private void fetchTeams(SoccerData.League league) {
+        if (!teamFetching.compareAndSet(false, true)) return;
+        new Thread(() -> {
+            try {
+                SoccerData.fetch(ctx, league);
+            } finally {
+                teamFetching.set(false);
+            }
+        }, "remote-teams").start();
     }
 
     /** {state, code, areas} for a zone code — a legacy city name or a district adm4 — or null. */
@@ -394,5 +448,28 @@ final class RemoteSettings {
         JSONArray opts = new JSONArray();
         for (int i = 0; i < values.length; i++) opts.put(new JSONArray().put(values[i]).put(names[i]));
         return row("choice", key, label, sub).put("value", LauncherSettings.choice(ctx, key)).put("options", opts);
+    }
+
+    private static int[] leagueIds() {
+        int[] ids = new int[SoccerData.LEAGUES.length];
+        for (int i = 0; i < ids.length; i++) ids[i] = SoccerData.LEAGUES[i].id;
+        return ids;
+    }
+
+    private static String[] leagueNames() {
+        String[] names = new String[SoccerData.LEAGUES.length];
+        for (int i = 0; i < names.length; i++) names[i] = SoccerData.LEAGUES[i].name;
+        return names;
+    }
+
+    /** Favorite team as a "team" row: the phone opens the crest picker (see {@link #teams()}). */
+    private JSONObject teamRow() throws JSONException {
+        String team = LauncherSettings.soccerTeam(ctx);
+        SoccerData.League league = SoccerData.byId(LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE));
+        return row("team", LauncherSettings.SOCCER_TEAM, "Tim favorit",
+                "Sorot tim ini di klasemen & jadwalnya")
+                .put("value", team)
+                .put("name", team.isEmpty() ? "Tidak ada" : team)
+                .put("league", league.name);
     }
 }

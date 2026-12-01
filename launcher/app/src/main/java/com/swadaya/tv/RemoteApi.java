@@ -322,6 +322,9 @@ final class RemoteApi {
             case "/api/settings/zones":
                 Http.json(out, 200, settings.zones());
                 return;
+            case "/api/settings/teams":
+                Http.json(out, 200, settings.teams());
+                return;
             case "/api/wallpapers":
                 Http.json(out, 200, settings.wallpapers());
                 return;
