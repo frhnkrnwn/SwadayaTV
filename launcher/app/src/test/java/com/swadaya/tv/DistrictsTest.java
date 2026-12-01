@@ -119,7 +119,7 @@ public class DistrictsTest {
                 "launcher/app/src/main/assets/" + name,
                 "app/src/main/assets/" + name}) {
             Path f = Path.of(p);
-            if (Files.isRegularFile(f)) return Files.readString(f, StandardCharsets.UTF_8);
+            if (Files.isRegularFile(f)) return new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
         }
         throw new IllegalStateException("asset tidak ditemukan: " + name);
     }
