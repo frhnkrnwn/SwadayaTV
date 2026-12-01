@@ -139,7 +139,8 @@ final class RemoteSettings {
         cats.put(category("Lainnya", "Kompatibilitas dan aksesibilitas",
                 toggle(AccessibilityKeeper.SETTING, "Jaga aksesibilitas tetap aktif",
                         "Memulihkan SwadayaTV jika TV menonaktifkannya. Matikan ini dulu untuk menonaktifkan aksesibilitas secara manual")
-                        .put("value", AccessibilityKeeper.enabled(ctx))));
+                        .put("value", AccessibilityKeeper.enabled(ctx)),
+                dnsRow()));
         return new JSONObject().put("ok", true).put("categories", cats);
     }
 
@@ -164,6 +165,12 @@ final class RemoteSettings {
             case "choice": {
                 if (!(v instanceof Number)) return "Harusnya angka.";
                 int n = ((Number) v).intValue();
+                if (DnsProviders.REMOTE_KEY.equals(key)) {
+                    // Not a LauncherSettings choice: the value lives in Settings.Global.
+                    if (n < 0 || n >= DnsProviders.count()) return "Bukan salah satu pilihan.";
+                    return DnsProviders.apply(ctx, n) ? null
+                            : "Perlu WRITE_SECURE_SETTINGS dari skrip setup.";
+                }
                 JSONArray opts = row.getJSONArray("options");
                 for (int i = 0; i < opts.length(); i++) {
                     if (opts.getJSONArray(i).getInt(0) == n) {
@@ -352,6 +359,24 @@ final class RemoteSettings {
 
     private JSONObject toggle(String key, String label, String sub) throws JSONException {
         return row("toggle", key, label, sub).put("value", LauncherSettings.flag(ctx, key));
+    }
+
+    /**
+     * Private DNS as a choice row: same rendering as any choice, but the value is the
+     * current Settings.Global state (DnsProviders), and {@link #set} applies it there.
+     */
+    private JSONObject dnsRow() throws JSONException {
+        JSONArray opts = new JSONArray();
+        for (int i = 0; i < DnsProviders.count(); i++) {
+            opts.put(new JSONArray().put(i).put(DnsProviders.NAMES[i]));
+        }
+        String sub = "DNS terenkripsi (DNS-over-TLS) untuk semua aplikasi di TV";
+        String spec = DnsProviders.specifier(ctx);
+        if (DnsProviders.currentIndex(ctx) < 0 && spec != null && !spec.isEmpty()) {
+            sub = "Sekarang memakai DNS khusus " + spec + " — memilih di sini akan menggantinya";
+        }
+        return row("choice", DnsProviders.REMOTE_KEY, "DNS Pribadi", sub)
+                .put("value", DnsProviders.currentIndex(ctx)).put("options", opts);
     }
 
     private JSONObject choice(String key, String label, String sub, int[] values, String[] names) throws JSONException {

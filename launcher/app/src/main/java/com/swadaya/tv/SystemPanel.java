@@ -182,7 +182,13 @@ final class SystemPanel {
             // placeholder, and /sys/class/net is closed even to the ADB shell), so: what it is.
             signal.set(n.ethernet ? "Kabel" : "—", n.ethernet ? "ETHERNET" : "KONEKSI", TEXT, -1);
         }
-        if (n.dnsHost != null) {
+        if (n.dnsChoice != null) {
+            // A choice was made (here or in Android Settings): name it, as it was picked.
+            boolean dot = DnsProviders.MODE_HOSTNAME.equals(n.dnsMode);
+            boolean tls = DnsProviders.MODE_AUTO.equals(n.dnsMode);
+            dns.set(n.dnsChoice, dot ? "DNS · DoT" : tls ? "DNS · TLS" : "DNS",
+                    dot ? GOOD : TEXT, -1);
+        } else if (n.dnsHost != null) {
             dns.set(n.dnsHost.contains("adguard") ? "AdGuard" : n.dnsHost, "DNS · DoT", GOOD, -1);
         } else if (n.dnsAuto) {
             dns.set("Otomatis", "DNS · TLS", TEXT, -1);

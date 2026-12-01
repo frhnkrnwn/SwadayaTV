@@ -91,6 +91,8 @@ final class SysInfo {
         int linkMbps;         // Wi-Fi only
         String dnsHost;       // Private DNS host, or null
         boolean dnsAuto;      // Private DNS on, automatic
+        String dnsMode;       // the Private DNS choice's mode (Settings.Global), or null if never set
+        String dnsChoice;     // the chosen provider's name (DnsProviders), or null if never set
         boolean vpn;          // a VPN is up (Net traffic's, or any other)
     }
 
@@ -118,6 +120,10 @@ final class SysInfo {
                 n.dnsAuto = n.dnsHost == null && lp.isPrivateDnsActive();
             }
         }
+        // The Private DNS choice itself, from Settings.Global: the card names what the user
+        // picked (a provider, Otomatis, Nonaktif), not just the server Android landed on.
+        n.dnsMode = DnsProviders.mode(ctx);
+        n.dnsChoice = n.dnsMode == null ? null : DnsProviders.currentLabel(ctx);
         n.name = NetState.read(ctx).name;
         if (n.wifi) {
             WifiInfo wi = ctx.getApplicationContext().getSystemService(WifiManager.class).getConnectionInfo();
