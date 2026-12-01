@@ -1,13 +1,13 @@
 {
-  "versionName": "1.2.1",
-  "versionCode": 42,
-  "build": 42,
-  "tag": "v1.2.1-build42",
-  "releaseDate": "2026-11-30",
+  "versionName": "1.2.2",
+  "versionCode": 43,
+  "build": 43,
+  "tag": "v1.2.2-build43",
+  "releaseDate": "2026-12-01",
   "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
   "apkName": "tvhome-latest.apk",
-  "apkSize": 599209,
-  "apkSha256": "79183b371a77065656ca6ce7be46f16bb1647f7eb58aa06b0701d7b818abc987",
-  "changelog": "Rilis launch: monitor Net traffic dan wallpaper foto sendiri kini fitur Pro (aktivasi sekali per TV sebagai dukungan untuk pengembang, bayar QRIS mulai Rp5.000 dengan jumlah unik per TV — caranya di Settings → About → Activation, semua fitur lain tetap gratis), perbaikan pembaruan OTA — sekarang setiap build baru terdeteksi dan ditawarkan otomatis ke TV, bukan hanya saat versi naik",
+  "apkSize": 599493,
+  "apkSha256": "b57c93754fdc08747a93c95fba56060506b2f30118d7df6f28b441d41fb75f62",
+  "changelog": "Kode aktivasi sekarang pendek — cuma 8 karakter (XXXX-XXXX), gampang diketik pakai remote TV; kode panjang dari pembelian sebelumnya tetap berlaku. Aktivasi Pro tetap mulai Rp5.000 via QRIS sebagai dukungan untuk pengembang, semua fitur lain tetap gratis",
   "notesUrl": "https://frhnkrnwn.github.io/SwadayaTV/whats-new.html"
 }
