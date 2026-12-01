@@ -502,6 +502,18 @@ final class SettingsScreen {
         know.sub = "Memakai satu-satunya slot VPN TV. Memulai atau menghentikan bisa menyambung ulang stream sesaat. Mulai pertama mengunduh sekitar 30 KB";
         out.add(know);
 
+        // Private DNS (DnsProviders): Android's own DNS-over-TLS, written straight into
+        // Settings.Global — the same place Android Settings writes — so it applies to every
+        // app, survives reboots, and the home System card reads it back from there.
+        Row dns = new Row(PICKER, "DNS Pribadi");
+        dns.heading = "Jaringan";
+        dns.sub = "DNS terenkripsi (DNS-over-TLS) untuk semua aplikasi di TV"
+                + (DnsProviders.canWrite(ctx) ? ""
+                        : " · Perlu WRITE_SECURE_SETTINGS dari setup untuk mengubah");
+        dns.value = () -> DnsProviders.currentLabel(ctx);
+        dns.action = this::openDnsPicker;
+        out.add(dns);
+
         Map<String, String> where = new HashMap<>();
         for (TrafficMonitor.Destination d : TrafficMonitor.destinations) {
             if (d.country != null) where.put(d.entry.ip, d.country.name);
@@ -1626,6 +1638,41 @@ final class SettingsScreen {
             items.add(r);
         }
         openPicker("Zona", items, focus);
+    }
+
+    /** Every Private DNS choice (DnsProviders), the current one checked. */
+    private void openDnsPicker() {
+        int current = DnsProviders.currentIndex(ctx);
+        List<Row> items = new ArrayList<>();
+        int focus = 0;
+        if (current < 0 && DnsProviders.specifier(ctx) != null
+                && !DnsProviders.specifier(ctx).isEmpty()) {
+            // A hostname set outside the app: shown, not hidden — picking below replaces it.
+            Row custom = new Row(INFO, "DNS khusus: " + DnsProviders.specifier(ctx));
+            custom.sub = "Diatur di luar SwadayaTV — memilih di bawah ini akan menggantinya";
+            items.add(custom);
+            focus = 1;
+        }
+        for (int i = 0; i < DnsProviders.count(); i++) {
+            final int idx = i;
+            Row r = new Row(CHECK, DnsProviders.NAMES[idx]);
+            r.sub = idx == DnsProviders.AUTO ? "Mengikuti jaringan — DoT bila tersedia"
+                    : idx == DnsProviders.OFF ? "Tanpa DNS pribadi"
+                    : DnsProviders.HOSTS[idx];
+            r.checked = idx == current;
+            if (r.checked) focus = items.size();
+            r.action = () -> {
+                if (DnsProviders.apply(ctx, idx)) {
+                    closePicker();
+                } else {
+                    android.widget.Toast.makeText(ctx,
+                            "Memerlukan WRITE_SECURE_SETTINGS dari skrip setup",
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+            };
+            items.add(r);
+        }
+        openPicker("DNS Pribadi", items, focus);
     }
 
     /** Every Indonesian city, with Auto (the city nearest the TV) first. */
