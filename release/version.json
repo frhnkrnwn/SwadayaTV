@@ -1,13 +1,13 @@
 {
-  "versionName": "1.2.2",
-  "versionCode": 43,
-  "build": 43,
-  "tag": "v1.2.2-build43",
+  "versionName": "1.2.3",
+  "versionCode": 44,
+  "build": 44,
+  "tag": "v1.2.3-build44",
   "releaseDate": "2026-12-01",
   "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
   "apkName": "tvhome-latest.apk",
-  "apkSize": 599493,
-  "apkSha256": "b57c93754fdc08747a93c95fba56060506b2f30118d7df6f28b441d41fb75f62",
-  "changelog": "Kode aktivasi sekarang pendek — cuma 8 karakter (XXXX-XXXX), gampang diketik pakai remote TV; kode panjang dari pembelian sebelumnya tetap berlaku. Aktivasi Pro tetap mulai Rp5.000 via QRIS sebagai dukungan untuk pengembang, semua fitur lain tetap gratis",
+  "apkSize": 601229,
+  "apkSha256": "9ea22435f82cd3813531bcc2e956ac6f88e22b0e04300a7d39a3d304a00b341c",
+  "changelog": "SwadayaTV sekarang full Bahasa Indonesia — semua menu, Pengaturan, panel info, sampai halaman remote di HP sudah berbahasa Indonesia. Kode aktivasi pendek 8 karakter tetap berlaku; Aktivasi Pro tetap mulai Rp5.000 via QRIS sebagai dukungan untuk pengembang, semua fitur lain tetap gratis",
   "notesUrl": "https://frhnkrnwn.github.io/SwadayaTV/whats-new.html"
 }
