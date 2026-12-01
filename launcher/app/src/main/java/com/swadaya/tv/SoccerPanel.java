@@ -90,7 +90,8 @@ final class SoccerPanel {
         boolean hasFav = !fav.isEmpty() && SoccerParse.barisFavorit(data, fav) != null;
 
         List<SoccerParse.Baris> baris = SoccerParse.barisKlasemen(data, hasFav ? fav : "");
-        boolean favDiLuar = baris.size() > 5; // ada pemisah + baris favorit terpisah
+        boolean favDiLuar = false; // ada pemisah + baris favorit terpisah
+        for (SoccerParse.Baris b : baris) if (b.pemisah) { favDiLuar = true; break; }
 
         if (hasFav) {
             SoccerParse.Match next = SoccerParse.lagaBerikutnya(data, fav);
@@ -303,7 +304,7 @@ final class SoccerPanel {
 
     private void blokKlasemen(List<SoccerParse.Baris> baris) {
         LinearLayout blok = kolom();
-        blok.setPadding(0, px(8), 0, 0);
+        blok.setPadding(0, px(5), 0, 0);
 
         LinearLayout head = baris();
         head.addView(sel("#", 22, 9, DIM, 700, Gravity.START));
@@ -318,7 +319,7 @@ final class SoccerPanel {
                 TextView titik = teks("\u00b7 \u00b7 \u00b7", 10, DIM, 400);
                 titik.setGravity(Gravity.CENTER);
                 blok.addView(titik, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, px(12)));
+                        ViewGroup.LayoutParams.MATCH_PARENT, px(10)));
                 continue;
             }
             SoccerParse.Row r = b.row;
@@ -338,7 +339,7 @@ final class SoccerPanel {
             rowV.addView(sel(String.valueOf(r.played), 26, 11.5f, DIM, 400, Gravity.END));
             rowV.addView(sel(String.valueOf(r.points), 38, 11.5f, TEXT, 600, Gravity.END));
             blok.addView(rowV, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, px(17)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, px(15)));
         }
         root.addView(blok);
     }
