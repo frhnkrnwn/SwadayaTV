@@ -1428,7 +1428,7 @@ final class SettingsScreen {
      *  rows are rebuilt so the status line is current. */
     private void enterActivationCode() {
         android.widget.EditText input = new android.widget.EditText(ctx);
-        input.setHint("Tempel kode aktivasi di sini");
+        input.setHint("Ketik atau tempel kode aktivasi");
         new android.app.AlertDialog.Builder(ctx)
                 .setTitle("Kode aktivasi")
                 .setView(input)

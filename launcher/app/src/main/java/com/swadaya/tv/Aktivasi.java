@@ -16,6 +16,9 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.Locale;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 /**
  * Activation (Settings → About → Activation): an offline licence check with no server and no
  * added libraries, so the APK stays small. A token is a signed statement
@@ -26,6 +29,11 @@ import java.util.Locale;
  * Tokens are made on the developer's computer by generator_aktivasi.py, which holds the private
  * key; decompiling the APK therefore yields nothing that can forge a token. A token is bound to
  * one TV's device code, so a shared token is useless on another TV.
+ *
+ * <p>Since 1.2.2 a buyer may instead get a <b>short code</b> of 8 characters
+ * ({@link #verifikasiKodePendek}): an HMAC of the device code, permanent-only and typable with
+ * a TV remote. Long tokens keep working alongside it; which one a stored value is shows by
+ * its dot — long tokens have one, short codes never do.
  *
  * <p>Usage: show {@link #getKodePerangkat} on the TV, store a bought token with
  * {@link #simpanToken}, and gate a Pro feature on {@code cekStatus(ctx) == Status.AKTIF}.
@@ -130,8 +138,9 @@ final class Aktivasi {
     static Status cekStatus(Context ctx) {
         String token = prefs(ctx).getString(KEY_TOKEN, null);
         if (token == null || token.isEmpty()) return Status.BELUM_AKTIVASI;
-        return verifikasiToken(token, normalisasiKode(getKodePerangkat(ctx)), hariIni(),
-                KUNCI_PUBLIK_BASE64);
+        String kode = normalisasiKode(getKodePerangkat(ctx));
+        if (token.indexOf('.') < 0) return verifikasiKodePendek(token, kode, RahasiaAktivasi.HMAC);
+        return verifikasiToken(token, kode, hariIni(), KUNCI_PUBLIK_BASE64);
     }
 
     /** One line for the Settings row: "Active", "Active until 31 Dec 2027", and so on. */
@@ -212,6 +221,54 @@ final class Aktivasi {
             return Status.AKTIF;
         } catch (Exception e) {
             return Status.TOKEN_TIDAK_VALID;
+        }
+    }
+
+    // ------------------------------------------------------------------ short codes
+
+    /**
+     * A short code is 8 Base32 characters, shown "XXXX-XXXX": the first 8 characters of the
+     * Base32 of HMAC-SHA256(secret, "SWTV2|&lt;device code&gt;|0|PRO"). Short codes are always
+     * permanent — 8 characters have no room to carry a date, so dated trials keep using the
+     * long token. The secret is the same in the TV (injected at build time as
+     * {@link RahasiaAktivasi}) and in the seller's tools, and it is never committed.
+     *
+     * <p>The trade, the developer's choice: a short code is typable with a TV remote, but its
+     * strength is the secret staying out of casual reach (it sits inside the APK), where the
+     * long token's is mathematical — the public key above can never make one. Both stay bound
+     * to one TV's device code, so a code shared with a friend does nothing on their TV.
+     */
+    static String buatKodePendek(String kodePerangkat, String rahasia) {
+        byte[] mac = hmacPendek(normalisasiKode(kodePerangkat), rahasia);
+        if (mac == null) return null;
+        return base32Encode(mac).substring(0, 8);
+    }
+
+    /** The short-code check, free of Android calls like {@link #verifikasiToken}. */
+    static Status verifikasiKodePendek(String kode, String kodePerangkat, String rahasia) {
+        try {
+            String bersih = normalisasiKode(kode == null ? "" : kode);
+            if (bersih.length() != 8) return Status.TOKEN_TIDAK_VALID;
+            String seharusnya = buatKodePendek(kodePerangkat, rahasia);
+            if (seharusnya == null) return Status.TOKEN_TIDAK_VALID;
+            boolean sama = MessageDigest.isEqual(
+                    bersih.getBytes(StandardCharsets.UTF_8),
+                    seharusnya.getBytes(StandardCharsets.UTF_8));
+            return sama ? Status.AKTIF : Status.TOKEN_TIDAK_VALID;
+        } catch (Exception e) {
+            return Status.TOKEN_TIDAK_VALID;
+        }
+    }
+
+    private static byte[] hmacPendek(String kodePerangkatNormal, String rahasia) {
+        try {
+            if (rahasia == null || rahasia.isEmpty()) return null;
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(rahasia.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return mac.doFinal(("SWTV2|" + kodePerangkatNormal + "|0|PRO")
+                    .getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return null;
         }
     }
 

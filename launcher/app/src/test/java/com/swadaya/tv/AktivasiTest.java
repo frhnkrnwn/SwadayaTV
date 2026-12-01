@@ -74,6 +74,42 @@ public class AktivasiTest {
                 "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9wBCmMo75+4Bj/OxdBGnaCnfxPhFCqAV0LNbGZXq/QzS74wauyGHbRnHzjwgd+XJQBSwaWyiTSH/Q/oVdudJog=="));
     }
 
+    // ------------------------------------------------------------- short codes (1.2.2)
+
+    private static final String RAHASIA_UJI = "rahasia-uji-bukan-produksi-0123456789";
+
+    @Test public void shortCodeActivatesItsOwnDevice() {
+        String kode = Aktivasi.buatKodePendek(PERANGKAT, RAHASIA_UJI);
+        assertEquals(8, kode.length());
+        assertEquals(Aktivasi.Status.AKTIF,
+                Aktivasi.verifikasiKodePendek(kode, PERANGKAT, RAHASIA_UJI));
+    }
+
+    @Test public void shortCodeAcceptsDashedAndLowercaseInput() {
+        String kode = Aktivasi.buatKodePendek(PERANGKAT, RAHASIA_UJI);
+        String diketik = (kode.substring(0, 4) + "-" + kode.substring(4))
+                .toLowerCase(java.util.Locale.US);
+        assertEquals(Aktivasi.Status.AKTIF,
+                Aktivasi.verifikasiKodePendek(diketik, PERANGKAT, RAHASIA_UJI));
+    }
+
+    @Test public void shortCodeRejectsAnotherDevice() {
+        String kode = Aktivasi.buatKodePendek(PERANGKAT, RAHASIA_UJI);
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePendek(kode, "AAAAABBBBB", RAHASIA_UJI));
+    }
+
+    @Test public void shortCodeRejectsTamperingWrongAndEmptySecret() {
+        String kode = Aktivasi.buatKodePendek(PERANGKAT, RAHASIA_UJI);
+        String diubah = (kode.charAt(0) == 'A' ? 'B' : 'A') + kode.substring(1);
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePendek(diubah, PERANGKAT, RAHASIA_UJI));
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePendek(kode, PERANGKAT, "rahasia-lain"));
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePendek(kode, PERANGKAT, ""));
+    }
+
     @Test public void uniqueSuffixesAreStableInRangeAndNormalized() {
         // The price suffix (Aktivasi.akhiranUnik): the seller's generator derives the same
         // number from the same device code, so it must never drift between calls or spellings.
