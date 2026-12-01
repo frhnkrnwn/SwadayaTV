@@ -1,5 +1,6 @@
 package com.swadaya.tv;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -12,6 +13,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
+import android.media.audiofx.Visualizer;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,6 +24,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -39,22 +42,33 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * "Now Playing" card: what another app is playing (cover, title, artist, app, progress) with
- * Play/Pause, Stop and Open app buttons that MainActivity's remote focus can reach.
+ * "Now Playing" card: what is playing (cover, title, artist, app, progress, an equalizer strip
+ * over the cover) with a transport row — shuffle, previous, play/pause, next, repeat, open app —
+ * that MainActivity's remote focus can reach. Everything is read from, and sent to, whichever
+ * media session is active; no app gets its own handling.
  *
  * This low-RAM TV won't let apps read other apps' media sessions (notification-listener access
  * is refused), so the data comes from outside the app:
  *  - USB debugging on: {@link MediaHelper} runs as the shell user over the loopback ADB
- *    connection ({@link AdbKeys}) and reports the session as JSON lines, cover art included;
+ *    connection ({@link AdbKeys}) and reports the session as JSON lines, cover art included.
+ *    Buttons write command lines back to it, and it calls the session controller's transport
+ *    methods (the TransportControls equivalents), which is also the only path that can read
+ *    and set shuffle/repeat modes — {@link NowPlayingControls} decides what shows;
  *  - otherwise: `dumpsys media_session` (DUMP is granted by build-and-install.sh), every few
- *    seconds while the home screen shows: app, title, artist, state, position; no cover/length.
+ *    seconds while the home screen shows: app, title, artist, state, position; no cover/length,
+ *    and the buttons fall back to plain media keys (no shuffle/repeat without the helper).
  * Only while home is on screen (and not under the screensaver): `dumpsys` is skipped while no
- * audio plays, and the helper (~23 MB) runs only while a media session exists. Buttons send
- * media keys.
+ * audio plays, and the helper (~23 MB) runs only while a media session exists.
+ *
+ * The equalizer bars dance while the session plays: real FFT levels from the audiofx Visualizer
+ * on the output mix when RECORD_AUDIO has been granted, a procedural pattern otherwise
+ * ({@link EqModel}); paused, they settle flat.
  */
 final class NowPlayingPanel {
-    static final int PLAY_PAUSE = 0, STOP = 1, OPEN = 2, BUTTONS = 3;
-    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, LIVE = 0xFFFF5A52;
+    static final int SHUFFLE = 0, PREV = 1, PLAY_PAUSE = 2, NEXT = 3, REPEAT = 4, OPEN = 5,
+            BUTTONS = 6;
+    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, LIVE = 0xFFFF5A52,
+            ACCENT = 0xFFF5C044;
     /** Cover is a square this size, and sets the card's height. */
     private static final int COVER = 88;
     private static final long DUMPSYS_EVERY_MS = 4000;
@@ -70,6 +84,8 @@ final class NowPlayingPanel {
         int state, artId;
         long pos, updated, duration, actions;
         float speed = 1f;
+        /** Shuffle/repeat modes as reported by the helper; NOT_REPORTED on the dumpsys path. */
+        int shuffle = NowPlayingControls.NOT_REPORTED, repeat = NowPlayingControls.NOT_REPORTED;
     }
 
     private final Context ctx;
@@ -82,11 +98,13 @@ final class NowPlayingPanel {
     private final AudioManager audio;
 
     private final ArtCoverView cover;
+    private final EqView eqView;
     private final TextView source, title, artist, time;
     private final Bar bar;
     private final ImageView[] buttons = new ImageView[BUTTONS];
 
     private Info info;
+    private NowPlayingControls.State controls;
     private boolean started, shown, visibleOnScreen = true;
     private volatile AdbKeys.Hid helper;
     private int generation; // bumps on every start/stop, so stale threads don't touch the card
@@ -94,11 +112,26 @@ final class NowPlayingPanel {
     private Bitmap helperArt;
     private int helperArtId;
 
+    private final EqModel eq = new EqModel();
+    private Visualizer visualizer;
+    private boolean visualizerDenied; // creation failed once (firmware/permission): don't retry
+
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             updateProgress();
             if (needsTick()) main.postDelayed(this, 1000);
+        }
+    };
+
+    /** Equalizer frames at 20 fps while the card is up; stops once paused bars have settled. */
+    private final Runnable eqTick = new Runnable() {
+        @Override
+        public void run() {
+            stepEq();
+            Info i = info;
+            boolean playing = i != null && i.state == PlaybackState.STATE_PLAYING;
+            if (eqActive() && (playing || !eq.settled())) main.postDelayed(this, 50);
         }
     };
 
@@ -134,27 +167,40 @@ final class NowPlayingPanel {
         adb = AdbKeys.get(ctx);
         audio = ctx.getSystemService(AudioManager.class);
 
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
+        // Two rows: cover + track info, then the transport row under them. The card is only
+        // 410dp wide, so six buttons beside the cover would crush the title to nothing.
+        card.setOrientation(LinearLayout.VERTICAL);
         card.setVisibility(View.GONE);
-        // The cover fills the card's left side edge to edge; the card's rounded outline clips it.
-        card.setPadding(0, 0, px(12), 0);
+        // The cover fills the top row's left side edge to edge; the card's rounded outline clips it.
+        card.setPadding(0, 0, 0, 0);
         card.setClipToOutline(true);
         // Use the same neutral glass base as the other cards, without an artwork color wash.
         card.setBackgroundResource(R.drawable.sys_bg);
         // Carry the shared card border across the edge-to-edge artwork as well.
         card.setForeground(ctx.getDrawable(R.drawable.np_gloss));
 
+        LinearLayout topRow = new LinearLayout(ctx);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(topRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout coverBox = new FrameLayout(ctx);
         cover = new ArtCoverView(ctx);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        card.addView(cover, new LinearLayout.LayoutParams(px(COVER), px(COVER)));
+        coverBox.addView(cover, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        eqView = new EqView(ctx);
+        coverBox.addView(eqView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, px(20), Gravity.BOTTOM));
+        topRow.addView(coverBox, new LinearLayout.LayoutParams(px(COVER), px(COVER)));
 
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         clp.setMarginStart(px(14));
-        clp.setMarginEnd(px(8));
-        card.addView(col, clp);
+        clp.setMarginEnd(px(12));
+        topRow.addView(col, clp);
 
         source = text(9.5f, 500, DIM);
         source.setLetterSpacing(0.08f);
@@ -174,7 +220,17 @@ final class NowPlayingPanel {
         progress.addView(time);
         col.addView(progress, top(6));
 
-        int[] icons = {R.drawable.ic_pause, R.drawable.ic_stop, R.drawable.ic_open};
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_HORIZONTAL);
+        row.setPadding(px(12), 0, px(12), px(10));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.topMargin = px(8);
+        card.addView(row, rlp);
+
+        int[] icons = {R.drawable.ic_shuffle, R.drawable.ic_prev, R.drawable.ic_pause,
+                R.drawable.ic_next, R.drawable.ic_repeat, R.drawable.ic_open};
         for (int i = 0; i < BUTTONS; i++) {
             ImageView b = new ImageView(ctx);
             b.setImageResource(icons[i]);
@@ -183,7 +239,7 @@ final class NowPlayingPanel {
             b.setImageTintList(ColorStateList.valueOf(TEXT));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(34), px(34));
             if (i > 0) lp.setMarginStart(px(8));
-            card.addView(b, lp);
+            row.addView(b, lp);
             buttons[i] = b;
         }
     }
@@ -203,7 +259,9 @@ final class NowPlayingPanel {
         started = false;
         generation++;
         main.removeCallbacks(tick);
+        main.removeCallbacks(eqTick);
         main.removeCallbacks(dumpsysPoll);
+        releaseVisualizer();
         AdbKeys.Hid h = helper;
         helper = null;
         if (h != null) new Thread(() -> adb.stop(h), "media-helper-stop").start();
@@ -225,9 +283,13 @@ final class NowPlayingPanel {
         if (visibleOnScreen == v) return;
         visibleOnScreen = v;
         main.removeCallbacks(tick);
+        main.removeCallbacks(eqTick);
         main.removeCallbacks(dumpsysPoll);
         if (needsTick()) main.post(tick);
+        if (eqActive()) main.post(eqTick);
         if (v && started && helper == null) main.post(dumpsysPoll);
+        Info i = info;
+        if (i != null) syncVisualizer(v && i.state == PlaybackState.STATE_PLAYING);
     }
 
     boolean isShown() {
@@ -238,20 +300,79 @@ final class NowPlayingPanel {
         return buttons[i];
     }
 
+    /** Whether MainActivity's remote focus may land on (and press) this button right now. */
+    boolean focusable(int i) {
+        if (!shown || info == null) return i == PLAY_PAUSE;
+        if (controls == null) return i == PLAY_PAUSE || i == OPEN;
+        switch (i) {
+            case SHUFFLE:
+                return controls.shuffle.visible && controls.shuffle.enabled;
+            case PREV:
+                return controls.prev.enabled;
+            case PLAY_PAUSE:
+                return controls.playPause.enabled;
+            case NEXT:
+                return controls.next.enabled;
+            case REPEAT:
+                return controls.repeat.visible && controls.repeat.enabled;
+            case OPEN:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** Where focus should enter the row: play/pause when usable, else the first usable button. */
+    int focusTarget() {
+        int[] pref = {PLAY_PAUSE, NEXT, PREV, REPEAT, SHUFFLE, OPEN};
+        for (int i : pref) if (focusable(i)) return i;
+        return PLAY_PAUSE;
+    }
+
     // ---------------------------------------------------------------- actions
 
     void press(int i) {
         Info in = info;
-        if (in == null) return;
-        AudioManager am = ctx.getSystemService(AudioManager.class);
+        if (in == null || !focusable(i)) return;
         switch (i) {
-            case PLAY_PAUSE:
-                media(am, in.state == PlaybackState.STATE_PLAYING ? KeyEvent.KEYCODE_MEDIA_PAUSE : KeyEvent.KEYCODE_MEDIA_PLAY);
-                break;
-            case STOP:
-                media(am, (in.actions & PlaybackState.ACTION_STOP) != 0 || in.actions == 0
-                        ? KeyEvent.KEYCODE_MEDIA_STOP : KeyEvent.KEYCODE_MEDIA_PAUSE);
-                break;
+            case PLAY_PAUSE: {
+                boolean playing = in.state == PlaybackState.STATE_PLAYING;
+                if (!helperCommand(playing ? "pause" : "play")) {
+                    media(audio, playing ? KeyEvent.KEYCODE_MEDIA_PAUSE : KeyEvent.KEYCODE_MEDIA_PLAY);
+                    pokeDumpsys();
+                }
+                return;
+            }
+            case PREV:
+                if (!helperCommand("prev")) {
+                    media(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                    pokeDumpsys();
+                }
+                return;
+            case NEXT:
+                if (!helperCommand("next")) {
+                    media(audio, KeyEvent.KEYCODE_MEDIA_NEXT);
+                    pokeDumpsys();
+                }
+                return;
+            case SHUFFLE: {
+                // Optimistic: the helper reprints the true mode within a poll (it force-prints
+                // after any command), so a session that ignores this corrects the icon itself.
+                int m = NowPlayingControls.nextShuffle(in.shuffle);
+                if (helperCommand("shuffle:" + m)) {
+                    in.shuffle = m;
+                    renderButtons(in);
+                }
+                return;
+            }
+            case REPEAT: {
+                int m = NowPlayingControls.nextRepeat(in.repeat);
+                if (helperCommand("repeat:" + m)) {
+                    in.repeat = m;
+                    renderButtons(in);
+                }
+                return;
+            }
             case OPEN:
                 PackageManager pm = ctx.getPackageManager();
                 Intent launch = pm.getLeanbackLaunchIntentForPackage(in.pkg);
@@ -266,11 +387,35 @@ final class NowPlayingPanel {
             default:
                 return;
         }
-        // Show the new state soon (the helper reports it within a second by itself).
-        if (helper == null) {
-            main.removeCallbacks(dumpsysPoll);
-            main.postDelayed(dumpsysPoll, 600);
+    }
+
+    /**
+     * One command line to the media helper, which calls the active session's controller.
+     * False when no helper is running (the caller falls back to media keys where it can).
+     */
+    private boolean helperCommand(String cmd) {
+        AdbKeys.Hid h = helper;
+        if (h == null) return false;
+        try {
+            // Sink writes can block: keep them off the main thread. If the stream has died the
+            // reader thread notices, drops the helper, and dumpsys + media keys take over.
+            worker.execute(() -> {
+                try {
+                    h.stream.getSink().writeUtf8(cmd + "\n").flush();
+                } catch (Throwable ignored) {
+                }
+            });
+            return true;
+        } catch (Throwable e) {
+            return false;
         }
+    }
+
+    /** After a media-key press with no helper, re-read the session soon to show its new state. */
+    private void pokeDumpsys() {
+        if (helper != null) return; // the helper reports it within a second by itself
+        main.removeCallbacks(dumpsysPoll);
+        main.postDelayed(dumpsysPoll, 600);
     }
 
     private static void media(AudioManager am, int code) {
@@ -330,6 +475,8 @@ final class NowPlayingPanel {
                     i.speed = (float) o.optDouble("speed", 1);
                     i.duration = o.optLong("duration");
                     i.actions = o.optLong("actions");
+                    i.shuffle = o.optInt("shuffle", NowPlayingControls.NOT_REPORTED);
+                    i.repeat = o.optInt("repeat", NowPlayingControls.NOT_REPORTED);
                     i.artId = o.optInt("artId");
                     i.artUri = o.optString("artUri", null);
                     if (o.has("art")) {
@@ -446,25 +593,52 @@ final class NowPlayingPanel {
         info = i;
         boolean visible = i != null;
         if (visible) {
-            boolean playing = i.state == PlaybackState.STATE_PLAYING;
             String app = appLabel(i.pkg);
             setText(title, TextUtils.isEmpty(i.title) ? app : i.title);
             setText(artist, i.artist == null ? "" : i.artist);
             artist.setVisibility(TextUtils.isEmpty(i.artist) ? View.GONE : View.VISIBLE);
             setText(source, (app + " · " + stateLabel(i.state)).toUpperCase(Locale.ROOT));
-            buttons[PLAY_PAUSE].setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+            renderButtons(i);
             showCover(i);
             updateProgress();
         } else {
             clearCover();
+            releaseVisualizer();
         }
         if (visible != shown) {
             shown = visible;
             card.setVisibility(visible ? View.VISIBLE : View.GONE);
             listener.onShownChanged(visible);
         }
+        if (visible) syncVisualizer(i.state == PlaybackState.STATE_PLAYING);
         main.removeCallbacks(tick);
         if (needsTick()) main.postDelayed(tick, 1000);
+        main.removeCallbacks(eqTick);
+        if (eqActive()) main.post(eqTick);
+    }
+
+    /** Draws the transport row from the session's declared actions and reported modes. */
+    private void renderButtons(Info i) {
+        controls = NowPlayingControls.evaluate(i.actions, helper != null, i.shuffle, i.repeat);
+        applyButton(SHUFFLE, controls.shuffle);
+        applyButton(PREV, controls.prev);
+        applyButton(PLAY_PAUSE, controls.playPause);
+        applyButton(NEXT, controls.next);
+        applyButton(REPEAT, controls.repeat);
+        buttons[PLAY_PAUSE].setImageResource(
+                i.state == PlaybackState.STATE_PLAYING ? R.drawable.ic_pause : R.drawable.ic_play);
+        buttons[REPEAT].setImageResource(i.repeat == NowPlayingControls.REPEAT_ONE
+                ? R.drawable.ic_repeat_one : R.drawable.ic_repeat);
+        buttons[OPEN].setVisibility(View.VISIBLE);
+        buttons[OPEN].setAlpha(1f);
+        buttons[OPEN].setImageTintList(ColorStateList.valueOf(TEXT));
+    }
+
+    private void applyButton(int idx, NowPlayingControls.Button b) {
+        ImageView v = buttons[idx];
+        v.setVisibility(b.visible ? View.VISIBLE : View.GONE);
+        v.setAlpha(b.enabled ? 1f : 0.32f);
+        v.setImageTintList(ColorStateList.valueOf(b.active ? ACCENT : TEXT));
     }
 
     private boolean needsTick() {
@@ -495,6 +669,84 @@ final class NowPlayingPanel {
             setText(time, live ? "\u25CF LIVE" : clock(pos));
             // Red, the broadcast "on air" colour (green already means OK/on in the System card).
             time.setTextColor(live ? LIVE : DIM);
+        }
+    }
+
+    // ---------------------------------------------------------------- equalizer
+
+    private boolean eqActive() {
+        return started && shown && visibleOnScreen && info != null;
+    }
+
+    private void stepEq() {
+        Info i = info;
+        if (i == null) return;
+        boolean playing = i.state == PlaybackState.STATE_PLAYING;
+        // With a live Visualizer the FFT listener feeds the model; without one, dance procedurally.
+        if (playing && visualizer == null) eq.procedural(SystemClock.elapsedRealtime());
+        eqView.setLevels(eq.frame(playing));
+    }
+
+    /**
+     * Keeps the output-mix Visualizer capturing exactly while music plays. Any failure —
+     * RECORD_AUDIO not granted, firmware without the effect — leaves the procedural dance in
+     * charge and is never retried in a loop; nothing here may crash the card.
+     */
+    private void syncVisualizer(boolean playing) {
+        if (!playing) {
+            if (visualizer != null) {
+                try {
+                    visualizer.setEnabled(false);
+                } catch (Throwable ignored) {
+                }
+            }
+            return;
+        }
+        if (visualizer != null) {
+            try {
+                visualizer.setEnabled(true);
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
+        if (visualizerDenied) return;
+        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            Visualizer v = new Visualizer(0); // session 0: the output mix, whatever app plays
+            int[] range = Visualizer.getCaptureSizeRange();
+            int size = 512;
+            while (size * 2 <= range[1] && size < 1024) size *= 2;
+            v.setCaptureSize(Math.max(range[0], size));
+            v.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
+                @Override
+                public void onWaveFormDataCapture(Visualizer viz, byte[] waveform, int rate) {
+                }
+
+                @Override
+                public void onFftDataCapture(Visualizer viz, byte[] fft, int rate) {
+                    eq.fft(fft);
+                }
+            }, Visualizer.getMaxCaptureRate() / 2, false, true);
+            v.setEnabled(true);
+            visualizer = v;
+        } catch (Throwable e) {
+            visualizerDenied = true;
+            releaseVisualizer();
+        }
+    }
+
+    private void releaseVisualizer() {
+        Visualizer v = visualizer;
+        visualizer = null;
+        if (v == null) return;
+        try {
+            v.setEnabled(false);
+        } catch (Throwable ignored) {
+        }
+        try {
+            v.release();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -629,6 +881,39 @@ final class NowPlayingPanel {
 
     private int px(float dps) {
         return Math.round(dps * dp);
+    }
+
+    /** The equalizer strip along the cover's bottom edge: bars fed by {@link EqModel}. */
+    private static final class EqView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private float[] levels = new float[EqModel.BARS];
+
+        EqView(Context c) {
+            super(c);
+        }
+
+        void setLevels(float[] l) {
+            levels = l;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth(), h = getHeight();
+            if (w == 0 || h == 0) return;
+            paint.setColor(0x4D000000); // scrim so white bars read over bright artwork
+            canvas.drawRect(0, 0, w, h, paint);
+            int bars = levels.length;
+            float slot = w / (float) bars, barW = slot * 0.52f;
+            paint.setColor(0xE6FFFFFF);
+            for (int i = 0; i < bars; i++) {
+                float lh = Math.max(2f, levels[i] * (h - 3));
+                float x = i * slot + (slot - barW) / 2f;
+                r.set(x, h - lh, x + barW, h);
+                canvas.drawRoundRect(r, barW / 2f, barW / 2f, paint);
+            }
+        }
     }
 
     private static final class Bar extends View {

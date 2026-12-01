@@ -11,7 +11,9 @@ import android.util.Base64;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -24,15 +26,30 @@ import java.util.List;
  * This low-RAM TV refuses notification-listener access, so the launcher itself can't read other
  * apps' media sessions. The shell user can (it holds STATUS_BAR_SERVICE), so this prints the
  * current session as one JSON line whenever it changes (checked every two seconds): app, title,
- * artist, state, position, duration, and the cover art as a small base64 JPEG when it changes.
+ * artist, state, position, duration, shuffle/repeat modes, and the cover art as a small base64
+ * JPEG when it changes. Whichever session is best is the one reported — no per-app handling.
+ *
+ * Commands arrive on stdin, one per line, and go to that same session's controller (the
+ * TransportControls equivalents): {@code play}, {@code pause}, {@code stop}, {@code next},
+ * {@code prev}, {@code shuffle:<mode>}, {@code repeat:<mode>}. After any command the current
+ * state is printed again even if nothing changed, so the card can drop optimistic UI state
+ * when a session ignored the command.
  * Uses hidden APIs through reflection; that's allowed for app_process programs.
  */
 @SuppressLint("PrivateApi") // run as the shell user (app_process), where these hidden APIs are open to it
 public final class MediaHelper {
     private MediaHelper() {}
 
+    /** The best session's controller, refreshed by the poll loop; commands act on it. */
+    private static volatile Object currentController;
+    /** Set by the command thread: print the current state on the next poll regardless. */
+    private static volatile boolean forcePrint;
+
     public static void main(String[] args) throws Exception {
         PrintStream out = System.out;
+        Thread cmds = new Thread(MediaHelper::readCommands, "media-helper-cmd");
+        cmds.setDaemon(true);
+        cmds.start();
         Class<?> sm = Class.forName("android.os.ServiceManager");
         IBinder binder = (IBinder) sm.getMethod("getService", String.class).invoke(null, "media_session");
         Object manager = Class.forName("android.media.session.ISessionManager$Stub")
@@ -80,6 +97,7 @@ public final class MediaHelper {
                         bestPkg = (String) c.getClass().getMethod("getPackageName").invoke(c);
                     }
                 }
+                currentController = best;
                 if (best != null) {
                     o.put("pkg", bestPkg);
                     o.put("title", text(bestMeta, MediaMetadata.METADATA_KEY_DISPLAY_TITLE, MediaMetadata.METADATA_KEY_TITLE));
@@ -92,6 +110,11 @@ public final class MediaHelper {
                     o.put("updated", bestState.getLastPositionUpdateTime());
                     o.put("speed", (double) bestState.getPlaybackSpeed());
                     o.put("actions", bestState.getActions());
+                    // Only when the controller exposes the mode at all; a session that never
+                    // opted into shuffle/repeat reports INVALID (-1) and the card hides them.
+                    Integer shuffle = mode(best, "getShuffleMode"), repeat = mode(best, "getRepeatMode");
+                    if (shuffle != null) o.put("shuffle", shuffle.intValue());
+                    if (repeat != null) o.put("repeat", repeat.intValue());
                     Bitmap art = null;
                     for (String k : new String[] {MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_ALBUM_ART,
                             MediaMetadata.METADATA_KEY_DISPLAY_ICON}) {
@@ -111,10 +134,11 @@ public final class MediaHelper {
                     if (Math.abs(bestState.getPosition() - expect) > 3000) k.put("jump", bestState.getPosition());
                     String key = k.toString();
                     if (art != null && artId != lastArt) o.put("art", encode(art));
-                    if (!key.equals(last)) {
+                    if (!key.equals(last) || forcePrint) {
                         out.println(o.toString());
                         out.flush();
                         lastArt = artId;
+                        forcePrint = false;
                     }
                     k.remove("jump");
                     last = k.toString();
@@ -132,6 +156,57 @@ public final class MediaHelper {
                 out.flush();
             }
             SystemClock.sleep(2000);
+        }
+    }
+
+    /** Command lines from the card, applied to the current session's controller at once. */
+    private static void readCommands() {
+        try {
+            BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+            for (String line; (line = in.readLine()) != null; ) {
+                String cmd = line.trim();
+                Object c = currentController;
+                if (c == null || cmd.isEmpty()) continue;
+                forcePrint = true; // report the true state next poll, even if this is ignored
+                try {
+                    if (cmd.startsWith("shuffle:")) {
+                        invoke(c, "setShuffleMode", Integer.parseInt(cmd.substring(8)));
+                    } else if (cmd.startsWith("repeat:")) {
+                        invoke(c, "setRepeatMode", Integer.parseInt(cmd.substring(7)));
+                    } else if (cmd.equals("prev")) {
+                        invoke(c, "previous");
+                    } else if (cmd.equals("play") || cmd.equals("pause") || cmd.equals("stop")
+                            || cmd.equals("next")) {
+                        invoke(c, cmd);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** A controller's no-arg int getter (getShuffleMode/getRepeatMode), or null when absent. */
+    private static Integer mode(Object controller, String getter) {
+        try {
+            Object v = controller.getClass().getMethod(getter).invoke(controller);
+            return v instanceof Integer ? (Integer) v : null;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static void invoke(Object controller, String method) {
+        try {
+            controller.getClass().getMethod(method).invoke(controller);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void invoke(Object controller, String method, int arg) {
+        try {
+            controller.getClass().getMethod(method, int.class).invoke(controller, arg);
+        } catch (Throwable ignored) {
         }
     }
 

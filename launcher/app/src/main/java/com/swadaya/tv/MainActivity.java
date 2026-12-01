@@ -1253,7 +1253,7 @@ public class MainActivity extends Activity {
         }
         switch (section) {
             case DOCK:
-                if (nowPlaying.isShown()) moveFocus(NOW, NowPlayingPanel.PLAY_PAUSE);
+                if (nowPlaying.isShown()) moveFocus(NOW, nowPlaying.focusTarget());
                 else if (!visibleCards().isEmpty()) moveFocus(CARD, visibleCards().size() - 1);
                 else moveFocus(TOP, topIdx);
                 break;
@@ -1294,7 +1294,7 @@ public class MainActivity extends Activity {
         int n = apps.size();
         switch (section) {
             case TOP:
-                if (nowPlaying.isShown()) moveFocus(NOW, NowPlayingPanel.PLAY_PAUSE);
+                if (nowPlaying.isShown()) moveFocus(NOW, nowPlaying.focusTarget());
                 else if (!visibleCards().isEmpty()) moveFocus(CARD, cardEntryFromTop());
                 else if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
                 else if (n > 0) moveFocus(GRID, 0);
@@ -1348,7 +1348,12 @@ public class MainActivity extends Activity {
                 break;
             }
             case NOW: {
-                int i = nowIdx + dir;
+                // Skip buttons the session doesn't support (dimmed or hidden): focus must
+                // only land where a press does something.
+                int i = nowIdx;
+                do {
+                    i += dir;
+                } while (i >= 0 && i < NowPlayingPanel.BUTTONS && !nowPlaying.focusable(i));
                 if (i >= 0 && i < NowPlayingPanel.BUTTONS) moveFocus(NOW, i);
                 break;
             }
