@@ -17,7 +17,7 @@ import android.view.KeyEvent;
 final class ButtonMap {
     static final int SINGLE = 0, DOUBLE = 1, LONG = 2;
     static final String[] PRESS = {"single", "double", "long"};
-    static final String[] PRESS_NAMES = {"Single press", "Double press", "Long press"};
+    static final String[] PRESS_NAMES = {"Tekan sekali", "Tekan dua kali", "Tekan lama"};
 
     static final String DEFAULT = "default", NONE = "none", HOME = "home", BACK = "back", RECENTS = "recents",
             INPUTS = "inputs", SCREENSAVER = "screensaver", SLEEP = "sleep", QUICK_MENU = "quickmenu",
@@ -31,10 +31,10 @@ final class ButtonMap {
     static final String[] ACTIONS = {DEFAULT, NONE, HOME, BACK, RECENTS, SETTINGS, WIFI, SOUND, APPS, HOME_SETTINGS,
             POWER_MENU, ASSISTANT, INPUTS, SCREENSAVER, SLEEP, QUICK_MENU, SCREENSHOT, MUTE, VOLUME_UP, VOLUME_DOWN,
             PLAY_PAUSE, NEXT, PREVIOUS, OVERLAY, NET_TRAFFIC};
-    private static final String[] ACTION_NAMES = {"Normal", "Nothing", "Home", "Back", "Recent apps",
-            "Android settings", "Wi-Fi settings", "Sound settings", "App settings", "SwadayaTV settings",
-            "Power menu", "Assistant", "Inputs (HDMI, antenna)", "Start the screen saver", "Sleep", "Quick menu",
-            "Take a screenshot", "Mute", "Volume up", "Volume down", "Play / pause", "Next track", "Previous track", "Info overlay on or off", "Net traffic on or off"};
+    private static final String[] ACTION_NAMES = {"Normal", "Tidak ada", "Home", "Kembali", "Aplikasi terakhir",
+            "Pengaturan Android", "Pengaturan Wi-Fi", "Pengaturan suara", "Pengaturan aplikasi", "Pengaturan SwadayaTV",
+            "Menu daya", "Asisten", "Masukan (HDMI, antena)", "Mulai screen saver", "Tidur", "Menu cepat",
+            "Ambil tangkapan layar", "Bisukan", "Volume naik", "Volume turun", "Putar / jeda", "Lagu berikutnya", "Lagu sebelumnya", "Overlay info aktif/nonaktif", "Lalu lintas jaringan aktif/nonaktif"};
 
     private ButtonMap() {}
 
@@ -114,7 +114,7 @@ final class ButtonMap {
     /** "Home", "Open Netflix"; appName gives an app's name from its package. */
     static String name(String action, java.util.function.Function<String, String> appName) {
         if (action == null) return ACTION_NAMES[0];
-        if (action.startsWith(APP)) return "Open " + appName.apply(action.substring(APP.length()));
+        if (action.startsWith(APP)) return "Buka " + appName.apply(action.substring(APP.length()));
         for (int i = 0; i < ACTIONS.length; i++) if (ACTIONS[i].equals(action)) return ACTION_NAMES[i];
         return ACTION_NAMES[0]; // unknown (a newer version's): treated as Normal
     }
@@ -123,21 +123,21 @@ final class ButtonMap {
     static String keyName(int code) {
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_CENTER: return "OK";
-            case KeyEvent.KEYCODE_DPAD_UP: return "Up";
-            case KeyEvent.KEYCODE_DPAD_DOWN: return "Down";
-            case KeyEvent.KEYCODE_DPAD_LEFT: return "Left";
-            case KeyEvent.KEYCODE_DPAD_RIGHT: return "Right";
-            case KeyEvent.KEYCODE_BACK: return "Back";
+            case KeyEvent.KEYCODE_DPAD_UP: return "Atas";
+            case KeyEvent.KEYCODE_DPAD_DOWN: return "Bawah";
+            case KeyEvent.KEYCODE_DPAD_LEFT: return "Kiri";
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return "Kanan";
+            case KeyEvent.KEYCODE_BACK: return "Kembali";
             case KeyEvent.KEYCODE_HOME: return "Home";
             case KeyEvent.KEYCODE_MENU: return "Menu";
-            case KeyEvent.KEYCODE_TV_INPUT: return "Input";
-            case KeyEvent.KEYCODE_PROG_RED: return "Red";
-            case KeyEvent.KEYCODE_PROG_GREEN: return "Green";
-            case KeyEvent.KEYCODE_PROG_YELLOW: return "Yellow";
-            case KeyEvent.KEYCODE_PROG_BLUE: return "Blue";
-            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: return "Play/Pause";
-            case KeyEvent.KEYCODE_VOLUME_MUTE: return "Mute";
-            case KeyEvent.KEYCODE_CAPTIONS: return "Subtitles";
+            case KeyEvent.KEYCODE_TV_INPUT: return "Masukan";
+            case KeyEvent.KEYCODE_PROG_RED: return "Merah";
+            case KeyEvent.KEYCODE_PROG_GREEN: return "Hijau";
+            case KeyEvent.KEYCODE_PROG_YELLOW: return "Kuning";
+            case KeyEvent.KEYCODE_PROG_BLUE: return "Biru";
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: return "Putar/Jeda";
+            case KeyEvent.KEYCODE_VOLUME_MUTE: return "Bisukan";
+            case KeyEvent.KEYCODE_CAPTIONS: return "Subtitle";
             default: return readable(code);
         }
     }
@@ -145,7 +145,7 @@ final class ButtonMap {
     /** KEYCODE_CHANNEL_UP → "Channel up"; a code Android has no name for → "Button 1234". */
     static String readable(int code) {
         String raw = KeyEvent.keyCodeToString(code);
-        if (raw == null || !raw.startsWith("KEYCODE_")) return "Button " + code;
+        if (raw == null || !raw.startsWith("KEYCODE_")) return "Tombol " + code;
         String s = raw.substring(8).replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
         if (s.startsWith("media ")) s = s.substring(6);
         if (s.startsWith("tv ")) s = "TV " + s.substring(3);

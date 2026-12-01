@@ -56,7 +56,7 @@ final class UsagePanel {
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(px(12), px(12));
         ilp.setMarginEnd(px(5));
         header.addView(icon, ilp);
-        header.addView(small("MOST USED · THIS WEEK", DIM, 10.5f));
+        header.addView(small("PALING SERING DIPAKAI · MINGGU INI", DIM, 10.5f));
         total = small("", DIM, 10.5f);
         total.setGravity(Gravity.END);
         header.addView(total, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -117,7 +117,7 @@ final class UsagePanel {
     /** Shows the top apps among {@code all} (the launchable apps, dock included). */
     void render(List<AppEntry> all, Map<String, Long> scores) {
         if (!granted()) {
-            showMessage("Needs Usage access. Turn it on in Settings → About → Usage access.");
+            showMessage("Butuh akses penggunaan. Nyalakan di Pengaturan → Tentang → Akses penggunaan.");
             return;
         }
         List<AppEntry> ranked = new ArrayList<>();
@@ -128,7 +128,7 @@ final class UsagePanel {
             if (s >= 60_000) ranked.add(e);
         }
         if (ranked.isEmpty()) {
-            showMessage("No app use recorded this week yet.");
+            showMessage("Belum ada pemakaian aplikasi yang tercatat minggu ini.");
             return;
         }
         ranked.sort((a, b) -> Long.compare(score(scores, b.pkg), score(scores, a.pkg)));
@@ -163,8 +163,8 @@ final class UsagePanel {
 
     private static String duration(long ms) {
         long m = ms / 60_000, h = m / 60;
-        if (m < 1) return "<1m";
-        return h > 0 ? h + "h " + (m % 60) + "m" : m + "m";
+        if (m < 1) return "<1 mnt";
+        return h > 0 ? h + " jam " + (m % 60) + " mnt" : m + " mnt";
     }
 
     private int px(float dps) {

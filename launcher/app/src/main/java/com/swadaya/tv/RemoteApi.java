@@ -159,7 +159,7 @@ final class RemoteApi {
 
         String token = requestToken(headers);
         if (!authorised(token)) {
-            Http.json(out, 401, Http.err("Not paired."));
+            Http.json(out, 401, Http.err("Belum dipasangkan."));
             return;
         }
         switch (path) {
@@ -185,7 +185,7 @@ final class RemoteApi {
                 return;
             case "/api/banner": {
                 byte[] png = banner(query.get("pkg"));
-                if (png == null) Http.json(out, 404, Http.err("No such app."));
+                if (png == null) Http.json(out, 404, Http.err("Aplikasi tidak ada."));
                 else Http.send(out, 200, "image/png", png, "max-age=3600");
                 return;
             }
@@ -210,14 +210,14 @@ final class RemoteApi {
             case "/api/files/list": {
                 JSONObject list = files.list(query.get("path"));
                 if (list == null) Http.json(out, 403, Http.err(FileApi.hasAllFilesAccess()
-                        ? "That folder isn't available."
-                        : "Turn on All files access in Settings → About, then try again."));
+                        ? "Folder itu tidak tersedia."
+                        : "Aktifkan Akses semua file di Pengaturan → Tentang, lalu coba lagi."));
                 else Http.json(out, 200, list);
                 return;
             }
             case "/api/files/raw": {
                 java.io.File f = files.file(query.get("path"));
-                if (f == null) Http.json(out, 404, Http.err("No such file."));
+                if (f == null) Http.json(out, 404, Http.err("File tidak ada."));
                 else files.download(f, out, headers.get("range"));
                 return;
             }
@@ -225,8 +225,8 @@ final class RemoteApi {
                 if (Http.post(method, out)) {
                     java.io.File f = files.file(query.get("path"));
                     Intent view = f == null ? null : files.openIntent(f);
-                    if (f == null) Http.json(out, 404, Http.err("No such file."));
-                    else if (view == null) Http.json(out, 415, Http.err("The TV doesn't know how to open this file type."));
+                    if (f == null) Http.json(out, 404, Http.err("File tidak ada."));
+                    else if (view == null) Http.json(out, 415, Http.err("Tidak ada aplikasi di TV yang bisa membuka jenis file ini."));
                     else Http.json(out, start(view));
                 }
                 return;
@@ -260,7 +260,7 @@ final class RemoteApi {
             case "/api/running/hide":
                 if (Http.post(method, out)) {
                     String pkg = query.get("pkg");
-                    if (pkg == null) Http.json(out, 400, Http.err("No app given."));
+                    if (pkg == null) Http.json(out, 400, Http.err("Tidak ada aplikasi yang diberikan."));
                     else {
                         RunningApps.setHidden(ctx, pkg, !"0".equals(query.get("on")));
                         Http.json(out, 200, Http.ok());
@@ -298,7 +298,7 @@ final class RemoteApi {
             case "/api/apps/trimcaches":
                 if (Http.post(method, out)) {
                     long freed = AppManager.trimCaches(ctx);
-                    if (freed < 0) Http.json(out, 409, Http.err("Turn on USB debugging on the TV first."));
+                    if (freed < 0) Http.json(out, 409, Http.err("Aktifkan debugging USB di TV dulu."));
                     else Http.json(out, 200, new Http.JSONObjectBuilder().put("ok", true).put("freedMb", freed / 1_000_000).build());
                 }
                 return;
@@ -311,7 +311,7 @@ final class RemoteApi {
                     try {
                         why = settings.set(new JSONObject(new String(body, StandardCharsets.UTF_8)));
                     } catch (JSONException e) {
-                        why = "Bad request.";
+                        why = "Permintaan tidak valid.";
                     }
                     if (why != null) Http.json(out, 400, Http.err(why));
                     else Http.json(out, 200, settings.schema());
@@ -327,7 +327,7 @@ final class RemoteApi {
                 return;
             case "/api/wallpaper/thumb": {
                 byte[] jpg = settings.thumb(query.get("id"));
-                if (jpg == null) Http.json(out, 404, Http.err("No picture yet."));
+                if (jpg == null) Http.json(out, 404, Http.err("Belum ada gambar."));
                 else Http.send(out, 200, "image/jpeg", jpg, "max-age=86400");
                 return;
             }
@@ -346,11 +346,11 @@ final class RemoteApi {
                     try {
                         name = new JSONObject(new String(body, StandardCharsets.UTF_8)).optString("name").trim();
                     } catch (JSONException e) {
-                        Http.json(out, 400, Http.err("Bad request."));
+                        Http.json(out, 400, Http.err("Permintaan tidak valid."));
                         return;
                     }
                     if (name.isEmpty()) {
-                        Http.json(out, 400, Http.err("Type a name."));
+                        Http.json(out, 400, Http.err("Masukkan nama."));
                         return;
                     }
                     devices.rename(token, RemoteDevices.name(headers.get("user-agent"), name));
@@ -363,10 +363,10 @@ final class RemoteApi {
                     try {
                         id = new JSONObject(new String(body, StandardCharsets.UTF_8)).optString("id");
                     } catch (JSONException e) {
-                        Http.json(out, 400, Http.err("Bad request."));
+                        Http.json(out, 400, Http.err("Permintaan tidak valid."));
                         return;
                     }
-                    if (id.isEmpty() || !devices.remove(id)) Http.json(out, 404, Http.err("That phone isn't paired."));
+                    if (id.isEmpty() || !devices.remove(id)) Http.json(out, 404, Http.err("HP itu belum dipasangkan."));
                     else Http.json(out, 200, Http.ok());
                 }
                 return;
@@ -377,7 +377,7 @@ final class RemoteApi {
                 }
                 return;
             default:
-                Http.json(out, 404, Http.err("Not found."));
+                Http.json(out, 404, Http.err("Tidak ditemukan."));
         }
     }
 
@@ -385,10 +385,10 @@ final class RemoteApi {
 
     private synchronized Object[] requestPin(String clientIp) {
         long wait = pairing.blockedForMs();
-        if (wait > 0) return new Object[] {429, Http.err("Too many wrong PINs. Try again in " + (wait / 1000) + "s.")};
-        if (pairing.tooSoon()) return new Object[] {429, Http.err("Wait a moment and try again.")};
+        if (wait > 0) return new Object[] {429, Http.err("Terlalu banyak PIN salah. Coba lagi dalam " + (wait / 1000) + " detik.")};
+        if (pairing.tooSoon()) return new Object[] {429, Http.err("Tunggu sebentar lalu coba lagi.")};
         if (!overlay.canShow()) {
-            return new Object[] {503, Http.err("The TV can't show the PIN: run scripts/build-and-install.sh to grant the overlay permission.")};
+            return new Object[] {503, Http.err("TV tidak bisa menampilkan PIN: jalankan scripts/build-and-install.sh untuk memberikan izin overlay.")};
         }
         String pin = pairing.newPin();
         overlay.show(pin, RemoteServer.lanUrl(ctx), clientIp, RemotePairing.PIN_MS);
@@ -400,7 +400,7 @@ final class RemoteApi {
         if (wait > 0) {
             pairing.clear();
             overlay.hide();
-            return new Object[] {429, Http.err("Too many wrong PINs. Try again in " + (wait / 1000) + "s.")};
+            return new Object[] {429, Http.err("Terlalu banyak PIN salah. Coba lagi dalam " + (wait / 1000) + " detik.")};
         }
         String given, name;
         try {
@@ -408,7 +408,7 @@ final class RemoteApi {
             given = o.optString("pin");
             name = o.optString("name"); // typed on the pairing screen, optional
         } catch (JSONException e) {
-            return new Object[] {400, Http.err("Bad request.")};
+            return new Object[] {400, Http.err("Permintaan tidak valid.")};
         }
         switch (pairing.confirm(given)) {
             case OK: {
@@ -419,14 +419,14 @@ final class RemoteApi {
             }
             case LOCKED:
                 overlay.hide();
-                return new Object[] {403, Http.err("Too many wrong PINs. Show a new PIN on the TV later.")};
+                return new Object[] {403, Http.err("Terlalu banyak PIN salah. Tampilkan PIN baru di TV nanti.")};
             case EXPIRED:
-                return new Object[] {410, Http.err("No PIN on the TV. Tap \"Show PIN on TV\" again.")};
+                return new Object[] {410, Http.err("Tidak ada PIN di TV. Ketuk \"Tampilkan PIN di TV\" lagi.")};
             case TRIED_OUT:
                 overlay.hide();
-                return new Object[] {403, Http.err("Too many wrong tries. Show a new PIN on the TV.")};
+                return new Object[] {403, Http.err("Terlalu banyak percobaan salah. Tampilkan PIN baru di TV.")};
             default:
-                return new Object[] {403, Http.err("Wrong PIN (" + pairing.triesLeft() + " tries left).")};
+                return new Object[] {403, Http.err("PIN salah (sisa " + pairing.triesLeft() + " percobaan).")};
         }
     }
 
@@ -477,25 +477,25 @@ final class RemoteApi {
         try {
             JSONArray arr = new JSONObject(new String(body, StandardCharsets.UTF_8)).getJSONArray("pkgs");
             int max = DockConfig.size(ctx);
-            if (arr.length() > max) return new Object[] {400, Http.err("The dock holds up to " + max + " apps.")};
+            if (arr.length() > max) return new Object[] {400, Http.err("Dock menampung maksimal " + max + " aplikasi.")};
             Set<String> known = new HashSet<>();
             for (AppEntry e : AppRepository.load(ctx)) known.add(e.pkg);
             List<String> pkgs = new ArrayList<>();
             for (int i = 0; i < arr.length(); i++) {
                 String p = arr.getString(i);
-                if (!known.contains(p)) return new Object[] {400, Http.err("Unknown app: " + p)};
+                if (!known.contains(p)) return new Object[] {400, Http.err("Aplikasi tidak dikenal: " + p)};
                 if (!pkgs.contains(p)) pkgs.add(p);
             }
             List<String> saved = DockConfig.load(ctx), shownBefore = new ArrayList<>();
             for (String p : saved) if (known.contains(p) && shownBefore.size() < max && !shownBefore.contains(p)) shownBefore.add(p);
             pkgs = DockConfig.keepHidden(pkgs, saved, shownBefore, known);
-            if (!DockConfig.save(ctx, pkgs)) return new Object[] {500, Http.err("Couldn't save the dock.")};
+            if (!DockConfig.save(ctx, pkgs)) return new Object[] {500, Http.err("Tidak bisa menyimpan dock.")};
             synchronized (this) {
                 appCache = null;
             }
             return new Object[] {200, Http.ok()};
         } catch (JSONException e) {
-            return new Object[] {400, Http.err("Bad request.")};
+            return new Object[] {400, Http.err("Permintaan tidak valid.")};
         }
     }
 
@@ -533,7 +533,7 @@ final class RemoteApi {
 
     private Object[] open(String pkg) {
         AppEntry e = find(pkg);
-        if (e == null) return new Object[] {404, Http.err("No such app.")};
+        if (e == null) return new Object[] {404, Http.err("Aplikasi tidak ada.")};
         return start(e.launch);
     }
 
@@ -553,7 +553,7 @@ final class RemoteApi {
             if (i >= 0 && i < items.size()) return start(new Intent(items.get(i).intent));
         } catch (NumberFormatException ignored) {
         }
-        return new Object[] {404, Http.err("No such input.")};
+        return new Object[] {404, Http.err("Input tidak ada.")};
     }
 
     /** TV tab: Play/Pause and Stop for whatever plays, or open the app that's playing. */
@@ -569,10 +569,10 @@ final class RemoteApi {
         }
         if ("open".equals(a)) {
             NowPlayingPanel.Info i = RemoteDashboard.session(ctx);
-            if (i == null) return new Object[] {404, Http.err("Nothing is playing.")};
+            if (i == null) return new Object[] {404, Http.err("Tidak ada yang sedang diputar.")};
             return open(i.pkg);
         }
-        return new Object[] {400, Http.err("Unknown action.")};
+        return new Object[] {400, Http.err("Aksi tidak dikenal.")};
     }
 
     /** TV tab: a bell notification opened on the TV (then cleared, as on the TV). */
@@ -582,7 +582,7 @@ final class RemoteApi {
             Alerts.get().dismiss(a);
             return a.action != null ? start(new Intent(a.action)) : new Object[] {200, Http.ok()};
         }
-        return new Object[] {404, Http.err("That notification is gone.")};
+        return new Object[] {404, Http.err("Notifikasi itu sudah hilang.")};
     }
 
     /** TV tab: a short message typed on the phone, in a box over whatever is on the TV until OK. */
@@ -591,12 +591,12 @@ final class RemoteApi {
         try {
             t = new JSONObject(new String(body, StandardCharsets.UTF_8)).optString("text").trim();
         } catch (JSONException e) {
-            return new Object[] {400, Http.err("Bad request.")};
+            return new Object[] {400, Http.err("Permintaan tidak valid.")};
         }
-        if (t.isEmpty()) return new Object[] {400, Http.err("Type a message first.")};
+        if (t.isEmpty()) return new Object[] {400, Http.err("Ketik pesan dulu.")};
         if (t.length() > 120) t = t.substring(0, 120);
         if (!messages.canShow()) {
-            return new Object[] {503, Http.err("The TV can't show messages: run scripts/build-and-install.sh to grant the overlay permission.")};
+            return new Object[] {503, Http.err("TV tidak bisa menampilkan pesan: jalankan scripts/build-and-install.sh untuk memberikan izin overlay.")};
         }
         messages.show(t);
         return new Object[] {200, Http.ok()};
@@ -611,15 +611,15 @@ final class RemoteApi {
         try {
             url = new JSONObject(new String(body, StandardCharsets.UTF_8)).optString("url").trim();
         } catch (JSONException e) {
-            return new Object[] {400, Http.err("Bad request.")};
+            return new Object[] {400, Http.err("Permintaan tidak valid.")};
         }
-        if (url.isEmpty()) return new Object[] {400, Http.err("Paste a link first.")};
+        if (url.isEmpty()) return new Object[] {400, Http.err("Tempel tautan dulu.")};
         if (!url.matches("(?i)^[a-z][a-z0-9+.-]*:.*")) url = "https://" + url;
         android.net.Uri uri = android.net.Uri.parse(url);
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         // Only web links. Without this, intent://, file:// and the like reached startActivity.
         if (!scheme.equals("http") && !scheme.equals("https")) {
-            return new Object[] {400, Http.err("Only web links (http or https) can be opened.")};
+            return new Object[] {400, Http.err("Hanya tautan web (http atau https) yang bisa dibuka.")};
         }
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
         String app = host.endsWith("youtube.com") || host.equals("youtu.be") ? "com.google.android.youtube.tv"
@@ -644,13 +644,13 @@ final class RemoteApi {
     }
 
     private Object[] closeRunning(String pkg) {
-        if (pkg == null) return new Object[] {400, Http.err("No app given.")};
+        if (pkg == null) return new Object[] {400, Http.err("Tidak ada aplikasi yang diberikan.")};
         for (RunningApps.App a : RunningApps.list(ctx)) {
             if (!a.entry.pkg.equals(pkg)) continue;
             return new Object[] {200, new Http.JSONObjectBuilder().put("ok", true)
                     .put("message", RunningApps.forceStop(ctx, a)).build()};
         }
-        return new Object[] {200, new Http.JSONObjectBuilder().put("ok", true).put("message", "It's not running any more.").build()};
+        return new Object[] {200, new Http.JSONObjectBuilder().put("ok", true).put("message", "Aplikasi itu sudah tidak berjalan.").build()};
     }
 
     /** Apps the phone remote disabled, with their names, to turn back on. */
@@ -674,7 +674,7 @@ final class RemoteApi {
             }, "remote-reboot").start();
             return new Object[] {200, Http.ok()};
         }
-        return new Object[] {400, Http.err("Unknown action.")};
+        return new Object[] {400, Http.err("Aksi tidak dikenal.")};
     }
 
     /**
@@ -707,7 +707,7 @@ final class RemoteApi {
                 f.delete();
             }
         }
-        if (png == null) Http.json(out, 500, Http.err("Couldn't take a screenshot. Try again."));
+        if (png == null) Http.json(out, 500, Http.err("Tidak bisa mengambil tangkapan layar. Coba lagi."));
         else Http.send(out, 200, "image/png", png, "no-store");
     }
 
@@ -727,7 +727,7 @@ final class RemoteApi {
         try {
             t = new JSONObject(new String(body, StandardCharsets.UTF_8)).optString("text");
         } catch (JSONException e) {
-            return new Object[] {400, Http.err("Bad request.")};
+            return new Object[] {400, Http.err("Permintaan tidak valid.")};
         }
         if (t.length() > 200) t = t.substring(0, 200);
         if (adbKeys.state() != AdbKeys.State.READY) return adbReason();
@@ -735,7 +735,7 @@ final class RemoteApi {
     }
 
     private Object[] key(String k, String count) {
-        if (k == null) return new Object[] {400, Http.err("Missing key.")};
+        if (k == null) return new Object[] {400, Http.err("Tidak ada tombol.")};
         int n = 1;
         try {
             n = Math.max(1, Math.min(50, Integer.parseInt(count)));
@@ -791,7 +791,7 @@ final class RemoteApi {
                 am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
                 return new Object[] {200, volume(am)};
             default:
-                return new Object[] {400, Http.err("Unknown key.")};
+                return new Object[] {400, Http.err("Tombol tidak dikenal.")};
         }
     }
 
@@ -814,7 +814,7 @@ final class RemoteApi {
             ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return new Object[] {200, Http.ok()};
         } catch (ActivityNotFoundException | SecurityException | IllegalArgumentException e) {
-            return new Object[] {500, Http.err("No app on the TV can open it.")};
+            return new Object[] {500, Http.err("Tidak ada aplikasi di TV yang bisa membukanya.")};
         }
     }
 

@@ -51,7 +51,7 @@ final class TrafficGeo implements AutoCloseable {
             out.beginTransaction();
             try (SQLiteStatement insert = out.compileStatement("INSERT OR REPLACE INTO ranges VALUES(?,?,?,?)")) {
                 for (int family : new int[] {4, 6}) {
-                    TrafficMonitor.status = "Downloading country data (IPv" + family + ")…";
+                    TrafficMonitor.status = "Mengunduh data negara (IPv" + family + ")…";
                     HttpURLConnection c = (HttpURLConnection) new URL(SOURCE + "server-country-ipv" + family + "-num.csv").openConnection();
                     c.setConnectTimeout(15000); c.setReadTimeout(20000);
                     try {

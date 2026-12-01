@@ -83,7 +83,7 @@ final class WeatherPanel {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(px(12), px(12));
         tlp.setMarginEnd(px(5));
         header.addView(titleIcon, tlp);
-        title = small("WEATHER", DIM, 10.5f, 0.08f);
+        title = small("CUACA", DIM, 10.5f, 0.08f);
         header.addView(title);
         outlook = small("", DIM, 10.5f, 0.02f);
         outlook.setGravity(Gravity.END);
@@ -111,7 +111,7 @@ final class WeatherPanel {
         LinearLayout temps = new LinearLayout(ctx); // baseline-aligned: the word sits on the numbers' line
         temp = value();
         temps.addView(temp);
-        feelsLabel = small("FEELS", DIM, 8.5f, 0.06f);
+        feelsLabel = small("TERASA", DIM, 8.5f, 0.06f);
         temps.addView(feelsLabel, start(9));
         feelsTemp = value();
         temps.addView(feelsTemp, start(4));
@@ -119,7 +119,7 @@ final class WeatherPanel {
         sky.addView(top);
         LinearLayout parts = new LinearLayout(ctx);
         parts.setGravity(Gravity.CENTER_VERTICAL);
-        String[] names = {"MORNING", "AFTERNOON", "NIGHT"};
+        String[] names = {"PAGI", "SIANG", "MALAM"};
         for (int i = 0; i < 3; i++) {
             partIcons[i] = icon(R.drawable.ic_cloud, ICON);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(px(12), px(12));
@@ -186,7 +186,7 @@ final class WeatherPanel {
         LocalDate today = LocalDate.now();
         Weather.Day day = ff == null ? null : forecastCache.get(ff, today.toString(),
                 json -> Weather.parseForecast(json, place.id, today));
-        setText(title, place != null ? "WEATHER · " + place.name.toUpperCase(Locale.ROOT) : "WEATHER");
+        setText(title, place != null ? "CUACA · " + place.name.toUpperCase(Locale.ROOT) : "CUACA");
         setText(outlook, day != null ? Weather.outlook(day) : "");
         if (day != null) {
             int kind = Weather.kind(day.summary);
@@ -216,7 +216,7 @@ final class WeatherPanel {
             boolean old = System.currentTimeMillis() - af.lastModified() > OLD_MS;
             boolean pmKnown = !Double.isNaN(air.pm25);
             int pb = pmKnown ? Weather.pm25Band(air.pm25) : 0;
-            String haze = Double.isNaN(air.haze) ? "" : String.format(Locale.ROOT, "Haze %.2f", air.haze);
+            String haze = Double.isNaN(air.haze) ? "" : String.format(Locale.ROOT, "Kabut %.2f", air.haze);
             pm25.set(pmKnown ? "PM2.5 " + Math.round(air.pm25) : "PM2.5 –",
                     pmKnown ? Weather.US_SHORT[pb] : "", Weather.US_COLORS[pb], haze, DIM,
                     "COPERNICUS" + (air.time != null ? " · " + clock(air.time) : ""), old);

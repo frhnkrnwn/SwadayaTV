@@ -162,7 +162,7 @@
         <service
             android:name=".ClockDream"
             android:exported="true"
-            android:label="Prayer time"
+            android:label="Waktu salat"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
@@ -172,7 +172,7 @@
         <service
             android:name=".LogDream"
             android:exported="true"
-            android:label="Live log"
+            android:label="Log langsung"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
@@ -256,7 +256,7 @@
         </service>
         <activity
             android:name=".RemoteWallpaperActivity"
-            android:label="Remote Wallpaper"
+            android:label="Wallpaper dari HP"
             android:exported="false"
             android:screenOrientation="landscape"
             android:theme="@style/HomeTheme" />

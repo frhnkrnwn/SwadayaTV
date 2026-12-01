@@ -158,7 +158,7 @@ final class RemoteDevices {
             if (t == null || t.isEmpty()) continue;
             try {
                 arr.put(new JSONObject().put("id", newId()).put("hash", hex(sha256(t)))
-                        .put("name", "Phone").put("created", now).put("lastSeen", now));
+                        .put("name", "HP").put("created", now).put("lastSeen", now));
             } catch (JSONException ignored) {
             }
         }
@@ -181,7 +181,7 @@ final class RemoteDevices {
         String id = o.optString("id", "");
         String hash = o.optString("hash", "");
         if (id.isEmpty() || hash.length() != 64) return null;
-        return new Device(id, hash, o.optString("name", "Phone"), o.optLong("created"), o.optLong("lastSeen"));
+        return new Device(id, hash, o.optString("name", "HP"), o.optLong("created"), o.optLong("lastSeen"));
     }
 
     private String newId() {
@@ -224,7 +224,7 @@ final class RemoteDevices {
     }
 
     static String name(String userAgent) {
-        if (userAgent == null || userAgent.trim().isEmpty()) return "Phone";
+        if (userAgent == null || userAgent.trim().isEmpty()) return "HP";
         Matcher m = Pattern.compile("\\(([^)]*)\\)").matcher(userAgent);
         String detail = m.find() ? m.group(1) : userAgent;
         if (detail.contains("iPhone")) return "iPhone";
@@ -235,7 +235,7 @@ final class RemoteDevices {
             if (b.isEmpty() || b.equals("K") || b.startsWith("wv") || b.startsWith("Android") || b.startsWith("Linux")) continue;
             return b.length() > 40 ? b.substring(0, 40) : b;
         }
-        return detail.contains("Android") ? "Android phone" : "Phone";
+        return detail.contains("Android") ? "HP Android" : "HP";
     }
 
     /** Gives the phone that owns {@code token} a new name (Rename on the phone). */

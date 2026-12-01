@@ -144,10 +144,10 @@ final class RunningApps {
 
     private static String label(int rank) {
         switch (rank) {
-            case 4: return "On screen";
-            case 3: return "Service";
-            case 2: return "Recent";
-            default: return "Cached";
+            case 4: return "Di layar";
+            case 3: return "Layanan";
+            case 2: return "Terbaru";
+            default: return "Cache";
         }
     }
 
@@ -194,15 +194,15 @@ final class RunningApps {
                 } finally {
                     adb.stop(h);
                 }
-                return app.entry.label + " closed";
+                return app.entry.label + " ditutup";
             }
         }
         ctx.getSystemService(ActivityManager.class).killBackgroundProcesses(pkg);
         for (App a : list(ctx)) {
             if (a.entry.pkg.equals(pkg)) {
-                return app.entry.label + " is still running. Turn on USB debugging to close apps that are playing or on screen.";
+                return app.entry.label + " masih berjalan. Nyalakan debugging USB untuk menutup aplikasi yang sedang diputar atau tampil di layar.";
             }
         }
-        return app.entry.label + " closed";
+        return app.entry.label + " ditutup";
     }
 }

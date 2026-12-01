@@ -50,15 +50,15 @@ final class SettingsScreen {
 
     private static final int HOME = 0, PRAYER = 1, WEATHER = 2, USAGE = 3, SAVER = 4, NET = 5, ALERTS = 6, STATUS = 7,
             REMOTE = 8, BUTTONS = 9, HIDDEN = 10, LIVE = 11, SPEED = 12, MISC = 13, ABOUT = 14;
-    private static final String[] CATS = {"Home screen", "Prayer times", "Weather", "Most used", "Screen saver",
-            "Net traffic", "Notifications", "Info overlay", "Phone remote", "Button Mapper", "Running apps",
-            "Live TV", "Speed test", "Misc", "About"};
-    private static final String[] CAT_SUBS = {"Cards, clock and wallpaper", "Zone and card",
-            "Forecast and air quality", "Your top apps this week", "What the TV shows when idle",
-            "Where the TV's apps connect", "What the bell tells you",
-            "Speed, uptime and clock over apps", "Control the TV from your phone",
-            "New actions for the remote's buttons", "Apps hidden from the list",
-            "Channels and stations", "Download speed and latency", "Compatibility and accessibility", "Version and TV settings"};
+    private static final String[] CATS = {"Beranda", "Waktu salat", "Cuaca", "Paling sering dipakai", "Screen saver",
+            "Net traffic", "Notifikasi", "Overlay info", "Remote HP", "Pemetaan tombol", "Aplikasi berjalan",
+            "TV Langsung", "Tes kecepatan", "Lainnya", "Tentang"};
+    private static final String[] CAT_SUBS = {"Kartu, jam, dan wallpaper", "Zona dan kartu",
+            "Prakiraan dan kualitas udara", "Aplikasi teratasmu minggu ini", "Yang ditampilkan TV saat diam",
+            "Ke mana aplikasi TV terhubung", "Apa yang diberitahukan lonceng",
+            "Kecepatan, waktu aktif, dan jam di atas aplikasi", "Kendali TV dari HP-mu",
+            "Aksi baru untuk tombol remote", "Aplikasi yang disembunyikan dari daftar",
+            "Saluran dan stasiun", "Kecepatan unduh dan latensi", "Kompatibilitas dan aksesibilitas", "Versi dan pengaturan TV"};
     private static final int[] CAT_ICONS = {R.drawable.ic_tv, R.drawable.ic_crescent, R.drawable.ic_storm,
             R.drawable.ic_chart, R.drawable.ic_screensaver, R.drawable.ic_signal, R.drawable.ic_bell,
             R.drawable.ic_status_bar, R.drawable.ic_phone, R.drawable.ic_remote_buttons, R.drawable.ic_ram,
@@ -145,7 +145,7 @@ final class SettingsScreen {
     private final Runnable captureTimeout = () -> {
         RemoteAccessibilityService.capture(null);
         capturing = false;
-        captureNote = "Nothing pressed: try again";
+        captureNote = "Tidak ada yang ditekan: coba lagi";
         refreshRows();
     };
     private String confirmPhone; // Phone remote: the phone whose Forget is waiting for a second OK
@@ -167,7 +167,7 @@ final class SettingsScreen {
         gear.setScaleType(ImageView.ScaleType.CENTER);
         title.addView(gear, new LinearLayout.LayoutParams(px(44), px(44)));
         TextView name = text(30, 300, TEXT);
-        name.setText("Settings");
+        name.setText("Pengaturan");
         LinearLayout.LayoutParams nlp = wrap();
         nlp.setMarginStart(px(16));
         title.addView(name, nlp);
@@ -249,7 +249,7 @@ final class SettingsScreen {
         pane.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView hint = text(12, 400, DIM);
-        hint.setText("BACK  return     ▲ ▼  move     OK  select");
+        hint.setText("BACK  kembali     ▲ ▼  pindah     OK  pilih");
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
         hl.setMargins(px(64), 0, 0, px(20));
@@ -444,14 +444,14 @@ final class SettingsScreen {
     private void netRows(List<Row> out) {
         if (TrafficMonitor.stopping && !TrafficMonitor.running && !TrafficMonitor.preparing) TrafficMonitor.stopping = false;
         boolean busy = TrafficMonitor.running || TrafficMonitor.preparing;
-        Row capture = new Row(ACTION, busy ? "Stop capture" : "Start capture");
+        Row capture = new Row(ACTION, busy ? "Hentikan pantauan" : "Mulai pantau");
         capture.busy = TrafficMonitor.preparing || TrafficMonitor.stopping;
         // What it's doing (the value on the right already says On or Off); with nothing to say, what it is.
         boolean pro = Aktivasi.cekStatus(ctx) == Aktivasi.Status.AKTIF;
         capture.sub = !TrafficMonitor.status.isEmpty() ? TrafficMonitor.status
-                : pro ? "See where the TV's apps connect" : "Pro feature — activate in About → Activation";
-        capture.value = () -> TrafficMonitor.stopping ? "Stopping…" : TrafficMonitor.preparing ? "Starting…"
-                : TrafficMonitor.running ? "On" : "Off";
+                : pro ? "Lihat ke mana aplikasi TV terhubung" : "Fitur Pro — aktifkan di Tentang → Aktivasi";
+        capture.value = () -> TrafficMonitor.stopping ? "Menghentikan…" : TrafficMonitor.preparing ? "Memulai…"
+                : TrafficMonitor.running ? "Aktif" : "Nonaktif";
         capture.action = () -> {
             if (TrafficMonitor.stopping) return; // already on its way
             if (TrafficMonitor.running || TrafficMonitor.preparing) {
@@ -470,31 +470,31 @@ final class SettingsScreen {
 
         List<TrafficHistory.Entry> entries = TrafficMonitor.HISTORY.snapshot(android.os.SystemClock.elapsedRealtime());
         // Always there, capture on or off: while capturing, the list starts again from now.
-        Row clear = new Row(ACTION, "Clear history");
-        clear.sub = entries.isEmpty() ? "Nothing to clear yet" : "Forget the connections below";
+        Row clear = new Row(ACTION, "Hapus riwayat");
+        clear.sub = entries.isEmpty() ? "Belum ada yang perlu dihapus" : "Lupakan koneksi di bawah ini";
         clear.action = () -> {
             TrafficMonitor.clear();
-            if (!TrafficMonitor.running && !TrafficMonitor.preparing) TrafficMonitor.status = "History cleared";
+            if (!TrafficMonitor.running && !TrafficMonitor.preparing) TrafficMonitor.status = "Riwayat dihapus";
             refreshRows();
         };
         out.add(clear);
 
-        Row how = new Row(INFO, "How it works");
-        how.sub = "A local VPN on this TV: no outside server, nothing decrypted, no content saved. Countries are approximate";
-        how.heading = "About";
+        Row how = new Row(INFO, "Cara kerjanya");
+        how.sub = "VPN lokal di TV ini: tanpa server luar, tidak ada yang didekripsi, tidak ada konten yang disimpan. Negara bersifat perkiraan";
+        how.heading = "Tentang";
         out.add(how);
-        Row know = new Row(INFO, "Good to know");
-        know.sub = "Uses the TV's one VPN slot. Starting or stopping may briefly reconnect a stream. First start downloads about 30 KB";
+        Row know = new Row(INFO, "Perlu diketahui");
+        know.sub = "Memakai satu-satunya slot VPN TV. Memulai atau menghentikan bisa menyambung ulang stream sesaat. Mulai pertama mengunduh sekitar 30 KB";
         out.add(know);
 
         Map<String, String> where = new HashMap<>();
         for (TrafficMonitor.Destination d : TrafficMonitor.destinations) {
             if (d.country != null) where.put(d.entry.ip, d.country.name);
         }
-        String heading = "Last 30 minutes · " + entries.size() + (entries.size() == 1 ? " connection" : " connections");
+        String heading = "30 menit terakhir · " + entries.size() + " koneksi";
         if (entries.isEmpty()) {
-            Row none = new Row(INFO, "No connections yet");
-            none.sub = busy ? "They appear here as the TV's apps go online" : "Start capture, then use the TV as usual";
+            Row none = new Row(INFO, "Belum ada koneksi");
+            none.sub = busy ? "Koneksi muncul di sini saat aplikasi TV online" : "Mulai pantau, lalu pakai TV seperti biasa";
             none.heading = heading;
             out.add(none);
             return;
@@ -503,12 +503,12 @@ final class SettingsScreen {
         for (int i = 0; i < entries.size() && i < 40; i++) {
             TrafficHistory.Entry e = entries.get(i);
             String country = where.get(e.ip);
-            Row r = new Row(ACTION, e.app + " → " + (country != null ? country : "unknown"));
+            Row r = new Row(ACTION, e.app + " → " + (country != null ? country : "tidak diketahui"));
             long at = System.currentTimeMillis() - Math.max(0, elapsed - e.lastSeen);
             // The server's name when the connection gave one, else its address.
             String server = e.hosts.isEmpty() ? e.ip + ":" + e.port : e.hosts.get(e.hosts.size() - 1);
             r.sub = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(at)) + " · " + server
-                    + " · " + e.connections + (e.connections == 1 ? " start" : " starts");
+                    + " · " + e.connections + " kali";
             r.value = () -> "↓ " + TrafficMonitor.bytes(e.received) + "  ↑ " + TrafficMonitor.bytes(e.sent);
             String place = country;
             r.action = () -> openConnection(e, place);
@@ -521,48 +521,48 @@ final class SettingsScreen {
     /** OK on a connection: everything known about it, as a list (Back returns). */
     private void openConnection(TrafficHistory.Entry e, String country) {
         List<Row> items = new ArrayList<>();
-        items.add(detail("App", e.app, null));
+        items.add(detail("Aplikasi", e.app, null));
         String[] pkgs = e.uid < 0 ? null : ctx.getPackageManager().getPackagesForUid(e.uid);
         if (pkgs == null || pkgs.length == 0) {
-            items.add(detail("Package", "Not known", e.uid >= 0 ? "Android user ID " + e.uid : null));
+            items.add(detail("Paket", "Tidak diketahui", e.uid >= 0 ? "ID pengguna Android " + e.uid : null));
         } else if (pkgs.length == 1) {
-            items.add(detail("Package", pkgs[0], null));
+            items.add(detail("Paket", pkgs[0], null));
         } else {
             java.util.Arrays.sort(pkgs);
             StringBuilder few = new StringBuilder();
             for (int i = 0; i < pkgs.length && i < 6; i++) few.append(i > 0 ? ", " : "").append(pkgs[i]);
             if (pkgs.length > 6) few.append(", …");
-            items.add(detail("Package", "Shared by " + pkgs.length + " apps",
-                    "Android can't tell which of them connected: " + few));
+            items.add(detail("Paket", "Dipakai bersama oleh " + pkgs.length + " aplikasi",
+                    "Android tidak bisa tahu aplikasi mana yang terhubung: " + few));
         }
         boolean tls = "TLS".equals(e.kind), quic = "QUIC".equals(e.kind), dot = "DNS over TLS".equals(e.kind);
         String hostNote = e.hosts.isEmpty()
-                ? quic ? "QUIC encrypts it" : dot ? "Private DNS: the lookups themselves are encrypted"
-                : "The app didn't send one (it may connect by address)"
-                : e.hosts.size() > 1 ? "Names seen on this address (newest last)" : null;
-        items.add(detail("Server", e.hosts.isEmpty() ? "Not visible" : TextUtils.join(", ", e.hosts), hostNote));
-        items.add(detail("Address", e.ip + ":" + e.port + (e.protocol == 6 ? " · TCP" : e.protocol == 17 ? " · UDP" : ""),
+                ? quic ? "QUIC mengenkripsinya" : dot ? "DNS Pribadi: pencariannya sendiri terenkripsi"
+                : "Aplikasi tidak mengirimkannya (mungkin terhubung lewat alamat)"
+                : e.hosts.size() > 1 ? "Nama yang terlihat di alamat ini (terbaru di akhir)" : null;
+        items.add(detail("Server", e.hosts.isEmpty() ? "Tidak terlihat" : TextUtils.join(", ", e.hosts), hostNote));
+        items.add(detail("Alamat", e.ip + ":" + e.port + (e.protocol == 6 ? " · TCP" : e.protocol == 17 ? " · UDP" : ""),
                 service(e.port)));
-        String kind = e.kind == null ? (e.protocol == 17 ? "UDP" : "TCP") + ", not recognised"
-                : tls ? "HTTPS (TLS)" + (e.request != null ? " · asks for " + e.request : "")
+        String kind = e.kind == null ? (e.protocol == 17 ? "UDP" : "TCP") + ", tidak dikenali"
+                : tls ? "HTTPS (TLS)" + (e.request != null ? " · meminta " + e.request : "")
                 : quic ? "QUIC (HTTP/3)" : e.kind;
-        items.add(detail("Protocol", kind, null));
+        items.add(detail("Protokol", kind, null));
         if ("HTTP".equals(e.kind) && e.request != null) {
-            items.add(detail("Request", e.request, "Plain HTTP: the request line is visible; its data isn't kept"));
+            items.add(detail("Permintaan", e.request, "HTTP biasa: baris permintaannya terlihat; datanya tidak disimpan"));
         } else if ("DNS".equals(e.kind) && e.request != null) {
-            items.add(detail("Looked up", e.request, "Plain DNS"));
+            items.add(detail("Dicari", e.request, "DNS biasa"));
         } else {
-            items.add(detail("Request", "Encrypted", tls || quic || dot
-                    ? "HTTPS hides the path and the data: only the server's name is sent openly" : null));
+            items.add(detail("Permintaan", "Terenkripsi", tls || quic || dot
+                    ? "HTTPS menyembunyikan jalur dan data: hanya nama server yang dikirim terbuka" : null));
         }
-        items.add(detail("Country", country != null ? country : "Not known", "Approximate, by IP address"));
+        items.add(detail("Negara", country != null ? country : "Tidak diketahui", "Perkiraan, dari alamat IP"));
         long now = android.os.SystemClock.elapsedRealtime(), wall = System.currentTimeMillis();
         DateFormat t = DateFormat.getTimeInstance(DateFormat.MEDIUM);
         String first = e.firstSeen < 0 ? "—" : t.format(new Date(wall - Math.max(0, now - e.firstSeen)));
-        items.add(detail("Seen", first + " – " + t.format(new Date(wall - Math.max(0, now - e.lastSeen))),
-                e.connections + (e.connections == 1 ? " connection started" : " connections started") + " in the last 30 minutes"));
+        items.add(detail("Terlihat", first + " – " + t.format(new Date(wall - Math.max(0, now - e.lastSeen))),
+                e.connections + " koneksi dimulai" + " dalam 30 menit terakhir"));
         items.add(detail("Data", "↓ " + TrafficMonitor.bytes(e.received) + "  ↑ " + TrafficMonitor.bytes(e.sent),
-                "Received and sent, including protocol overhead"));
+                "Diterima dan dikirim, termasuk overhead protokol"));
         openPicker(e.app, items, 0);
     }
 
@@ -580,9 +580,9 @@ final class SettingsScreen {
             case 80: return "Port 80: HTTP";
             case 853: return "Port 853: DNS over TLS";
             case 53: return "Port 53: DNS";
-            case 5228: case 5229: case 5230: return "Google Play services (notifications)";
+            case 5228: case 5229: case 5230: return "Layanan Google Play (notifikasi)";
             case 8008: case 8009: return "Google Cast";
-            case 123: return "Port 123: time (NTP)";
+            case 123: return "Port 123: waktu (NTP)";
             default: return null;
         }
     }
@@ -648,44 +648,44 @@ final class SettingsScreen {
         if (speedResults == null) speedResults = SpeedHistory.load(ctx);
         SpeedHistory.Result last = speedResults.isEmpty() ? null : speedResults.get(0);
 
-        out.add(detail("Test from", SpeedTest.SOURCE,
-                "Netflix's speed test, often served from your ISP's cache"));
+        out.add(detail("Tes dari", SpeedTest.SOURCE,
+                "Tes kecepatan Netflix, sering disajikan dari cache ISP-mu"));
 
-        Row run = new Row(ACTION, speedRunning ? "Testing…" : "Run speed test");
+        Row run = new Row(ACTION, speedRunning ? "Menguji…" : "Jalankan tes kecepatan");
         if (speedRunning) {
             if (speedLivePing < 0) {
-                run.sub = "Measuring latency…";
+                run.sub = "Mengukur latensi…";
                 run.value = () -> "…";
             } else {
-                run.sub = "Measuring download… leave this page to stop";
+                run.sub = "Mengukur unduhan… tinggalkan halaman ini untuk berhenti";
                 run.value = () -> speedLiveMbps <= 0 ? speedLivePing + " ms"
                         : String.format(Locale.US, "%.1f Mbps", speedLiveMbps);
             }
         } else if (confirmSpeed) {
-            run.sub = "Something's playing — a test may stutter it. Press OK again to run anyway";
-            run.value = () -> "Run?";
+            run.sub = "Ada yang sedang diputar — tes bisa membuatnya tersendat. Tekan OK lagi untuk tetap menjalankan";
+            run.value = () -> "Jalankan?";
         } else {
             run.sub = speedError != null ? speedError
-                    : last == null ? "Download speed and latency" : "Last run " + speedAgo(last.timeMs);
+                    : last == null ? "Kecepatan unduh dan latensi" : "Terakhir dijalankan " + speedAgo(last.timeMs);
             run.value = () -> last == null ? "" : String.format(Locale.US, "%.0f Mbps", last.downMbps);
         }
         run.action = this::runSpeedTest;
         out.add(run);
 
         if (!speedRunning && last != null) {
-            out.add(detail("Latency", last.pingMs + " ms", "Delay before video starts; lower is snappier"));
+            out.add(detail("Latensi", last.pingMs + " ms", "Jeda sebelum video mulai; makin rendah makin responsif"));
         }
 
         if (!speedResults.isEmpty()) {
             for (int i = 0; i < speedResults.size(); i++) {
                 SpeedHistory.Result r = speedResults.get(i);
                 Row h = new Row(INFO, String.format(Locale.US, "%.1f Mbps · %d ms", r.downMbps, r.pingMs));
-                if (i == 0) h.heading = "History";
+                if (i == 0) h.heading = "Riwayat";
                 String net = r.ethernet ? "Ethernet" : r.netName.isEmpty() ? "Wi-Fi" : "Wi-Fi (" + r.netName + ")";
                 h.sub = (r.source.isEmpty() ? "" : r.source + " · ") + net + " · " + speedAgo(r.timeMs);
                 out.add(h);
             }
-            Row clear = new Row(ACTION, confirmClear ? "Press OK again to clear history" : "Clear history");
+            Row clear = new Row(ACTION, confirmClear ? "Tekan OK lagi untuk menghapus riwayat" : "Hapus riwayat");
             clear.action = () -> {
                 if (!confirmClear) {
                     confirmClear = true;
@@ -752,7 +752,7 @@ final class SettingsScreen {
 
     private static String speedAgo(long timeMs) {
         long d = System.currentTimeMillis() - timeMs;
-        if (d < 60_000) return "just now";
+        if (d < 60_000) return "baru saja";
         return android.text.format.DateUtils.getRelativeTimeSpanString(timeMs, System.currentTimeMillis(),
                 android.text.format.DateUtils.MINUTE_IN_MILLIS).toString();
     }
@@ -789,175 +789,175 @@ final class SettingsScreen {
         String name = ScreenSaver.label(ctx, current);
         if (ScreenSaver.canSet(ctx)) {
             Row on = new Row(TOGGLE, "Screen saver");
-            on.sub = "Starts when the TV has been idle for a while";
+            on.sub = "Mulai saat TV sudah diam beberapa saat";
             on.on = () -> ScreenSaver.enabled(ctx);
             on.action = () -> ScreenSaver.setEnabled(ctx, !ScreenSaver.enabled(ctx));
             out.add(on);
-            Row show = new Row(PICKER, "Show");
+            Row show = new Row(PICKER, "Tampilkan");
             // What the chosen one shows, so the row explains itself as OK cycles.
-            String what = ScreenSaver.prayer(ctx).equals(current) ? "Big clock, dates and prayer times"
-                    : ScreenSaver.log(ctx).equals(current) ? "The TV's live log, scrolling on black"
-                    : ScreenSaver.globe(ctx).equals(current) ? "The Earth now, with live dots. The arrows turn it"
-                    : "One of the TV's own screen savers";
+            String what = ScreenSaver.prayer(ctx).equals(current) ? "Jam besar, tanggal, dan waktu salat"
+                    : ScreenSaver.log(ctx).equals(current) ? "Log langsung TV, bergulir di layar hitam"
+                    : ScreenSaver.globe(ctx).equals(current) ? "Bumi saat ini, dengan titik-titik langsung. Panah memutarnya"
+                    : "Salah satu screen saver bawaan TV";
             show.sub = what;
             show.value = () -> name;
             show.action = () -> ScreenSaver.next(ctx);
             out.add(show);
         } else {
-            Row pick = new Row(ACTION, "Choose a screen saver");
-            pick.sub = "In the TV's Settings: \"Prayer time\" (clock and prayer times), \"Live log\" or \"Globe\"";
+            Row pick = new Row(ACTION, "Pilih screen saver");
+            pick.sub = "Di Pengaturan TV: \"Waktu salat\" (jam dan waktu salat), \"Log langsung\" atau \"Globe\"";
             pick.value = () -> name;
             pick.action = host::openScreenSaverSettings;
             out.add(pick);
         }
-        Row now = new Row(ACTION, "Start now");
-        now.sub = "Preview it: any key ends it";
+        Row now = new Row(ACTION, "Mulai sekarang");
+        now.sub = "Pratinjau: tombol apa pun mengakhirinya";
         now.action = host::startScreenSaver;
         out.add(now);
         if (ScreenSaver.globe(ctx).equals(current)) {
-            Row turning = choice(LauncherSettings.GLOBE_SPIN, "Turning",
-                    "A spin every 2 minutes, or the Earth's real speed",
+            Row turning = choice(LauncherSettings.GLOBE_SPIN, "Putaran",
+                    "Satu putaran tiap 2 menit, atau kecepatan asli Bumi",
                     new int[]{LauncherSettings.SPIN_TWO_MINUTES, LauncherSettings.SPIN_REAL_TIME},
-                    new String[]{"Every 2 minutes", "Real time"});
+                    new String[]{"Tiap 2 menit", "Waktu nyata"});
             turning.heading = "Globe";
             out.add(turning);
-            out.add(toggle(LauncherSettings.GLOBE_PRAYER_LINES, "Prayer lines", "Where it's Maghrib and Fajr right now"));
-            out.add(toggle(LauncherSettings.GLOBE_MAKKAH, "Makkah and qibla", "The Kaaba, and the way to it from your zone"));
-            out.add(toggle(LauncherSettings.GLOBE_ZONE, "Your zone", "Where your prayer zone is"));
-            out.add(toggle(LauncherSettings.GLOBE_CITY_LIGHTS, "City lights", "The night side's lights"));
-            out.add(toggle(LauncherSettings.GLOBE_GLINT, "Sun glint", "The sun's reflection on the sea"));
-            out.add(toggle(LauncherSettings.GLOBE_RIM, "Sunlit rim", "The atmosphere glows brighter on the sun's side"));
-            out.add(toggle(LauncherSettings.GLOBE_SNOW, "Snow and sea ice", "From NASA, daily"));
-            out.add(toggle(LauncherSettings.GLOBE_SKY, "Sky", "The Sun, the Moon in its phase, real stars and deep-sky objects"));
-            out.add(toggle(LauncherSettings.GLOBE_CLOUDS, "Clouds", "From weather satellites, every 3 hours"));
-            out.add(toggle(LauncherSettings.GLOBE_WIND, "Wind", "Moving lines: the wind near the ground, NOAA's forecast"));
-            out.add(toggle(LauncherSettings.GLOBE_AURORA, "Aurora", "NOAA's forecast, every 15 minutes"));
-            out.add(toggle(LauncherSettings.GLOBE_EDITS, "Map edits", "OpenStreetMap edits as people save them"));
-            out.add(toggle(LauncherSettings.GLOBE_QUAKES, "Earthquakes", "Magnitude 2.5 and up, the past day"));
-            out.add(toggle(LauncherSettings.GLOBE_ISS, "ISS", "The International Space Station"));
-            out.add(toggle(LauncherSettings.GLOBE_TIANGONG, "Tiangong", "China's space station"));
-            out.add(toggle(LauncherSettings.GLOBE_HUBBLE, "Hubble", "The Hubble Space Telescope"));
-            out.add(toggle(LauncherSettings.GLOBE_COUNTRIES, "Countries",
-                    "A country's flag and name now and then, and when you stop turning"));
-            out.add(toggle(LauncherSettings.GLOBE_TRAFFIC, "Internet connections",
-                    "Routes from Settings → Net traffic"));
-            out.add(toggle(LauncherSettings.GLOBE_LEGEND, "Legend", "What each colour and icon means, with the latest edit and earthquake"));
+            out.add(toggle(LauncherSettings.GLOBE_PRAYER_LINES, "Garis waktu salat", "Di mana sedang Maghrib dan Subuh sekarang"));
+            out.add(toggle(LauncherSettings.GLOBE_MAKKAH, "Makkah dan kiblat", "Ka'bah, dan arah ke sana dari zonamu"));
+            out.add(toggle(LauncherSettings.GLOBE_ZONE, "Zonamu", "Di mana zona salatmu berada"));
+            out.add(toggle(LauncherSettings.GLOBE_CITY_LIGHTS, "Lampu kota", "Lampu di sisi malam"));
+            out.add(toggle(LauncherSettings.GLOBE_GLINT, "Kilau matahari", "Pantulan matahari di laut"));
+            out.add(toggle(LauncherSettings.GLOBE_RIM, "Tepi cahaya matahari", "Atmosfer bersinar lebih terang di sisi matahari"));
+            out.add(toggle(LauncherSettings.GLOBE_SNOW, "Salju dan es laut", "Dari NASA, harian"));
+            out.add(toggle(LauncherSettings.GLOBE_SKY, "Langit", "Matahari, Bulan sesuai fasenya, bintang asli, dan objek langit dalam"));
+            out.add(toggle(LauncherSettings.GLOBE_CLOUDS, "Awan", "Dari satelit cuaca, tiap 3 jam"));
+            out.add(toggle(LauncherSettings.GLOBE_WIND, "Angin", "Garis bergerak: angin dekat permukaan tanah, prakiraan NOAA"));
+            out.add(toggle(LauncherSettings.GLOBE_AURORA, "Aurora", "Prakiraan NOAA, tiap 15 menit"));
+            out.add(toggle(LauncherSettings.GLOBE_EDITS, "Editan peta", "Editan OpenStreetMap saat orang menyimpannya"));
+            out.add(toggle(LauncherSettings.GLOBE_QUAKES, "Gempa bumi", "Magnitudo 2,5 ke atas, sehari terakhir"));
+            out.add(toggle(LauncherSettings.GLOBE_ISS, "ISS", "Stasiun Luar Angkasa Internasional"));
+            out.add(toggle(LauncherSettings.GLOBE_TIANGONG, "Tiangong", "Stasiun luar angkasa Tiongkok"));
+            out.add(toggle(LauncherSettings.GLOBE_HUBBLE, "Hubble", "Teleskop Luar Angkasa Hubble"));
+            out.add(toggle(LauncherSettings.GLOBE_COUNTRIES, "Negara",
+                    "Bendera dan nama negara sesekali, dan saat kamu berhenti memutar"));
+            out.add(toggle(LauncherSettings.GLOBE_TRAFFIC, "Koneksi internet",
+                    "Rute dari Pengaturan → Net traffic"));
+            out.add(toggle(LauncherSettings.GLOBE_LEGEND, "Legenda", "Arti tiap warna dan ikon, dengan editan dan gempa terbaru"));
         }
     }
 
     private void prayerRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.SHOW_PRAYER, "Prayer card", "Today's five prayer times on the home screen"));
+        out.add(toggle(LauncherSettings.SHOW_PRAYER, "Kartu salat", "Lima waktu salat hari ini di beranda"));
         String zone = LauncherSettings.zone(ctx);
         boolean auto = LauncherSettings.zoneAuto(ctx);
         String[] z = RemoteSettings.zoneEntry(ctx, zone);
-        Row r = new Row(PICKER, "Zone");
-        r.sub = z != null ? z[0] + " · " + z[2] : "Kemenag prayer times (Aladhan)";
-        r.value = () -> auto ? "Auto (" + zone + ")" : zone;
+        Row r = new Row(PICKER, "Zona");
+        r.sub = z != null ? z[0] + " · " + z[2] : "Waktu salat Kemenag (Aladhan)";
+        r.value = () -> auto ? "Otomatis (" + zone + ")" : zone;
         r.action = this::openZonePicker;
         out.add(r);
-        out.add(toggle(LauncherSettings.AZAN, "Azan", "Plays the azan and shows a banner at each prayer time, while the TV is on"));
-        out.add(toggle(LauncherSettings.PRAYER_SUBUH_OFFSET, "Muhammadiyah Subuh (+8 min)", "Adds 8 minutes to Subuh prayer time"));
-        out.add(choice(LauncherSettings.PRAYER_REMINDER, "Reminder before prayer",
-                "A banner over any app, without sound, while the TV is on",
-                new int[] {0, 5, 10, 15, 30}, new String[] {"Off", "5 min", "10 min", "15 min", "30 min"}));
-        Row test = new Row(ACTION, "Play azan now");
-        test.sub = "Hear it and check the volume";
+        out.add(toggle(LauncherSettings.AZAN, "Azan", "Memutar azan dan menampilkan banner di tiap waktu salat, selama TV menyala"));
+        out.add(toggle(LauncherSettings.PRAYER_SUBUH_OFFSET, "Muhammadiyah Subuh (+8 min)", "Menambah 8 menit ke waktu salat Subuh"));
+        out.add(choice(LauncherSettings.PRAYER_REMINDER, "Pengingat sebelum salat",
+                "Banner di atas aplikasi apa pun, tanpa suara, selama TV menyala",
+                new int[] {0, 5, 10, 15, 30}, new String[] {"Nonaktif", "5 mnt", "10 mnt", "15 mnt", "30 mnt"}));
+        Row test = new Row(ACTION, "Putar azan sekarang");
+        test.sub = "Dengarkan dan cek volumenya";
         test.action = LauncherSettings::playAzanNow;
         out.add(test);
     }
 
     /** The Weather card: on/off and the BMKG city (Auto: the city nearest the TV). */
     private void weatherRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.SHOW_WEATHER, "Weather card",
-                "Today's forecast and air quality on the home screen"));
+        out.add(toggle(LauncherSettings.SHOW_WEATHER, "Kartu cuaca",
+                "Prakiraan dan kualitas udara hari ini di beranda"));
         List<Weather.Place> places = WeatherPanel.places(ctx);
         Weather.Place place = WeatherPanel.place(ctx, places);
         boolean auto = LauncherSettings.weatherPlace(ctx).isEmpty();
-        Row loc = new Row(PICKER, "Location");
-        loc.sub = place != null ? "BMKG forecast for this city · " + place.type()
-                : "BMKG forecast. Auto: the city nearest your TV";
-        loc.value = () -> place == null ? "Auto" : auto ? "Auto (" + place.name + ")" : place.name;
+        Row loc = new Row(PICKER, "Lokasi");
+        loc.sub = place != null ? "Prakiraan BMKG untuk kota ini · " + place.type()
+                : "Prakiraan BMKG. Otomatis: kota terdekat dari TV-mu";
+        loc.value = () -> place == null ? "Otomatis" : auto ? "Otomatis (" + place.name + ")" : place.name;
         loc.action = this::openPlacePicker;
         out.add(loc);
     }
 
     private void usageRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.SHOW_USAGE, "Most used card", "Your top 5 apps this week on the home screen"));
-        out.add(choice(LauncherSettings.WEEK_START, "Week starts on", "Counts from this day up to today",
-                new int[] {1, 7}, new String[] {"Monday", "Sunday"}));
-        Row ex = new Row(PICKER, "Leave out");
-        ex.sub = "Not on the card, like Live TV (it's only the HDMI and antenna screen)";
+        out.add(toggle(LauncherSettings.SHOW_USAGE, "Kartu paling sering dipakai", "5 aplikasi teratasmu minggu ini di beranda"));
+        out.add(choice(LauncherSettings.WEEK_START, "Minggu dimulai hari", "Dihitung sejak hari itu sampai hari ini",
+                new int[] {1, 7}, new String[] {"Senin", "Minggu"}));
+        Row ex = new Row(PICKER, "Kecualikan");
+        ex.sub = "Tidak tampil di kartu, seperti TV Langsung (itu hanya layar HDMI dan antena)";
         int n = LauncherSettings.usageExcludedPresent(ctx).size();
-        ex.value = () -> n == 1 ? "1 app" : n + " apps";
+        ex.value = () -> n == 1 ? "1 aplikasi" : n + " aplikasi";
         ex.action = this::openUsagePicker;
         out.add(ex);
     }
 
     private void homeRows(List<Row> out) {
-        out.add(choice(LauncherSettings.CLOCK, "Clock", "Auto follows the TV's own setting",
+        out.add(choice(LauncherSettings.CLOCK, "Jam", "Otomatis mengikuti pengaturan TV",
                 new int[] {LauncherSettings.CLOCK_AUTO, LauncherSettings.CLOCK_12, LauncherSettings.CLOCK_24},
-                new String[] {"Auto", "12-hour", "24-hour"}));
-        Row un = new Row(ACTION, "User name");
-        un.sub = "Shown in the greeting on the home screen";
+                new String[] {"Otomatis", "12 jam", "24 jam"}));
+        Row un = new Row(ACTION, "Nama pengguna");
+        un.sub = "Ditampilkan pada sapaan di beranda";
         un.value = () -> {
             String n = LauncherSettings.userName(ctx);
-            return n.isEmpty() ? "None" : n;
+            return n.isEmpty() ? "Tidak ada" : n;
         };
         un.action = () -> {
             android.widget.EditText input = new android.widget.EditText(ctx);
             input.setText(LauncherSettings.userName(ctx));
             new android.app.AlertDialog.Builder(ctx)
-                    .setTitle("User name")
+                    .setTitle("Nama pengguna")
                     .setView(input)
-                    .setPositiveButton("Save", (d, w) -> LauncherSettings.setUserName(ctx, input.getText().toString()))
-                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Simpan", (d, w) -> LauncherSettings.setUserName(ctx, input.getText().toString()))
+                    .setNegativeButton("Batal", null)
                     .show();
         };
         out.add(un);
-        out.add(choice(LauncherSettings.APPS_PER_ROW, "Apps per row", "The dock and the app list. More apps, smaller tiles",
+        out.add(choice(LauncherSettings.APPS_PER_ROW, "Aplikasi per baris", "Dock dan daftar aplikasi. Makin banyak aplikasi, ubin makin kecil",
                 new int[] {5, 6, 7}, new String[] {"5", "6", "7"}));
-        out.add(toggle(LauncherSettings.SHOW_SYSTEM, "System card", "CPU, RAM, storage, network and USB debugging"));
-        out.add(toggle(LauncherSettings.SHOW_NOW, "Now Playing card", "Cover, title and controls while something plays"));
-        out.add(toggle(LauncherSettings.SHOW_SOCCER, "Soccer card", "Standings for your league"));
-        out.add(toggle(LauncherSettings.SHOW_DAILY, "Daily card", "A daily Quran verse and dua on the home screen"));
+        out.add(toggle(LauncherSettings.SHOW_SYSTEM, "Kartu sistem", "CPU, RAM, penyimpanan, jaringan, dan debugging USB"));
+        out.add(toggle(LauncherSettings.SHOW_NOW, "Kartu Sedang Diputar", "Sampul, judul, dan kontrol saat ada yang diputar"));
+        out.add(toggle(LauncherSettings.SHOW_SOCCER, "Kartu sepak bola", "Klasemen liga pilihanmu"));
+        out.add(toggle(LauncherSettings.SHOW_DAILY, "Kartu harian", "Ayat Al-Qur'an dan doa harian di beranda"));
         {
             int[] ids = new int[SoccerData.LEAGUES.length];
             String[] names = new String[SoccerData.LEAGUES.length];
             for (int i = 0; i < SoccerData.LEAGUES.length; i++) { ids[i] = SoccerData.LEAGUES[i].id; names[i] = SoccerData.LEAGUES[i].name; }
-            out.add(choice(LauncherSettings.SOCCER_LEAGUE, "Soccer league", "Which league's standings to show", ids, names));
+            out.add(choice(LauncherSettings.SOCCER_LEAGUE, "Liga sepak bola", "Klasemen liga mana yang ditampilkan", ids, names));
         }
-        Row ft = new Row(ACTION, "Favorite team");
-        ft.sub = "Highlight this team in the standings (e.g. AS Roma)";
+        Row ft = new Row(ACTION, "Tim favorit");
+        ft.sub = "Sorot tim ini di klasemen (mis. AS Roma)";
         ft.value = () -> {
             String t = LauncherSettings.soccerTeam(ctx);
-            return t.isEmpty() ? "None" : t;
+            return t.isEmpty() ? "Tidak ada" : t;
         };
         ft.action = () -> {
             android.widget.EditText input = new android.widget.EditText(ctx);
             input.setText(LauncherSettings.soccerTeam(ctx));
             new android.app.AlertDialog.Builder(ctx)
-                    .setTitle("Favorite team")
+                    .setTitle("Tim favorit")
                     .setView(input)
-                    .setPositiveButton("Save", (d, w) -> {
+                    .setPositiveButton("Simpan", (d, w) -> {
                         LauncherSettings.setSoccerTeam(ctx, input.getText().toString());
                     })
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton("Batal", null)
                     .show();
         };
         out.add(ft);
-        out.add(choice(LauncherSettings.WALL_DIM, "Wallpaper dim", "How dark the wallpaper is behind the cards",
-                new int[] {0, 1, 2, 3}, new String[] {"Off", "Low", "Medium", "High"}));
+        out.add(choice(LauncherSettings.WALL_DIM, "Redup wallpaper", "Seberapa gelap wallpaper di belakang kartu",
+                new int[] {0, 1, 2, 3}, new String[] {"Nonaktif", "Rendah", "Sedang", "Tinggi"}));
         Row w = new Row(PICKER, "Wallpaper");
-        w.sub = "Bing photo of the day, built-in photos or your own";
+        w.sub = "Foto harian Bing, foto bawaan, atau fotomu sendiri";
         String name = wallpaperName(LauncherSettings.wallpaper(ctx));
         w.value = () -> name;
         w.action = this::openWallpaperPicker;
         out.add(w);
-        out.add(toggle(LauncherSettings.WEATHER_FX, "Weather effects", "Rain, lightning and haze, as it is outside"));
-        Row rw = new Row(ACTION, "Wallpaper from phone");
+        out.add(toggle(LauncherSettings.WEATHER_FX, "Efek cuaca", "Hujan, petir, dan kabut tipis, sesuai kondisi di luar"));
+        Row rw = new Row(ACTION, "Wallpaper dari HP");
         boolean pro = Aktivasi.cekStatus(ctx) == Aktivasi.Status.AKTIF;
         rw.sub = pro ? "Pindai kode QR dan masukkan kode yang tampil di TV"
-                : "Fitur Pro — aktifkan di About → Aktivasi";
+                : "Fitur Pro — aktifkan di Tentang → Aktivasi";
         rw.action = () -> {
             if (!pro) {
                 showProDialog("Foto sendiri adalah fitur Pro",
@@ -973,52 +973,52 @@ final class SettingsScreen {
 
     /** The name the wallpaper row shows (also the phone remote's). */
     static String wallpaperName(String choice) {
-        if (Wallpapers.CUSTOM.equals(choice)) return "Your picture";
-        if (Wallpapers.BING.equals(choice)) return "Bing daily";
+        if (Wallpapers.CUSTOM.equals(choice)) return "Fotomu sendiri";
+        if (Wallpapers.BING.equals(choice)) return "Bing harian";
         if (choice.startsWith(Wallpapers.FILE)) return baseName(choice.substring(Wallpapers.FILE.length()));
         Wallpapers.Photo p = Wallpapers.photo(choice);
-        return p != null ? p.name : "None";
+        return p != null ? p.name : "Tidak ada";
     }
 
     private void alertRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.ALERT_UPDATE, "SwadayaTV updates", "Checked once a day"));
-        out.add(toggle(LauncherSettings.ALERT_PLAY, "Play Store updates", "Apps with an update waiting, checked every hour"));
-        out.add(toggle(LauncherSettings.ALERT_HDMI, "New HDMI devices", "A device that appears over HDMI-CEC"));
-        out.add(toggle(LauncherSettings.ALERT_BT, "Bluetooth devices", "Connecting or disconnecting (not the TV remote)"));
-        out.add(toggle(LauncherSettings.NET_BANNER, "Connection status",
-                "Wi-Fi connected, disconnected or no internet, over any app"));
-        out.add(toggle(LauncherSettings.ALERT_MEMORY, "Low memory", "When RAM use passes the level below"));
-        out.add(choice(LauncherSettings.MEMORY_LEVEL, "Low-memory level", "Alerts again after dropping 5 points under it",
+        out.add(toggle(LauncherSettings.ALERT_UPDATE, "Pembaruan SwadayaTV", "Diperiksa sekali sehari"));
+        out.add(toggle(LauncherSettings.ALERT_PLAY, "Pembaruan Play Store", "Aplikasi yang menunggu pembaruan, diperiksa tiap jam"));
+        out.add(toggle(LauncherSettings.ALERT_HDMI, "Perangkat HDMI baru", "Perangkat yang muncul lewat HDMI-CEC"));
+        out.add(toggle(LauncherSettings.ALERT_BT, "Perangkat Bluetooth", "Terhubung atau terputus (bukan remote TV)"));
+        out.add(toggle(LauncherSettings.NET_BANNER, "Status koneksi",
+                "Wi-Fi terhubung, terputus, atau tanpa internet, di atas aplikasi apa pun"));
+        out.add(toggle(LauncherSettings.ALERT_MEMORY, "Memori rendah", "Saat pemakaian RAM melewati batas di bawah ini"));
+        out.add(choice(LauncherSettings.MEMORY_LEVEL, "Batas memori rendah", "Memberi tahu lagi setelah turun 5 poin di bawahnya",
                 new int[] {80, 85, 90}, new String[] {"80 %", "85 %", "90 %"}));
     }
 
     private void statusRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.STATUS_BAR, "Show over apps",
-                "A thin bar over every app, never on the home screen"));
-        out.add(choice(LauncherSettings.STATUS_LEFT, "Left", "What the left end shows",
+        out.add(toggle(LauncherSettings.STATUS_BAR, "Tampilkan di atas aplikasi",
+                "Bar tipis di atas semua aplikasi, tidak pernah di beranda"));
+        out.add(choice(LauncherSettings.STATUS_LEFT, "Kiri", "Yang ditampilkan ujung kiri",
                 StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES));
-        out.add(choice(LauncherSettings.STATUS_CENTER, "Centre", "What the middle shows",
+        out.add(choice(LauncherSettings.STATUS_CENTER, "Tengah", "Yang ditampilkan bagian tengah",
                 StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES));
-        out.add(choice(LauncherSettings.STATUS_RIGHT, "Right", "What the right end shows",
+        out.add(choice(LauncherSettings.STATUS_RIGHT, "Kanan", "Yang ditampilkan ujung kanan",
                 StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES));
-        out.add(choice(LauncherSettings.STATUS_POS, "Position", "Top or bottom edge of the screen",
+        out.add(choice(LauncherSettings.STATUS_POS, "Posisi", "Tepi atas atau bawah layar",
                 StatusOverlay.POS_VALUES, StatusOverlay.POS_NAMES));
-        out.add(choice(LauncherSettings.STATUS_SIZE, "Text size", "Tiny 10, Small 12, Medium 14, Large 18",
+        out.add(choice(LauncherSettings.STATUS_SIZE, "Ukuran teks", "Sangat kecil 10, Kecil 12, Sedang 14, Besar 18",
                 StatusOverlay.SIZE_VALUES, StatusOverlay.SIZE_NAMES));
-        out.add(toggle(LauncherSettings.STATUS_BG, "Background", "A dark see-through box behind the text"));
+        out.add(toggle(LauncherSettings.STATUS_BG, "Latar belakang", "Kotak gelap tembus pandang di belakang teks"));
     }
 
     private void remoteRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.REMOTE, "Phone remote",
-                "Open the address below in your phone's browser and pair with the PIN shown on the TV"));
-        Row addr = new Row(INFO, "Address");
+        out.add(toggle(LauncherSettings.REMOTE, "Remote HP",
+                "Buka alamat di bawah ini di browser HP-mu dan sandingkan dengan PIN yang tampil di TV"));
+        Row addr = new Row(INFO, "Alamat");
         String url = RemoteServer.lanUrl(ctx);
         addr.value = () -> url.replace("http://", "");
         out.add(addr);
         int paired = new RemoteDevices(ctx).count();
-        Row f = new Row(paired > 0 ? ACTION : INFO, confirmForget ? "Press OK again to forget them" : "Forget all paired phones");
-        f.sub = paired == 0 ? "No phones paired" : paired == 1 ? "1 phone paired" : paired + " phones paired";
-        f.value = () -> confirmForget ? "Confirm" : "";
+        Row f = new Row(paired > 0 ? ACTION : INFO, confirmForget ? "Tekan OK lagi untuk melupakan semuanya" : "Lupakan semua HP tersanding");
+        f.sub = paired == 0 ? "Belum ada HP tersanding" : paired == 1 ? "1 HP tersanding" : paired + " HP tersanding";
+        f.value = () -> confirmForget ? "Konfirmasi" : "";
         f.action = () -> {
             if (!confirmForget) {
                 confirmForget = true;
@@ -1035,11 +1035,11 @@ final class SettingsScreen {
             org.json.JSONArray phones = new RemoteDevices(ctx).json(null);
             for (int i = 0; i < phones.length(); i++) {
                 org.json.JSONObject d = phones.getJSONObject(i);
-                String id = d.optString("id"), name = d.optString("name", "Phone");
+                String id = d.optString("id"), name = d.optString("name", "HP");
                 boolean asking = id.equals(confirmPhone);
-                Row r = new Row(ACTION, asking ? "Press OK again to forget " + name : name);
+                Row r = new Row(ACTION, asking ? "Tekan OK lagi untuk melupakan " + name : name);
                 r.id = id;
-                r.value = () -> asking ? "Confirm" : "Forget";
+                r.value = () -> asking ? "Konfirmasi" : "Lupakan";
                 r.action = () -> {
                     if (!id.equals(confirmPhone)) {
                         confirmPhone = id;
@@ -1049,9 +1049,9 @@ final class SettingsScreen {
                     new RemoteDevices(ctx).remove(id);
                 };
                 long seen = d.optLong("lastSeen"), now = System.currentTimeMillis();
-                r.sub = seen <= 0 ? "Paired"
-                        : now - seen < 60_000 ? "Last used just now"
-                        : "Last used " + android.text.format.DateUtils.getRelativeTimeSpanString(
+                r.sub = seen <= 0 ? "Tersanding"
+                        : now - seen < 60_000 ? "Terakhir dipakai baru saja"
+                        : "Terakhir dipakai " + android.text.format.DateUtils.getRelativeTimeSpanString(
                                 seen, now, android.text.format.DateUtils.MINUTE_IN_MILLIS);
                 out.add(r);
             }
@@ -1069,8 +1069,8 @@ final class SettingsScreen {
     private void buttonRows(List<Row> out) {
         boolean on = RemoteAccessibilityService.isOn();
         if (!on) {
-            Row r = new Row(ACTION, "Turn on SwadayaTV's accessibility service");
-            r.sub = "Button Mapper needs \"SwadayaTV phone remote\" switched on in the TV's Settings → Accessibility";
+            Row r = new Row(ACTION, "Nyalakan layanan aksesibilitas SwadayaTV");
+            r.sub = "Pemetaan tombol memerlukan \"Remote HP SwadayaTV\" dinyalakan di Pengaturan TV → Aksesibilitas";
             r.action = this::openAccessibilitySettings;
             out.add(r);
         }
@@ -1081,30 +1081,30 @@ final class SettingsScreen {
             r.action = () -> openButton(code, 0);
             out.add(r);
         }
-        Row add = new Row(on ? ACTION : INFO, capturing ? "Press a button on the remote…" : "Add a button");
-        add.sub = capturing ? "Back cancels" : captureNote != null ? captureNote
-                : "Press it on the remote. Buttons the TV keeps for itself, like Power, can't be added";
-        add.value = () -> capturing ? "Waiting" : "";
+        Row add = new Row(on ? ACTION : INFO, capturing ? "Tekan tombol di remote…" : "Tambah tombol");
+        add.sub = capturing ? "Kembali membatalkan" : captureNote != null ? captureNote
+                : "Tekan tombolnya di remote. Tombol yang disimpan TV untuk dirinya, seperti Power, tidak bisa ditambahkan";
+        add.value = () -> capturing ? "Menunggu" : "";
         add.action = this::startCapture;
         out.add(add);
         if (on && !buttons.contains(KeyEvent.KEYCODE_BACK)) {
-            Row back = new Row(ACTION, "Add the Back button");
-            back.sub = "Back cancels \"Add a button\", so it's added here";
+            Row back = new Row(ACTION, "Tambahkan tombol Kembali");
+            back.sub = "Tombol Kembali membatalkan \"Tambah tombol\", jadi ditambahkan di sini";
             back.action = () -> {
                 LauncherSettings.addButton(ctx, KeyEvent.KEYCODE_BACK);
                 openButton(KeyEvent.KEYCODE_BACK, 0);
             };
             out.add(back);
         }
-        Row hold = choice(LauncherSettings.BUTTON_LONG_MS, "Long press", "How long to hold a button",
-                new int[] {400, 600, 900}, new String[] {"Short", "Medium", "Long"});
-        hold.heading = "Timing";
+        Row hold = choice(LauncherSettings.BUTTON_LONG_MS, "Tekan lama", "Berapa lama tombol ditahan",
+                new int[] {400, 600, 900}, new String[] {"Singkat", "Sedang", "Lama"});
+        hold.heading = "Waktu";
         out.add(hold);
-        out.add(choice(LauncherSettings.BUTTON_DOUBLE_MS, "Double press",
-                "How quickly to press twice. A button with a double press waits this long after one press",
-                new int[] {250, 350, 500}, new String[] {"Fast", "Medium", "Slow"}));
-        Row note = new Row(INFO, "On this page every button works normally");
-        note.sub = "So a change can always be undone here. The arrows and OK can't be remapped. Works with USB debugging off";
+        out.add(choice(LauncherSettings.BUTTON_DOUBLE_MS, "Tekan dua kali",
+                "Seberapa cepat menekan dua kali. Tombol dengan tekan dua kali menunggu selama ini setelah sekali tekan",
+                new int[] {250, 350, 500}, new String[] {"Cepat", "Sedang", "Lambat"}));
+        Row note = new Row(INFO, "Di halaman ini semua tombol bekerja normal");
+        note.sub = "Jadi perubahan selalu bisa dibatalkan di sini. Panah dan OK tidak bisa dipetakan ulang. Bekerja dengan debugging USB mati";
         out.add(note);
     }
 
@@ -1116,14 +1116,14 @@ final class SettingsScreen {
     /** "Single: Open Netflix · Long: Sleep", or "Normal". */
     private String buttonSummary(int code) {
         StringBuilder sb = new StringBuilder();
-        String[] word = {"Single", "Double", "Long"};
+        String[] word = {"Sekali", "Dua kali", "Lama"};
         for (int p = 0; p < ButtonMap.PRESS.length; p++) {
             String a = LauncherSettings.buttonAction(ctx, code, p);
             if (ButtonMap.DEFAULT.equals(a)) continue;
             if (sb.length() > 0) sb.append("  ·  ");
             sb.append(word[p]).append(": ").append(ButtonMap.name(a, this::appName));
         }
-        return sb.length() > 0 ? sb.toString() : "Works normally";
+        return sb.length() > 0 ? sb.toString() : "Bekerja normal";
     }
 
     private String appName(String pkg) {
@@ -1158,12 +1158,12 @@ final class SettingsScreen {
 
     /** Explicit opt-in; switch this off here before disabling the service in Android Settings. */
     private void miscRows(List<Row> out) {
-        Row keep = new Row(TOGGLE, "Keep accessibility enabled");
-        keep.sub = "Restore SwadayaTV if the TV turns it off. Turn this off first to disable accessibility manually";
+        Row keep = new Row(TOGGLE, "Jaga aksesibilitas tetap aktif");
+        keep.sub = "Pulihkan SwadayaTV jika TV mematikannya. Matikan ini dulu untuk menonaktifkan aksesibilitas secara manual";
         keep.on = () -> AccessibilityKeeper.enabled(ctx);
         keep.action = () -> {
             if (!AccessibilityKeeper.setEnabled(ctx, !AccessibilityKeeper.enabled(ctx))) {
-                android.widget.Toast.makeText(ctx, "Needs WRITE_SECURE_SETTINGS from the setup script",
+                android.widget.Toast.makeText(ctx, "Memerlukan WRITE_SECURE_SETTINGS dari skrip setup",
                         android.widget.Toast.LENGTH_LONG).show();
             }
             main.postDelayed(() -> {
@@ -1171,7 +1171,7 @@ final class SettingsScreen {
             }, 2_000);
         };
         out.add(keep);
-        Row state = new Row(INFO, "Accessibility service");
+        Row state = new Row(INFO, "Layanan aksesibilitas");
         state.value = () -> AccessibilityKeeper.status(ctx);
         out.add(state);
     }
@@ -1210,8 +1210,8 @@ final class SettingsScreen {
             return;
         }
         if (!ButtonMap.remappable(code)) {
-            captureNote = ButtonMap.navigation(code) ? "The arrows and OK can't be remapped: they move around the TV"
-                    : "Android doesn't name that button, so it can't be remapped";
+            captureNote = ButtonMap.navigation(code) ? "Panah dan OK tidak bisa dipetakan ulang: keduanya untuk bergerak di TV"
+                    : "Android tidak memberi nama tombol itu, jadi tidak bisa dipetakan ulang";
             refreshRows();
             return;
         }
@@ -1226,13 +1226,13 @@ final class SettingsScreen {
     /** A button's page: its single, double and long press, and Remove. */
     private void openButton(int code, int focus) {
         String single = LauncherSettings.buttonAction(ctx, code, ButtonMap.SINGLE);
-        String[] how = {"Press and let go", "Press twice quickly", "Hold it down"};
+        String[] how = {"Tekan lalu lepas", "Tekan dua kali dengan cepat", "Tahan"};
         List<Row> items = new ArrayList<>();
         for (int p = 0; p < ButtonMap.PRESS.length; p++) {
             int press = p;
             if (p != ButtonMap.SINGLE && !ButtonMap.extraPressAllowed(code, single)) {
                 Row r = new Row(INFO, ButtonMap.PRESS_NAMES[p]);
-                r.sub = "Give the single press an action first: SwadayaTV can't play this button's own press back";
+                r.sub = "Beri aksi untuk tekan sekali dulu: SwadayaTV tidak bisa memutar ulang tekanan tombol itu sendiri";
                 r.value = () -> "Normal";
                 items.add(r);
                 continue;
@@ -1243,8 +1243,8 @@ final class SettingsScreen {
             r.action = () -> openActions(code, press);
             items.add(r);
         }
-        Row remove = new Row(ACTION, "Remove this button");
-        remove.sub = "It works normally again";
+        Row remove = new Row(ACTION, "Hapus tombol ini");
+        remove.sub = "Tombol bekerja normal lagi";
         remove.action = () -> {
             LauncherSettings.removeButton(ctx, code);
             closePicker();
@@ -1267,7 +1267,7 @@ final class SettingsScreen {
             Row r = new Row(CHECK, ButtonMap.name(a, this::appName));
             if (ButtonMap.DEFAULT.equals(a)) {
                 r.sub = press == ButtonMap.SINGLE && extras && !ButtonMap.normalWithoutAdb(code)
-                        ? "What the button does. Also clears its double and long press" : "What the button does";
+                        ? "Apa yang dilakukan tombol ini. Juga menghapus tekan dua kali dan tekan lamanya" : "Apa yang dilakukan tombol ini";
             }
             r.checked = a.equals(now);
             if (r.checked) focus = items.size();
@@ -1275,7 +1275,7 @@ final class SettingsScreen {
             items.add(r);
             if (ButtonMap.NONE.equals(a) || (ButtonMap.DEFAULT.equals(a) && !ButtonMap.allowed(code, press, ButtonMap.NONE, single))) {
                 boolean isApp = now.startsWith(ButtonMap.APP);
-                Row app = new Row(isApp ? PICKER : ACTION, "Open an app…");
+                Row app = new Row(isApp ? PICKER : ACTION, "Buka aplikasi…");
                 app.value = () -> isApp ? appName(now.substring(ButtonMap.APP.length())) : "";
                 if (isApp) focus = items.size();
                 app.action = () -> openAppChoice(code, press, now);
@@ -1286,8 +1286,8 @@ final class SettingsScreen {
     }
 
     private void openAppChoice(int code, int press, String now) {
-        String title = "Open an app";
-        Row wait = new Row(INFO, "Loading…");
+        String title = "Buka aplikasi";
+        Row wait = new Row(INFO, "Memuat…");
         List<Row> loading = new ArrayList<>();
         loading.add(wait);
         openPicker(title, loading, 0);
@@ -1335,26 +1335,26 @@ final class SettingsScreen {
         pkgs.sort(String::compareTo);
         for (String pkg : pkgs) {
             Row r = new Row(ACTION, label(pm, pkg));
-            r.sub = "Hidden from the running-apps list";
-            r.value = () -> "Show again";
+            r.sub = "Disembunyikan dari daftar aplikasi berjalan";
+            r.value = () -> "Tampilkan lagi";
             r.action = () -> RunningApps.setHidden(ctx, pkg, false);
             out.add(r);
         }
         if (out.isEmpty()) {
-            Row r = new Row(INFO, "No hidden apps");
-            r.sub = "Hold OK on an app in the running-apps screen (Up from the top bar) to hide it";
+            Row r = new Row(INFO, "Tidak ada aplikasi tersembunyi");
+            r.sub = "Tahan OK pada aplikasi di layar aplikasi berjalan (Atas dari bar atas) untuk menyembunyikannya";
             out.add(r);
         }
     }
 
     /** Live TV: the screen on or off, and each Indonesian station on or off. */
     private void liveRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.LIVE_TV, "Live TV screen",
-                "Up from the first app on the running-apps screen"));
+        out.add(toggle(LauncherSettings.LIVE_TV, "Layar TV Langsung",
+                "Atas dari aplikasi pertama di layar aplikasi berjalan"));
         boolean first = true;
         for (LiveChannels.Channel c : LiveChannels.ALL) {
             Row r = toggle(LauncherSettings.stationKey(c.slug), c.name, c.site.label);
-            if (first) r.heading = "Stations";
+            if (first) r.heading = "Stasiun";
             first = false;
             out.add(r);
         }
@@ -1369,9 +1369,9 @@ final class SettingsScreen {
             installed = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(pi.lastUpdateTime));
         } catch (PackageManager.NameNotFoundException ignored) {
         }
-        out.add(info("Version", version));
-        out.add(info("Installed", installed));
-        out.add(info("APK size", (new File(ctx.getPackageCodePath()).length() / 1024) + " KB"));
+        out.add(info("Versi", version));
+        out.add(info("Terpasang", installed));
+        out.add(info("Ukuran APK", (new File(ctx.getPackageCodePath()).length() / 1024) + " KB"));
         // Activation: this TV's device code, its status, and where a bought code is entered.
         // The check itself (Aktivasi) is offline and holds only the developer's public key.
         Row dev = info("Kode perangkat", Aktivasi.getKodePerangkat(ctx));
@@ -1402,23 +1402,23 @@ final class SettingsScreen {
             out.add(remove);
         }
         out.add(updateRow());
-        Row tv = new Row(ACTION, "TV settings");
-        tv.sub = "Android Settings: network, display, sound, apps";
+        Row tv = new Row(ACTION, "Pengaturan TV");
+        tv.sub = "Pengaturan Android: jaringan, tampilan, suara, aplikasi";
         tv.action = host::openTvSettings;
         out.add(tv);
         // The two permissions the launcher can't ask for with a dialog: a shortcut to Android's own
         // toggle, so nobody has to hunt for it (or run appops over ADB) to turn them on.
-        Row usage = new Row(ACTION, "Usage access");
-        usage.heading = "Permissions";
+        Row usage = new Row(ACTION, "Akses penggunaan");
+        usage.heading = "Izin";
         usage.sub = UsageScores.granted(ctx)
-                ? "On: the Most used card and the app order"
-                : "Off: turn it on for the Most used card and the app order";
+                ? "Aktif: kartu Paling sering dipakai dan urutan aplikasi"
+                : "Nonaktif: nyalakan untuk kartu Paling sering dipakai dan urutan aplikasi";
         usage.action = this::openUsageAccess;
         out.add(usage);
-        Row files = new Row(ACTION, "All files access");
+        Row files = new Row(ACTION, "Akses semua file");
         files.sub = FileApi.hasAllFilesAccess()
-                ? "On: the Files tab and the Wallpapers folder"
-                : "Off: turn it on for the Files tab and the Wallpapers folder";
+                ? "Aktif: tab File dan folder Wallpaper"
+                : "Nonaktif: nyalakan untuk tab File dan folder Wallpaper";
         files.action = this::openAllFilesAccess;
         out.add(files);
     }
@@ -1484,7 +1484,7 @@ final class SettingsScreen {
     /** Settings → About → Usage access: Android's Usage access list, where this app is turned on. */
     private void openUsageAccess() {
         if (!openSetting(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))) {
-            Toast.makeText(ctx, "This TV has no Usage access screen. Look for \"Usage access\" in the TV's settings.",
+            Toast.makeText(ctx, "TV ini tidak punya layar Akses penggunaan. Cari \"Akses penggunaan\" di pengaturan TV.",
                     Toast.LENGTH_LONG).show();
             openAppDetails();
         }
@@ -1530,22 +1530,22 @@ final class SettingsScreen {
         UpdateCheck.load(ctx); // the saved answer, before the bell's first look after a restart
         UpdateCheck.Release found = UpdateCheck.lastFound();
         if (!updChecking && found != null) {
-            Row u = new Row(ACTION, "Update to " + found.version);
-            u.sub = "Download and install it" + (found.size > 0 ? " (" + size(found.size) + ")" : "") + ". Your settings are kept";
+            Row u = new Row(ACTION, "Perbarui ke " + found.version);
+            u.sub = "Unduh dan pasang" + (found.size > 0 ? " (" + size(found.size) + ")" : "") + ". Pengaturanmu tetap tersimpan";
             u.action = () -> {
                 try {
                     ctx.startActivity(UpdateActivity.intent(ctx, found).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (RuntimeException e) {
-                    android.widget.Toast.makeText(ctx, "Couldn't start the update", android.widget.Toast.LENGTH_SHORT).show();
+                    android.widget.Toast.makeText(ctx, "Tidak bisa memulai pembaruan", android.widget.Toast.LENGTH_SHORT).show();
                 }
             };
             return u;
         }
-        Row u = new Row(ACTION, "Check for updates");
+        Row u = new Row(ACTION, "Periksa pembaruan");
         long at = UpdateCheck.lastCheckedAt();
         String when = at == 0 ? "" : " · " + DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(at));
-        if (updChecking) u.sub = "Checking…";
-        else if (at != 0) u.sub = UpdateCheck.lastFailed() ? "Couldn't check. Try again" + when : "You have the latest version" + when;
+        if (updChecking) u.sub = "Memeriksa…";
+        else if (at != 0) u.sub = UpdateCheck.lastFailed() ? "Tidak bisa memeriksa. Coba lagi" + when : "Kamu sudah memakai versi terbaru" + when;
         u.action = this::checkForUpdate;
         return u;
     }
@@ -1580,8 +1580,8 @@ final class SettingsScreen {
         List<Row> items = new ArrayList<>();
         int focus = 0;
         // Auto first: the zone from the TV's location (ZoneDetect), looked for again when picked.
-        Row a = new Row(CHECK, "Auto (" + zone + ")");
-        a.sub = "From the TV's location";
+        Row a = new Row(CHECK, "Otomatis (" + zone + ")");
+        a.sub = "Dari lokasi TV";
         a.checked = auto;
         a.action = () -> {
             LauncherSettings.setZone(ctx, LauncherSettings.ZONE_AUTO);
@@ -1601,12 +1601,12 @@ final class SettingsScreen {
             };
             items.add(r);
         }
-        openPicker("Zone", items, focus);
+        openPicker("Zona", items, focus);
     }
 
     /** Every Indonesian city, with Auto (the city nearest the TV) first. */
     private void openPlacePicker() {
-        preparing("Location", this::showPlaces);
+        preparing("Lokasi", this::showPlaces);
     }
 
     /** The rows take a moment to build: shown after "Loading…" (preparing). */
@@ -1615,8 +1615,8 @@ final class SettingsScreen {
         String chosen = LauncherSettings.weatherPlace(ctx);
         Weather.Place auto = WeatherPanel.autoPlace(ctx, places);
         List<Row> items = new ArrayList<>();
-        Row a = new Row(CHECK, "Auto");
-        a.sub = (LauncherSettings.where(ctx) != null ? "The town nearest your TV" : "Your prayer zone's town")
+        Row a = new Row(CHECK, "Otomatis");
+        a.sub = (LauncherSettings.where(ctx) != null ? "Kota terdekat dari TV-mu" : "Kota zona salatmu")
                 + (auto != null ? ": " + auto.name : "");
         a.checked = chosen.isEmpty();
         a.action = () -> {
@@ -1636,7 +1636,7 @@ final class SettingsScreen {
             };
             items.add(r);
         }
-        openPicker("Location", items, focus);
+        openPicker("Lokasi", items, focus);
     }
 
     /**
@@ -1645,8 +1645,8 @@ final class SettingsScreen {
      * moment, and a highlight still on its way would freeze half-way meanwhile).
      */
     private void preparing(String title, Runnable show) {
-        Row r = new Row(INFO, "Loading…");
-        r.sub = "Getting the list ready";
+        Row r = new Row(INFO, "Memuat…");
+        r.sub = "Menyiapkan daftar";
         List<Row> items = new ArrayList<>();
         items.add(r);
         openPicker(title, items, 0);
@@ -1684,18 +1684,18 @@ final class SettingsScreen {
     private List<Row> wallpaperRows() {
         String current = LauncherSettings.wallpaper(ctx);
         List<Row> items = new ArrayList<>();
-        Row none = new Row(CHECK, "None");
-        none.sub = "Plain dark background";
+        Row none = new Row(CHECK, "Tidak ada");
+        none.sub = "Latar gelap polos";
         none.thumbSlot = true;
         none.checked = Wallpapers.NONE.equals(current);
         none.id = Wallpapers.NONE;
         none.action = () -> pickWallpaper(Wallpapers.NONE);
         items.add(none);
         File bingFile = Bing.shown(ctx);
-        Row bing = new Row(CHECK, "Bing wallpaper of the day");
+        Row bing = new Row(CHECK, "Wallpaper harian Bing");
         String cap = Bing.caption(ctx);
         bing.sub = bingFile != null && !cap.isEmpty() ? cap + " · bing.com"
-                : "A new photo every day · bing.com";
+                : "Foto baru setiap hari · bing.com";
         bing.thumbSlot = true;
         bing.thumb = bingFile != null ? thumbs.get(thumbKey(bingFile)) : null;
         bing.checked = Wallpapers.BING.equals(current);
@@ -1705,8 +1705,8 @@ final class SettingsScreen {
         for (Wallpapers.Photo p : Wallpapers.BUILT_IN) {
             Row r = new Row(CHECK, p.name);
             boolean cached = Wallpapers.isCached(ctx, p.id);
-            r.sub = cached ? "Photo: " + p.credit + " · Wikimedia Commons"
-                    : failed.contains(p.id) ? "Couldn't download. Check the internet connection" : "Downloading…";
+            r.sub = cached ? "Foto: " + p.credit + " · Wikimedia Commons"
+                    : failed.contains(p.id) ? "Tidak bisa mengunduh. Periksa koneksi internet" : "Mengunduh…";
             r.thumbSlot = true;
             r.thumb = thumbs.get(p.id);
             r.checked = p.id.equals(current);
@@ -1718,7 +1718,7 @@ final class SettingsScreen {
         for (File f : mine) {
             String id = Wallpapers.FILE + f.getName();
             Row r = new Row(CHECK, baseName(f.getName()));
-            r.sub = "Wallpapers folder · " + String.format(Locale.US, "%.1f MB", f.length() / 1048576.0);
+            r.sub = "Folder Wallpaper · " + String.format(Locale.US, "%.1f MB", f.length() / 1048576.0);
             r.thumbSlot = true;
             r.thumb = thumbs.get(thumbKey(f));
             r.checked = id.equals(current);
@@ -1727,13 +1727,13 @@ final class SettingsScreen {
             items.add(r);
         }
         if (mine.isEmpty()) {
-            Row r = new Row(INFO, "Add your own");
-            r.sub = "On the phone remote: Files → Wallpapers → upload a picture. It shows up here.";
+            Row r = new Row(INFO, "Tambahkan fotomu");
+            r.sub = "Di remote HP: File → Wallpaper → unggah foto. Foto tampil di sini.";
             items.add(r);
         }
         File custom = Wallpapers.custom(ctx);
         if (custom != null) {
-            Row r = new Row(CHECK, "Your picture");
+            Row r = new Row(CHECK, "Fotomu sendiri");
             r.sub = "Android/data/" + ctx.getPackageName() + "/files/" + custom.getName();
             r.thumbSlot = true;
             r.thumb = thumbs.get(Wallpapers.CUSTOM);
@@ -1854,7 +1854,7 @@ final class SettingsScreen {
                     if (seen.contains(a.pkg)) continue;
                     seen.add(a.pkg);
                     Row r = new Row(CHECK, a.label);
-                    r.sub = a.pkg.equals(LIVE_TV) ? "Live TV: HDMI, AV and antenna" : null;
+                    r.sub = a.pkg.equals(LIVE_TV) ? "TV Langsung: HDMI, AV, dan antena" : null;
                     r.checked = excluded.contains(a.pkg);
                     r.action = () -> {
                         r.checked = !r.checked;
@@ -1864,7 +1864,7 @@ final class SettingsScreen {
                 }
                 // Apps already left out first (Live TV), then A–Z.
                 items.sort((x, y) -> x.checked != y.checked ? (x.checked ? -1 : 1) : x.label.compareToIgnoreCase(y.label));
-                openPicker("Leave out", items, 0);
+                openPicker("Kecualikan", items, 0);
             });
         });
     }
@@ -1890,7 +1890,7 @@ final class SettingsScreen {
         catScroll.post(() -> catScroll.smoothScrollTo(0, Math.max(0, c.getTop() - px(54))));
         crumb.setText("/  " + CATS[cat] + (picker != null ? "  /  " + pickerTitle : ""));
         paneTitle.setText(picker != null ? pickerTitle : CATS[cat]);
-        paneSub.setText(inWallpaperList() ? "Move to preview  ·  OK to set"
+        paneSub.setText(inWallpaperList() ? "Geser untuk pratinjau  ·  OK untuk memasang"
                 : picker != null ? count(picker) : CAT_SUBS[cat]);
         renderRows();
     }
@@ -1916,7 +1916,7 @@ final class SettingsScreen {
     /** "441 items", "1 item"; nothing while a list only says it's loading (or couldn't). */
     private static String count(List<Row> list) {
         if (list.size() == 1 && list.get(0).type == INFO) return "";
-        return list.size() == 1 ? "1 item" : list.size() + " items";
+        return list.size() == 1 ? "1 item" : list.size() + " item";
     }
 
     private void scrollToFocus() {

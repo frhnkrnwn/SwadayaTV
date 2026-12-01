@@ -27,7 +27,7 @@ final class TvGuide extends FrameLayout {
     private static final int TEXT = 0xFFFFFFFF, DIM = 0x99FFFFFF, FAINT = 0x59FFFFFF;
     private static final int INK = 0xFF101318;
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.forLanguageTag("id"));
     private final float dp, sp;
     private final Grid grid;
     private final TextView date, title, description;
@@ -49,7 +49,7 @@ final class TvGuide extends FrameLayout {
         setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[] {0xFF101A2B, 0xFF070A10, 0xFF040509}));
         TextView heading = text(26, TEXT);
-        heading.setText("Programme guide");
+        heading.setText("Panduan program");
         addView(heading, place(48, 34, -2, -2, Gravity.TOP | Gravity.START));
         date = text(14, DIM);
         addView(date, place(48, 43, -2, -2, Gravity.TOP | Gravity.END));
@@ -70,7 +70,7 @@ final class TvGuide extends FrameLayout {
         dp.rightMargin = px(48);
         addView(description, dp);
         TextView hint = text(11, FAINT);
-        hint.setText("◀ ▶  Programmes      ▲▼  Channels      OK  Watch live      BACK  Channel list");
+        hint.setText("◀ ▶  Program      ▲▼  Saluran      OK  Tonton langsung      BACK  Daftar saluran");
         addView(hint, place(48, 14, -2, -2, Gravity.BOTTOM | Gravity.START));
         setVisibility(GONE);
     }
@@ -106,9 +106,9 @@ final class TvGuide extends FrameLayout {
         LiveChannels.Channel c = channels.get(selected);
         LiveChannels.Programme p = timeline.programme(list(c));
         date.setText(DATE.format(Instant.ofEpochMilli(p == null ? timeline.cursor() : p.start).atZone(ZoneId.systemDefault())));
-        title.setText(c.name + "   ·   " + (p == null ? "No programme information" : p.title));
+        title.setText(c.name + "   ·   " + (p == null ? "Tidak ada info program" : p.title));
         description.setText(p == null ? unavailable() : time(p.start) + " – " + time(p.end)
-                + (p.airingAt(now) ? "   ·   LIVE NOW" : "")
+                + (p.airingAt(now) ? "   ·   SEDANG TAYANG" : "")
                 + (TextUtils.isEmpty(p.description) ? "" : "\n" + p.description));
         grid.setContentDescription(title.getText() + ". " + description.getText());
         grid.position();
@@ -119,8 +119,8 @@ final class TvGuide extends FrameLayout {
     }
 
     private String unavailable() {
-        return listings == null ? (loading ? "Loading the programme guide…" : "Programme guide unavailable")
-                : "No schedule available at this time";
+        return listings == null ? (loading ? "Memuat panduan program…" : "Panduan program tidak tersedia")
+                : "Tidak ada jadwal saat ini";
     }
 
     private String time(long ms) {
@@ -248,7 +248,7 @@ final class TvGuide extends FrameLayout {
             canvas.drawRect(liveX, rulerH, liveX + px(2), h, paint);
             canvas.restore();
 
-            label(canvas, "CHANNEL", px(10), px(17), channelW - px(20), 11, FAINT);
+            label(canvas, "SALURAN", px(10), px(17), channelW - px(20), 11, FAINT);
             canvas.save();
             canvas.clipRect(0, rulerH, channelW - px(8), h);
             for (int i = firstRow; i < lastRow; i++) {

@@ -53,7 +53,7 @@ final class TrafficEngine {
             if (f.isFile() && want.equals(sha256(Files.readAllBytes(f.toPath())))) continue;
             byte[] got = pushed(ctx, abi, lib, want);
             if (got == null) {
-                TrafficMonitor.status = "Downloading the traffic engine…";
+                TrafficMonitor.status = "Mengunduh komponen lalu lintas…";
                 got = download(ctx, abi, lib);
                 if (!want.equals(sha256(got))) throw new IOException("the downloaded engine didn't match; not loaded");
             }

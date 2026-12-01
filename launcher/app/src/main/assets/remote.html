@@ -266,13 +266,13 @@
 <section id="pair" class="hidden">
   <div>
     <h1>TV Remote</h1>
-    <div class="sub">Pair this phone once. A 6-digit PIN will appear on the TV.</div>
+    <div class="sub">Pasangkan HP ini sekali saja. PIN 6 digit akan muncul di TV.</div>
   </div>
-  <button id="showPin">Show PIN on TV</button>
+  <button id="showPin">Tampilkan PIN di TV</button>
   <!-- Chrome no longer tells pages the phone's model over plain HTTP, so ask for a name. -->
-  <input id="phoneName" maxlength="40" autocomplete="off" placeholder="This phone's name (optional)">
+  <input id="phoneName" maxlength="40" autocomplete="off" placeholder="Nama HP ini (opsional)">
   <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="······">
-  <button id="confirm">Pair</button>
+  <button id="confirm">Pasangkan</button>
   <div id="pairStatus" class="status"></div>
 </section>
 
@@ -280,31 +280,31 @@
   <header>
     <div class="title">
       <h1 id="tvName">TV</h1>
-      <button id="unpair" class="icon-btn" aria-label="Unpair this phone" title="Unpair this phone"><svg viewBox="0 0 24 24"><path d="M17 7h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1 0 1.43-.98 2.63-2.31 2.98l1.46 1.46C20.88 15.61 22 13.95 22 12c0-2.76-2.24-5-5-5zm-1 4h-2.19l2 2H16zM2 4.27l3.11 3.11C3.29 8.12 2 9.91 2 12c0 2.76 2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1 0-1.59 1.21-2.9 2.76-3.07L8.73 11H8v2h2.73L13 15.27V17h1.73l4.01 4L20 19.74 3.27 3 2 4.27z"/></svg></button>
+      <button id="unpair" class="icon-btn" aria-label="Putuskan pasangan HP ini" title="Putuskan pasangan HP ini"><svg viewBox="0 0 24 24"><path d="M17 7h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1 0 1.43-.98 2.63-2.31 2.98l1.46 1.46C20.88 15.61 22 13.95 22 12c0-2.76-2.24-5-5-5zm-1 4h-2.19l2 2H16zM2 4.27l3.11 3.11C3.29 8.12 2 9.91 2 12c0 2.76 2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1 0-1.59 1.21-2.9 2.76-3.07L8.73 11H8v2h2.73L13 15.27V17h1.73l4.01 4L20 19.74 3.27 3 2 4.27z"/></svg></button>
     </div>
     <div class="where" id="where"></div>
   </header>
   <div id="status" class="status"></div>
 
   <div class="tab" id="tab-remote">
-    <div id="pad" class="card"><span id="padHint">Swipe to move · double-tap for OK</span><div class="dot" id="dot"></div></div>
+    <div id="pad" class="card"><span id="padHint">Geser untuk bergerak · ketuk dua kali untuk OK</span><div class="dot" id="dot"></div></div>
     <div class="row">
-      <button data-key="back"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Back</button>
-      <button data-key="home"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Home</button>
-      <button data-key="playpause"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7zM3 5h2v14H3z" transform="translate(1 0)"/></svg>Play/Pause</button>
+      <button data-key="back"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Kembali</button>
+      <button data-key="home"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Beranda</button>
+      <button data-key="playpause"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7zM3 5h2v14H3z" transform="translate(1 0)"/></svg>Putar/Jeda</button>
     </div>
     <div class="row">
       <button data-key="voldown"><svg viewBox="0 0 24 24"><path d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z"/></svg>Vol −</button>
-      <button data-key="mute"><svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>Mute</button>
+      <button data-key="mute"><svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>Bisu</button>
       <button data-key="volup"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>Vol +</button>
     </div>
     <div class="row four hidden" id="adbRow">
-      <button id="shotBtn"><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>Screenshot</button>
+      <button id="shotBtn"><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>Tangkapan layar</button>
       <button id="kbBtn"><svg viewBox="0 0 24 24"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>Keyboard</button>
-      <button data-key="backspace"><svg viewBox="0 0 24 24"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/></svg>Delete</button>
+      <button data-key="backspace"><svg viewBox="0 0 24 24"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/></svg>Hapus</button>
       <button data-key="enter"><svg viewBox="0 0 24 24"><path d="M19 7v4H5.83l3.58-3.59L8 6l-6 6 6 6 1.41-1.41L5.83 13H21V7z"/></svg>Enter</button>
     </div>
-    <form id="kbForm" class="hidden" autocomplete="off"><input id="kb" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type here, it appears on the TV"></form>
+    <form id="kbForm" class="hidden" autocomplete="off"><input id="kb" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ketik di sini, teksnya muncul di TV"></form>
   </div>
 
   <div class="tab hidden" id="tab-apps"><div class="grid" id="apps"></div></div>
@@ -312,46 +312,46 @@
     <div class="card hidden" id="npCard">
       <div id="np"><img id="npArt" alt=""><div class="t"><div id="npApp"></div><div id="npTitle"></div><div id="npArtist"></div></div></div>
       <div class="np-btns">
-        <button data-media="playpause" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="npPlayIcon" d="M8 5v14l11-7z"/></svg></button>
-        <button data-media="stop" aria-label="Stop"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
-        <button data-media="open" aria-label="Open app"><svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></button>
+        <button data-media="playpause" aria-label="Putar atau jeda"><svg viewBox="0 0 24 24"><path id="npPlayIcon" d="M8 5v14l11-7z"/></svg></button>
+        <button data-media="stop" aria-label="Berhenti"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+        <button data-media="open" aria-label="Buka aplikasi"><svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></button>
       </div>
     </div>
     <div class="duo">
       <div class="card">
-        <div class="card-h"><span id="prayerZone">Prayer</span></div>
+        <div class="card-h"><span id="prayerZone">Salat</span></div>
         <div class="big" id="prayerBig"></div>
         <div class="kv" id="prayerTimes"><span class="empty">Loading…</span></div>
       </div>
       <div class="card">
-        <div class="card-h"><span>System</span></div>
+        <div class="card-h"><span>Sistem</span></div>
         <div class="kv" id="sysStats"></div>
       </div>
       <div class="card">
-        <div class="card-h"><span>Power</span></div>
+        <div class="card-h"><span>Daya</span></div>
         <div id="powerOn" class="hidden">
-          <div class="grid2"><button id="sleepNow">Sleep</button><button id="rebootNow">Restart</button></div>
-          <div id="rebootOff" class="muted hidden">Restart needs USB debugging on the TV.</div>
+          <div class="grid2"><button id="sleepNow">Tidur</button><button id="rebootNow">Mulai ulang</button></div>
+          <div id="rebootOff" class="muted hidden">Mulai ulang butuh debugging USB aktif di TV.</div>
           <div class="mini-h"><span>Timer</span><b id="sleepLeft"></b></div>
           <div class="grid2" id="sleepChips">
-            <button data-min="30">30 min</button><button data-min="60">60 min</button><button data-min="90">90 min</button><button data-min="0">Off</button>
+            <button data-min="30">30 mnt</button><button data-min="60">60 mnt</button><button data-min="90">90 mnt</button><button data-min="0">Nonaktif</button>
           </div>
         </div>
-        <div id="powerOff" class="muted">Turn on USB debugging (or SwadayaTV's accessibility service) on the TV for sleep, restart and a sleep timer.</div>
+        <div id="powerOff" class="muted">Aktifkan debugging USB (atau layanan aksesibilitas SwadayaTV) di TV untuk tidur, mulai ulang, dan timer tidur.</div>
       </div>
       <div class="card">
-        <div class="card-h"><span>Inputs</span></div>
+        <div class="card-h"><span>Masukan</span></div>
         <div class="grid2" id="inputs"></div>
       </div>
     </div>
     <div class="card">
-      <div class="card-h"><span>Send to TV</span>
-        <div class="seg2" id="sendMode"><button type="button" data-mode="msg" class="on">Message</button><button type="button" data-mode="url">Link</button></div>
+      <div class="card-h"><span>Kirim ke TV</span>
+        <div class="seg2" id="sendMode"><button type="button" data-mode="msg" class="on">Pesan</button><button type="button" data-mode="url">Tautan</button></div>
       </div>
-      <form class="inline" id="sendForm" autocomplete="off"><input id="sendText" maxlength="120" enterkeyhint="send" placeholder="Dinner's ready!"><button>Send</button></form>
+      <form class="inline" id="sendForm" autocomplete="off"><input id="sendText" maxlength="120" enterkeyhint="send" placeholder="Makan malam sudah siap!"><button>Kirim</button></form>
     </div>
     <div class="card hidden" id="alertsCard">
-      <div class="card-h"><span>Notifications</span><button id="alertsClear">Clear all</button></div>
+      <div class="card-h"><span>Notifikasi</span><button id="alertsClear">Hapus semua</button></div>
       <div id="alertsList"></div>
     </div>
   </div>
@@ -359,7 +359,7 @@
   <div class="tab hidden" id="tab-files">
     <div class="files-bar">
       <div class="crumbs" id="crumbs"></div>
-      <button id="uploadBtn" disabled><svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/></svg>Upload</button>
+      <button id="uploadBtn" disabled><svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/></svg>Unggah</button>
       <input type="file" id="uploadInput" multiple class="hidden">
     </div>
     <div class="progress card hidden" id="progress"><span id="progressText"></span><div class="bar"><div id="progressBar"></div></div></div>
@@ -367,33 +367,33 @@
   </div>
 
   <div class="tab scroll hidden" id="tab-settings">
-    <div id="settingsBox"><div class="empty">Loading…</div></div>
+    <div id="settingsBox"><div class="empty">Memuat…</div></div>
     <input type="file" id="wallInput" accept="image/*" class="hidden">
   </div>
 
   <nav>
     <button data-tab="remote" class="on"><svg viewBox="0 0 24 24"><path d="M15 9H9c-.55 0-1 .45-1 1v12c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V10c0-.55-.45-1-1-1zm-3 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM7.05 6.05l1.41 1.41C9.37 6.56 10.62 6 12 6s2.63.56 3.54 1.46l1.41-1.41C15.68 4.78 13.93 4 12 4s-3.68.78-4.95 2.05zM12 0C8.96 0 6.21 1.23 4.22 3.22l1.41 1.41C7.26 3.01 9.51 2 12 2s4.74 1.01 6.36 2.64l1.41-1.41C17.79 1.23 15.04 0 12 0z"/></svg>Remote</button>
     <button data-tab="tv"><svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>TV</button>
-    <button data-tab="apps"><svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>Apps</button>
-    <button data-tab="files"><svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>Files</button>
-    <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Settings</button>
+    <button data-tab="apps"><svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>Aplikasi</button>
+    <button data-tab="files"><svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>Berkas</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Pengaturan</button>
   </nav>
 </section>
 
 <div id="vol" class="off" aria-live="polite"><span>VOLUME</span><b id="volNum">0</b><div class="bar"><div id="volBar"></div></div></div>
 
 <div id="shot" class="hidden">
-  <div class="view"><div class="msg" id="shotMsg"></div><img id="shotImg" class="hidden" alt="Screenshot of the TV"></div>
-  <div class="msg">Press and hold the picture to save it to Photos.</div>
+  <div class="view"><div class="msg" id="shotMsg"></div><img id="shotImg" class="hidden" alt="Tangkapan layar TV"></div>
+  <div class="msg">Tekan dan tahan gambar untuk menyimpannya ke Foto.</div>
   <div class="actions">
-    <button id="shotRetake">Retake</button>
-    <button id="shotSave">Save</button>
-    <button id="shotClose">Close</button>
+    <button id="shotRetake">Ambil ulang</button>
+    <button id="shotSave">Simpan</button>
+    <button id="shotClose">Tutup</button>
   </div>
 </div>
 
 <div id="zoneSheet" class="hidden">
-  <form class="inline" id="zoneForm" autocomplete="off"><input id="zoneSearch" type="search" enterkeyhint="search" placeholder="Search state, area or code"><button type="button" id="zoneClose">Close</button></form>
+  <form class="inline" id="zoneForm" autocomplete="off"><input id="zoneSearch" type="search" enterkeyhint="search" placeholder="Cari provinsi, wilayah, atau kode"><button type="button" id="zoneClose">Tutup</button></form>
   <div id="zoneList"></div>
 </div>
 
@@ -401,16 +401,16 @@
   <div class="panel">
     <div class="name" id="appSheetName"></div>
     <div id="appSheetBtns" style="display:flex;flex-direction:column;gap:10px"></div>
-    <button id="appSheetCancel">Cancel</button>
+    <button id="appSheetCancel">Batal</button>
   </div>
 </div>
 
 <div id="sheet" class="hidden">
   <div class="panel">
     <div class="name" id="sheetName"></div>
-    <button id="sheetOpen">Open on TV</button>
-    <button id="sheetDownload">Download to phone</button>
-    <button id="sheetCancel">Cancel</button>
+    <button id="sheetOpen">Buka di TV</button>
+    <button id="sheetDownload">Unduh ke HP</button>
+    <button id="sheetCancel">Batal</button>
   </div>
 </div>
 
@@ -427,7 +427,7 @@ async function fetchOnce(path, opts) {
   try { return await fetch(path, opts); }
   catch (e) {
     try { return await fetch(path, opts); }
-    catch (e2) { throw new Error("Can't reach the TV. Is this phone on the same Wi-Fi?"); }
+    catch (e2) { throw new Error("Tidak bisa menjangkau TV. Apakah HP ini terhubung ke Wi-Fi yang sama?"); }
   }
 }
 
@@ -437,7 +437,7 @@ async function api(path, opts = {}) {
   const res = await fetchOnce(path, Object.assign({}, opts, { headers }));
   let body = {};
   try { body = await res.json(); } catch (e) {}
-  if (res.status === 401) { token = ""; localStorage.removeItem("tvtoken"); show("pair"); throw new Error("Not paired"); }
+  if (res.status === 401) { token = ""; localStorage.removeItem("tvtoken"); show("pair"); throw new Error("Belum dipasangkan"); }
   if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
   return body;
 }
@@ -458,7 +458,7 @@ function buzz() { if (navigator.vibrate) navigator.vibrate(8); }
 // ---------------------------------------------------------------- pairing
 $("showPin").onclick = async () => {
   $("pairStatus").textContent = "";
-  try { await post("/api/pair"); $("pairStatus").textContent = "Enter the PIN shown on the TV."; $("pin").focus(); }
+  try { await post("/api/pair"); $("pairStatus").textContent = "Masukkan PIN yang tampil di TV."; $("pin").focus(); }
   catch (e) { $("pairStatus").textContent = e.message; }
 };
 $("confirm").onclick = async () => {
@@ -486,7 +486,7 @@ $("pin").addEventListener("input", () => { if ($("pin").value.length === 6) $("c
 })();
 $("unpair").onclick = async (ev) => {
   ev.preventDefault();
-  if (!confirm("Unpair this phone from the TV?")) return;
+  if (!confirm("Putuskan pasangan HP ini dari TV?")) return;
   try { await post("/api/unpair"); } catch (e) {}
   token = ""; localStorage.removeItem("tvtoken"); show("pair");
 };
@@ -496,10 +496,10 @@ const queue = [];
 let busy = false, home = true;
 function key(k) { buzz(); queue.push(k); pump(); }
 const REASONS = {
-  "home-only": "Swipe and OK work on the home screen. Turn on USB debugging on the TV to use them in any app.",
-  "adb-allow": "On the TV, accept \"Allow USB debugging\" (tick Always allow).",
-  "adb-connecting": "Connecting to the TV… try again in a moment.",
-  "no-accessibility": "Back in apps needs the launcher's accessibility service (see README).",
+  "home-only": "Geser dan OK hanya bekerja di layar Beranda. Aktifkan debugging USB di TV untuk memakainya di aplikasi apa pun.",
+  "adb-allow": "Di TV, terima \"Izinkan debugging USB\" (centang Selalu izinkan).",
+  "adb-connecting": "Menghubungkan ke TV… coba lagi sebentar.",
+  "no-accessibility": "Tombol Kembali di dalam aplikasi butuh layanan aksesibilitas launcher (lihat README).",
 };
 async function pump() {
   if (busy || !queue.length) return;
@@ -509,7 +509,7 @@ async function pump() {
     const r = typeof job === "string" ? await post("/api/key?k=" + job) : await job();
     if (r && r.volume != null) showVolume(r);
     if (r && !r.ok) {
-      flash(REASONS[r.reason] || r.error || "The TV couldn't do that.");
+      flash(REASONS[r.reason] || r.error || "TV tidak bisa melakukan itu.");
       if (r.reason !== "no-accessibility") { queue.length = 0; refreshState(true); }
     }
     if (job === "home") setTimeout(refreshState, 600);
@@ -521,7 +521,7 @@ async function pump() {
 let volTimer = null;
 function showVolume(r) {
   const n = $("volNum");
-  n.textContent = r.muted ? "Muted" : r.volume;
+  n.textContent = r.muted ? "Bisu" : r.volume;
   n.classList.toggle("word", !!r.muted);
   $("volBar").style.width = (r.muted || !r.max ? 0 : Math.round(r.volume / r.max * 100)) + "%";
   $("vol").classList.remove("off");
@@ -578,11 +578,11 @@ function setHome(h, a) {
   home = h; if (a) adb = a;
   const ready = adb === "ready", works = h || ready;
   pad.classList.toggle("off", !works);
-  $("padHint").textContent = works ? "Swipe to move · double-tap for OK"
-    : adb === "allow" ? "On the TV, accept \"Allow USB debugging\" (tick Always allow) to use swipe in any app."
-    : adb === "connecting" ? "Connecting to the TV…"
-    : "An app is open. Swipe works on the home screen, or turn on USB debugging on the TV for any app.";
-  $("where").innerHTML = h ? "<b>Home screen</b>" : "<b>In an app</b>";
+  $("padHint").textContent = works ? "Geser untuk bergerak · ketuk dua kali untuk OK"
+    : adb === "allow" ? "Di TV, terima \"Izinkan debugging USB\" (centang Selalu izinkan) untuk memakai geser di aplikasi apa pun."
+    : adb === "connecting" ? "Menghubungkan ke TV…"
+    : "Ada aplikasi yang terbuka. Geser hanya bekerja di layar Beranda, atau aktifkan debugging USB di TV untuk aplikasi apa pun.";
+  $("where").innerHTML = h ? "<b>Layar Beranda</b>" : "<b>Di dalam aplikasi</b>";
   $("adbRow").classList.toggle("hidden", !ready);
   if (!ready) $("kbForm").classList.add("hidden");
 }
@@ -607,7 +607,7 @@ function enterFull() {
 function exitFull() { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
 $("tvName").onclick = () => {
   if (standalone) return; // already full screen (opened from the home screen)
-  if (!fsSupported) { flash("For full screen on iPhone: tap Share, then Add to Home Screen, and open it from there."); return; }
+  if (!fsSupported) { flash("Untuk layar penuh di iPhone: ketuk Bagikan, lalu Tambahkan ke Layar Beranda, dan buka dari sana."); return; }
   if (isFull()) { exitFull(); try { localStorage.removeItem("tvfull"); } catch (e) {} }
   else { enterFull(); try { localStorage.setItem("tvfull", "1"); } catch (e) {} }
 };
@@ -621,22 +621,22 @@ if (fsRestore) document.addEventListener("pointerup", function again() {
 // screenshot: the TV's screen, taken over its own ADB connection (so only while USB debugging is on).
 let shotUrl = null, shotBlob = null;
 const SHOT_REASONS = {
-  "home-only": "Turn on USB debugging on the TV to take screenshots.",
-  "adb-allow": "On the TV, accept \"Allow USB debugging\" (tick Always allow), then try again.",
-  "adb-connecting": "Connecting to the TV… try again in a moment.",
+  "home-only": "Aktifkan debugging USB di TV untuk mengambil tangkapan layar.",
+  "adb-allow": "Di TV, terima \"Izinkan debugging USB\" (centang Selalu izinkan), lalu coba lagi.",
+  "adb-connecting": "Menghubungkan ke TV… coba lagi sebentar.",
 };
 async function takeShot() {
   $("shot").classList.remove("hidden");
   $("shotImg").classList.add("hidden");
   $("shotMsg").classList.remove("hidden");
-  $("shotMsg").textContent = "Taking a screenshot of the TV…";
+  $("shotMsg").textContent = "Mengambil tangkapan layar TV…";
   $("shotSave").disabled = true;
   try {
     const res = await fetchOnce("/api/screenshot", { headers: { "X-Token": token } });
     if (res.status === 401) { token = ""; localStorage.removeItem("tvtoken"); $("shot").classList.add("hidden"); show("pair"); return; }
     if (!(res.headers.get("Content-Type") || "").startsWith("image/")) {
       let b = {}; try { b = await res.json(); } catch (e) {}
-      throw new Error(SHOT_REASONS[b.reason] || b.error || "Couldn't take a screenshot. Try again.");
+      throw new Error(SHOT_REASONS[b.reason] || b.error || "Tidak bisa mengambil tangkapan layar. Coba lagi.");
     }
     shotBlob = await res.blob();
     if (shotUrl) URL.revokeObjectURL(shotUrl);
@@ -712,10 +712,10 @@ function runRow(r) {
   img.src = "/api/banner?pkg=" + encodeURIComponent(r.pkg);
   const t = document.createElement("div"); t.className = "t";
   const mb = r.memKb > 0 ? Math.round(r.memKb / 1024) + " MB · " : "";
-  t.innerHTML = `<div>${esc(r.label)}</div><span>${mb}${esc(r.hidden ? "Hidden" : r.state)}</span>`;
-  const close = document.createElement("button"); close.textContent = "Close";
-  close.onclick = async () => { buzz(); try { const x = await post("/api/running/close?pkg=" + encodeURIComponent(r.pkg)); flash(x.message || "Closed"); setTimeout(loadRunning, 800); } catch (e) { flash(e.message); } };
-  const hide = document.createElement("button"); hide.textContent = r.hidden ? "Show" : "Hide";
+  t.innerHTML = `<div>${esc(r.label)}</div><span>${mb}${esc(r.hidden ? "Tersembunyi" : r.state)}</span>`;
+  const close = document.createElement("button"); close.textContent = "Tutup";
+  close.onclick = async () => { buzz(); try { const x = await post("/api/running/close?pkg=" + encodeURIComponent(r.pkg)); flash(x.message || "Ditutup"); setTimeout(loadRunning, 800); } catch (e) { flash(e.message); } };
+  const hide = document.createElement("button"); hide.textContent = r.hidden ? "Tampilkan" : "Sembunyikan";
   hide.onclick = async () => { buzz(); try { await post("/api/running/hide?pkg=" + encodeURIComponent(r.pkg) + "&on=" + (r.hidden ? 0 : 1)); loadRunning(); } catch (e) { flash(e.message); } };
   row.append(img, t, hide);
   if (!r.hidden) row.appendChild(close);
@@ -724,12 +724,12 @@ function runRow(r) {
 function renderRunning(box) {
   const visible = runningData.filter((r) => !r.hidden), hidden = runningData.filter((r) => r.hidden);
   if (!runningData.length) return;
-  box.appendChild(header("RUNNING · " + visible.length));
+  box.appendChild(header("BERJALAN · " + visible.length));
   const runs = document.createElement("div"); runs.className = "runs";
   visible.forEach((r) => runs.appendChild(runRow(r)));
   if (hidden.length) {
     const tog = document.createElement("button"); tog.className = "wide";
-    tog.textContent = (showHidden ? "Hide " : "Show ") + "hidden apps (" + hidden.length + ")";
+    tog.textContent = (showHidden ? "Sembunyikan " : "Tampilkan ") + "aplikasi tersembunyi (" + hidden.length + ")";
     tog.onclick = () => { showHidden = !showHidden; renderApps(); };
     runs.appendChild(tog);
     if (showHidden) hidden.forEach((r) => runs.appendChild(runRow(r)));
@@ -739,20 +739,20 @@ function renderRunning(box) {
 function renderDisabled(box) {
   const ready = adb === "ready";
   if (disabledData.length) {
-    box.appendChild(header("DISABLED FROM THIS PHONE"));
+    box.appendChild(header("DINONAKTIFKAN DARI HP INI"));
     const runs = document.createElement("div"); runs.className = "runs";
     disabledData.forEach((d) => {
       const row = document.createElement("div"); row.className = "run";
       const t = document.createElement("div"); t.className = "t"; t.innerHTML = `<div>${esc(d.label)}</div><span>${esc(d.pkg)}</span>`;
-      const en = document.createElement("button"); en.textContent = "Enable";
-      en.onclick = async () => { buzz(); try { await post("/api/apps/enable?pkg=" + encodeURIComponent(d.pkg)); flash(d.label + " is back"); loadApps(); } catch (e) { flash(e.message); } };
+      const en = document.createElement("button"); en.textContent = "Aktifkan";
+      en.onclick = async () => { buzz(); try { await post("/api/apps/enable?pkg=" + encodeURIComponent(d.pkg)); flash(d.label + " kembali aktif"); loadApps(); } catch (e) { flash(e.message); } };
       row.append(t, en); runs.appendChild(row);
     });
     box.appendChild(runs);
   }
   if (ready) {
-    const b = document.createElement("button"); b.className = "wide"; b.textContent = "Free up cache (all apps)";
-    b.onclick = async () => { buzz(); flash("Freeing up cache…"); try { const x = await post("/api/apps/trimcaches"); flash("Freed " + x.freedMb + " MB"); } catch (e) { flash(e.message); } };
+    const b = document.createElement("button"); b.className = "wide"; b.textContent = "Bersihkan cache (semua aplikasi)";
+    b.onclick = async () => { buzz(); flash("Membersihkan cache…"); try { const x = await post("/api/apps/trimcaches"); flash("Terbebas " + x.freedMb + " MB"); } catch (e) { flash(e.message); } };
     box.appendChild(b);
   }
 }
@@ -760,13 +760,13 @@ function renderDisabled(box) {
 function appMenu(a) {
   const dock = appsData.filter((x) => x.dock).map((x) => x.pkg), inDock = dock.includes(a.pkg);
   const running = runningData.some((r) => r.pkg === a.pkg);
-  const items = [["Open on TV", async () => { await post("/api/open?pkg=" + encodeURIComponent(a.pkg)); flash("Opening " + a.label + "…"); }]];
-  if (inDock) items.push(["Remove from dock", async () => { await post("/api/dock", { pkgs: dock.filter((p) => p !== a.pkg) }); flash("Removed from the dock"); loadApps(); }]);
-  else if (dock.length < DOCK_MAX) items.push(["Add to dock", async () => { await post("/api/dock", { pkgs: dock.concat(a.pkg) }); flash("Added to the dock"); loadApps(); }]);
-  if (running) items.push(["Force close", async () => { const x = await post("/api/running/close?pkg=" + encodeURIComponent(a.pkg)); flash(x.message || "Closed"); setTimeout(loadRunning, 800); }]);
-  if (adb === "ready") items.push(["Disable app", async () => {
-    if (!confirm("Disable " + a.label + "? It disappears from the TV until you enable it again (Apps → Disabled from this phone).")) return;
-    await post("/api/apps/disable?pkg=" + encodeURIComponent(a.pkg)); flash(a.label + " disabled"); loadApps();
+  const items = [["Buka di TV", async () => { await post("/api/open?pkg=" + encodeURIComponent(a.pkg)); flash("Membuka " + a.label + "…"); }]];
+  if (inDock) items.push(["Hapus dari dock", async () => { await post("/api/dock", { pkgs: dock.filter((p) => p !== a.pkg) }); flash("Dihapus dari dock"); loadApps(); }]);
+  else if (dock.length < DOCK_MAX) items.push(["Tambahkan ke dock", async () => { await post("/api/dock", { pkgs: dock.concat(a.pkg) }); flash("Ditambahkan ke dock"); loadApps(); }]);
+  if (running) items.push(["Tutup paksa", async () => { const x = await post("/api/running/close?pkg=" + encodeURIComponent(a.pkg)); flash(x.message || "Ditutup"); setTimeout(loadRunning, 800); }]);
+  if (adb === "ready") items.push(["Nonaktifkan aplikasi", async () => {
+    if (!confirm("Nonaktifkan " + a.label + "? Aplikasi hilang dari TV sampai kamu mengaktifkannya lagi (Aplikasi → Dinonaktifkan dari HP ini).")) return;
+    await post("/api/apps/disable?pkg=" + encodeURIComponent(a.pkg)); flash(a.label + " dinonaktifkan"); loadApps();
   }, "danger"]);
   $("appSheetName").textContent = a.label;
   const box = $("appSheetBtns"); box.innerHTML = "";
@@ -805,7 +805,7 @@ function appCard(a, tools, pos) {
     b.oncontextmenu = (e) => { e.preventDefault(); if (!long) { long = true; appMenu(a); } };
     b.onclick = async () => {
       if (long) { long = false; return; }
-      buzz(); try { await post("/api/open?pkg=" + encodeURIComponent(a.pkg)); flash("Opening " + a.label + "…"); setTimeout(refreshState, 1200); } catch (e) { flash(e.message); }
+      buzz(); try { await post("/api/open?pkg=" + encodeURIComponent(a.pkg)); flash("Membuka " + a.label + "…"); setTimeout(refreshState, 1200); } catch (e) { flash(e.message); }
     };
   }
   return b;
@@ -826,7 +826,7 @@ function renderApps() {
   const dockPkgs = editing ? dockEdit : appsData.filter((a) => a.dock).map((a) => a.pkg);
 
   const btn = document.createElement("button");
-  btn.textContent = editing ? "Done" : "Edit";
+  btn.textContent = editing ? "Selesai" : "Ubah";
   if (editing) btn.className = "done";
   btn.onclick = async () => {
     buzz();
@@ -836,7 +836,7 @@ function renderApps() {
       try { appsData = (await api("/api/apps")).apps; } catch (e) { flash(e.message); return; }
       dockEdit = appsData.filter((a) => a.dock).map((a) => a.pkg); renderApps(); return;
     }
-    try { await post("/api/dock", { pkgs: dockEdit }); flash("Dock saved on the TV."); }
+    try { await post("/api/dock", { pkgs: dockEdit }); flash("Dock tersimpan di TV."); }
     catch (e) { flash(e.message); }
     dockEdit = null; loadApps();
   };
@@ -851,13 +851,13 @@ function renderApps() {
       ["remove", "", () => { dockEdit.splice(i, 1); renderApps(); }],
     ], String(i + 1)) : appCard(a));
   });
-  if (!dockPkgs.length) { const n = document.createElement("div"); n.className = "note"; n.textContent = editing ? "Tap + on an app below to add it." : "The dock is empty."; box.appendChild(n); }
+  if (!dockPkgs.length) { const n = document.createElement("div"); n.className = "note"; n.textContent = editing ? "Ketuk + pada aplikasi di bawah untuk menambahkannya." : "Dock kosong."; box.appendChild(n); }
 
-  box.appendChild(header(editing ? "TAP + TO ADD TO THE DOCK" : "ALL APPS · MOST USED FIRST"));
+  box.appendChild(header(editing ? "KETUK + UNTUK MENAMBAH KE DOCK" : "SEMUA APLIKASI · PALING SERING DIPAKAI DULU"));
   appsData.filter((a) => !dockPkgs.includes(a.pkg)).forEach((a) => {
     const full = editing && dockEdit.length >= DOCK_MAX;
     box.appendChild(editing ? appCard(a, [["add", full ? "add off" : "add", full
-      ? () => flash("The dock holds " + DOCK_MAX + " apps. Remove one first.")
+      ? () => flash("Dock menampung " + DOCK_MAX + " aplikasi. Hapus satu dulu.")
       : () => { dockEdit.push(a.pkg); renderApps(); }]]) : appCard(a));
   });
   if (!editing) renderDisabled(box);
@@ -868,7 +868,7 @@ async function loadInputs() {
     const box = $("inputs"); box.innerHTML = "";
     r.inputs.forEach((i) => {
       const b = document.createElement("button"); b.textContent = i.label;
-      b.onclick = async () => { buzz(); try { await post("/api/input?i=" + i.i); flash("Switching to " + i.label + "…"); setTimeout(refreshState, 1200); } catch (e) { flash(e.message); } };
+      b.onclick = async () => { buzz(); try { await post("/api/input?i=" + i.i); flash("Beralih ke " + i.label + "…"); setTimeout(refreshState, 1200); } catch (e) { flash(e.message); } };
       box.appendChild(b);
     });
   } catch (e) {}
@@ -891,7 +891,7 @@ let prayerNextAt = 0, prayerNextName = "", prayerNextTime = "", prayerNextTomorr
 const gb = (b) => (b / 1073741824).toFixed(1);
 function ago(ms) {
   const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
-  return m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d";
+  return m < 1 ? "baru saja" : m < 60 ? m + " mnt" : m < 1440 ? Math.round(m / 60) + " j" : Math.round(m / 1440) + " hri";
 }
 async function loadDashboard() {
   let d;
@@ -908,9 +908,9 @@ async function loadDashboard() {
   }
   // Prayer times
   const p = d.prayer;
-  $("prayerZone").innerHTML = (p.next ? prayerIcon(p.next.name) : "") + esc("Prayer · " + p.zone);
+  $("prayerZone").innerHTML = (p.next ? prayerIcon(p.next.name) : "") + esc("Salat · " + p.zone);
   $("prayerZone").title = p.area;
-  if (!p.times) { $("prayerTimes").innerHTML = '<span class="muted">Not downloaded yet (the TV fetches it when online).</span>'; prayerNextAt = 0; }
+  if (!p.times) { $("prayerTimes").innerHTML = '<span class="muted">Belum diunduh (TV mengambilnya saat online).</span>'; prayerNextAt = 0; }
   else {
     const nextIdx = p.next && !p.next.tomorrow ? p.next.index : -1;
     $("prayerTimes").innerHTML = p.times.map((t, i) =>
@@ -921,15 +921,15 @@ async function loadDashboard() {
   tickPrayer();
   // System
   const s = d.system;
-  const up = s.uptimeMin >= 1440 ? Math.floor(s.uptimeMin / 1440) + "d " + Math.floor(s.uptimeMin % 1440 / 60) + "h"
-    : Math.floor(s.uptimeMin / 60) + "h " + s.uptimeMin % 60 + "m";
+  const up = s.uptimeMin >= 1440 ? Math.floor(s.uptimeMin / 1440) + "hri " + Math.floor(s.uptimeMin % 1440 / 60) + "j"
+    : Math.floor(s.uptimeMin / 60) + "j " + s.uptimeMin % 60 + "mnt";
   $("sysStats").innerHTML = [
     ["CPU", s.cores ? s.cpuGhz.toFixed(2) + " GHz" : "—"],
     ["RAM", Math.round(s.ramUsed / s.ramTotal * 100) + "% · " + Math.round(s.ramTotal / 1073741824) + "G"],
     ["Disk", Math.round(s.diskUsed / s.diskTotal * 100) + "% · " + Math.round(s.diskTotal / 1e9) + "G"],
     ["IP", s.ip || "—"],
-    [s.network === "LAN" ? "LAN" : "Wi-Fi", s.network === "Offline" ? "Offline" : s.rssi != null ? s.rssi + " dBm" : "On"],
-    ["Up", up],
+    [s.network === "LAN" ? "LAN" : "Wi-Fi", s.network === "Offline" ? "Offline" : s.rssi != null ? s.rssi + " dBm" : "Aktif"],
+    ["Menyala", up],
   ].map(([l, v]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join("");
   // Power and sleep timer: sleep works through the accessibility service too; restart needs USB debugging
   const ready = d.adb === "ready", sleeps = ready || d.a11y === true;
@@ -946,7 +946,7 @@ async function loadDashboard() {
   a.forEach((al) => {
     const row = document.createElement("div"); row.className = "alert";
     row.innerHTML = `<div class="t"><div>${esc(al.title)}</div>${al.text ? `<span>${esc(al.text)}</span>` : ""}</div><time>${ago(al.time)}</time>`;
-    row.onclick = async () => { buzz(); try { await post("/api/alerts/open?id=" + encodeURIComponent(al.id)); flash(al.openable ? "Opened on the TV" : "Cleared"); loadDashboard(); } catch (e) { flash(e.message); } };
+    row.onclick = async () => { buzz(); try { await post("/api/alerts/open?id=" + encodeURIComponent(al.id)); flash(al.openable ? "Dibuka di TV" : "Dihapus"); loadDashboard(); } catch (e) { flash(e.message); } };
     $("alertsList").appendChild(row);
   });
 }
@@ -955,16 +955,16 @@ function tickSleep() {
   if (!sleepAt) { $("sleepLeft").textContent = ""; return; }
   const m = Math.max(0, Math.ceil((sleepAt - Date.now()) / 60000));
   const at = new Date(sleepAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  $("sleepLeft").textContent = m + " min left"; $("sleepLeft").title = "Off at " + at;
+  $("sleepLeft").textContent = m + " mnt lagi"; $("sleepLeft").title = "Mati pukul " + at;
 }
-$("sleepNow").onclick = async () => { buzz(); try { await post("/api/power?a=sleep"); flash("The TV is going to sleep."); } catch (e) { flash(e.message); } };
+$("sleepNow").onclick = async () => { buzz(); try { await post("/api/power?a=sleep"); flash("TV akan tidur."); } catch (e) { flash(e.message); } };
 $("rebootNow").onclick = async () => {
-  if (!confirm("Restart the TV now? Whatever is playing stops.")) return;
-  buzz(); try { await post("/api/power?a=reboot"); flash("Restarting the TV… reconnect in about a minute."); } catch (e) { flash(e.message); }
+  if (!confirm("Mulai ulang TV sekarang? Apa pun yang sedang diputar akan berhenti.")) return;
+  buzz(); try { await post("/api/power?a=reboot"); flash("TV sedang dimulai ulang… sambungkan lagi sekitar semenit lagi."); } catch (e) { flash(e.message); }
 };
 document.querySelectorAll("#sleepChips button").forEach((b) => b.onclick = async () => {
   buzz();
-  try { await post("/api/sleeptimer?min=" + b.dataset.min); flash(b.dataset.min === "0" ? "Sleep timer off" : "The TV turns off in " + b.dataset.min + " min"); loadDashboard(); }
+  try { await post("/api/sleeptimer?min=" + b.dataset.min); flash(b.dataset.min === "0" ? "Timer tidur nonaktif" : "TV mati dalam " + b.dataset.min + " mnt"); loadDashboard(); }
   catch (e) { flash(e.message); }
 });
 const PRAYER_ICONS = {
@@ -979,13 +979,13 @@ function tickPrayer() {
   if (!prayerNextAt) { $("prayerBig").textContent = ""; return; }
   const m = Math.max(0, Math.ceil((prayerNextAt - Date.now()) / 60000));
   $("prayerBig").innerHTML = prayerIcon(prayerNextName) + esc(prayerNextName + " " + prayerNextTime)
-    + "<small>" + (prayerNextTomorrow ? "tomorrow · " : "") + "in " + (m >= 60 ? Math.floor(m / 60) + "h " + m % 60 + "m" : m + "m") + "</small>";
+    + "<small>" + (prayerNextTomorrow ? "besok · " : "") + "dalam " + (m >= 60 ? Math.floor(m / 60) + "j " + m % 60 + "mnt" : m + "mnt") + "</small>";
 }
 setInterval(() => { if (tvOpen()) loadDashboard(); }, 3000);
 setInterval(() => { if (tvOpen()) { tickPrayer(); tickSleep(); } }, 15000);
 document.querySelectorAll("[data-media]").forEach((b) => b.onclick = async () => {
   buzz();
-  try { await post("/api/media?a=" + b.dataset.media); if (b.dataset.media === "open") flash("Opening on the TV…"); setTimeout(loadDashboard, 700); }
+  try { await post("/api/media?a=" + b.dataset.media); if (b.dataset.media === "open") flash("Membuka di TV…"); setTimeout(loadDashboard, 700); }
   catch (e) { flash(e.message); }
 });
 $("alertsClear").onclick = async () => { buzz(); try { await post("/api/alerts/clear"); loadDashboard(); } catch (e) { flash(e.message); } };
@@ -996,15 +996,15 @@ document.querySelectorAll("#sendMode button").forEach((b) => b.onclick = () => {
   document.querySelectorAll("#sendMode button").forEach((x) => x.classList.toggle("on", x === b));
   const f = $("sendText"), url = sendMode === "url";
   f.type = url ? "url" : "text"; f.inputMode = url ? "url" : "text"; f.enterKeyHint = url ? "go" : "send";
-  f.maxLength = url ? 2000 : 120; f.placeholder = url ? "Paste a YouTube or web link" : "Dinner's ready!";
+  f.maxLength = url ? 2000 : 120; f.placeholder = url ? "Tempel tautan YouTube atau web" : "Makan malam sudah siap!";
   f.value = ""; f.focus();
 });
 $("sendForm").onsubmit = async (e) => {
   e.preventDefault();
   const v = $("sendText").value.trim(); if (!v) return;
   try {
-    if (sendMode === "url") { await post("/api/openurl", { url: v }); flash("Opening on the TV…"); }
-    else { await post("/api/message", { text: v }); flash("Shown on the TV until someone presses OK"); }
+    if (sendMode === "url") { await post("/api/openurl", { url: v }); flash("Membuka di TV…"); }
+    else { await post("/api/message", { text: v }); flash("Ditampilkan di TV sampai seseorang menekan OK"); }
     $("sendText").value = "";
   } catch (err) { flash(err.message); }
 };
@@ -1035,10 +1035,10 @@ async function loadFiles(path) {
     if (!path) {
       const r = await api("/api/files/roots");
       filesPath = null; filesInfo = null;
-      $("crumbs").innerHTML = "<a>Storage</a>";
+      $("crumbs").innerHTML = "<a>Penyimpanan</a>";
       $("uploadBtn").disabled = true;
       box.innerHTML = "";
-      r.roots.forEach((root) => box.appendChild(row(ICONS.drive, root.name, size(root.free) + " free", () => loadFiles(root.path))));
+      r.roots.forEach((root) => box.appendChild(row(ICONS.drive, root.name, size(root.free) + " bebas", () => loadFiles(root.path))));
       // Shortcuts, e.g. the folder the TV's wallpaper list reads.
       (r.shortcuts || []).forEach((sc) => box.appendChild(row(ICONS.image, sc.name, sc.hint, () => loadFiles(sc.path))));
       return;
@@ -1049,7 +1049,7 @@ async function loadFiles(path) {
     $("uploadBtn").disabled = false;
     // breadcrumbs: Storage / <root> / sub / dirs
     const rel = r.path.slice(r.rootPath.length).split("/").filter(Boolean);
-    const crumbs = [["Storage", null], [r.root, r.rootPath]];
+    const crumbs = [["Penyimpanan", null], [r.root, r.rootPath]];
     rel.forEach((seg, i) => crumbs.push([seg, r.rootPath + "/" + rel.slice(0, i + 1).join("/")]));
     $("crumbs").innerHTML = "";
     crumbs.forEach(([label, p], i) => {
@@ -1058,7 +1058,7 @@ async function loadFiles(path) {
     });
     $("crumbs").scrollLeft = 1e6;
     box.innerHTML = "";
-    if (!r.entries.length) { box.innerHTML = '<div class="empty">This folder is empty.</div>'; return; }
+    if (!r.entries.length) { box.innerHTML = '<div class="empty">Folder ini kosong.</div>'; return; }
     r.entries.forEach((e) => {
       const full = r.path + "/" + e.name;
       if (e.dir) box.appendChild(row(ICONS.folder, e.name, when(e.mtime), () => loadFiles(full)));
@@ -1080,7 +1080,7 @@ $("sheetCancel").onclick = closeSheet;
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) closeSheet(); };
 $("sheetOpen").onclick = async () => {
   const f = sheetFile; closeSheet();
-  try { await post("/api/files/open?path=" + encodeURIComponent(f.path)); flash("Opening " + f.name + " on the TV…"); setTimeout(refreshState, 1200); }
+  try { await post("/api/files/open?path=" + encodeURIComponent(f.path)); flash("Membuka " + f.name + " di TV…"); setTimeout(refreshState, 1200); }
   catch (e) { flash(e.message); }
 };
 $("sheetDownload").onclick = () => {
@@ -1099,12 +1099,12 @@ $("uploadInput").onchange = async () => {
   let ok = 0;
   for (let i = 0; i < list.length; i++) {
     const f = list[i];
-    try { await uploadOne(dir, f, (pct) => { $("progressText").textContent = "Uploading " + f.name + (list.length > 1 ? " (" + (i + 1) + "/" + list.length + ")" : "") + " · " + pct + "%"; $("progressBar").style.width = pct + "%"; }); ok++; }
+    try { await uploadOne(dir, f, (pct) => { $("progressText").textContent = "Mengunggah " + f.name + (list.length > 1 ? " (" + (i + 1) + "/" + list.length + ")" : "") + " · " + pct + "%"; $("progressBar").style.width = pct + "%"; }); ok++; }
     catch (e) { flash(f.name + ": " + e.message); }
   }
   $("progress").classList.add("hidden"); $("progressBar").style.width = "0";
   $("uploadBtn").disabled = false;
-  if (ok) flash("Uploaded " + ok + " file" + (ok > 1 ? "s" : "") + ".");
+  if (ok) flash("Berhasil mengunggah " + ok + " berkas.");
   if (filesPath === dir) loadFiles(dir);
 };
 function uploadOne(dir, file, onPct, name) {
@@ -1115,7 +1115,7 @@ function uploadOne(dir, file, onPct, name) {
     xhr.setRequestHeader("Content-Type", "application/octet-stream");
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onPct(Math.round(e.loaded * 100 / e.total)); };
     xhr.onload = () => { let r = {}; try { r = JSON.parse(xhr.responseText); } catch (e) {} if (xhr.status === 200 && r.ok) resolve(r); else reject(new Error(r.error || ("HTTP " + xhr.status))); };
-    xhr.onerror = () => reject(new Error("Connection lost."));
+    xhr.onerror = () => reject(new Error("Koneksi terputus."));
     onPct(0);
     xhr.send(file);
   });
@@ -1149,7 +1149,7 @@ function renderSettings() {
     box.appendChild(card);
   });
   const phones = document.createElement("div"); phones.className = "card set";
-  phones.innerHTML = `<div class="card-h"><span>Paired phones</span></div><div id="devicesBox"><div class="empty">Loading…</div></div>`;
+  phones.innerHTML = `<div class="card-h"><span>HP yang dipasangkan</span></div><div id="devicesBox"><div class="empty">Memuat…</div></div>`;
   box.appendChild(phones);
   renderWalls();
   loadDevices();
@@ -1167,13 +1167,13 @@ function renderDevices() {
     const row = document.createElement("div"); row.className = "srow";
     const t = document.createElement("div"); t.className = "t";
     const seen = ago(d.lastSeen);
-    t.innerHTML = `<div>${esc(d.name)}${d.current ? " (this phone)" : ""}</div><span>Last used ${seen === "now" ? "just now" : seen + " ago"}</span>`;
+    t.innerHTML = `<div>${esc(d.name)}${d.current ? " (HP ini)" : ""}</div><span>Terakhir dipakai ${seen === "baru saja" ? "baru saja" : seen + " yang lalu"}</span>`;
     if (d.current) {
       // Name this phone (Chrome hides the model, so phones paired before showed up as "K").
-      const rn = document.createElement("button"); rn.textContent = "Rename";
+      const rn = document.createElement("button"); rn.textContent = "Ganti nama";
       rn.onclick = async () => {
         buzz();
-        const name = prompt("Name for this phone", d.name);
+        const name = prompt("Nama untuk HP ini", d.name);
         if (name === null || !name.trim()) return;
         try {
           await post("/api/devices/rename", { name: name.trim() });
@@ -1182,11 +1182,11 @@ function renderDevices() {
       };
       row.appendChild(rn);
     }
-    const b = document.createElement("button"); b.textContent = "Forget";
+    const b = document.createElement("button"); b.textContent = "Lupakan";
     b.onclick = async () => {
       buzz();
-      if (!confirm(d.current ? "Forget this phone? It has to pair again with the PIN shown on the TV."
-          : "Forget " + d.name + "? It has to pair again with the PIN shown on the TV.")) return;
+      if (!confirm(d.current ? "Lupakan HP ini? HP harus dipasangkan lagi dengan PIN yang tampil di TV."
+          : "Lupakan " + d.name + "? HP harus dipasangkan lagi dengan PIN yang tampil di TV.")) return;
       try {
         await post("/api/devices/revoke", { id: d.id });
         if (d.current) { token = ""; localStorage.removeItem("tvtoken"); show("pair"); }
@@ -1221,15 +1221,15 @@ function settingRow(r) {
     const b = document.createElement("button"); b.textContent = r.text || r.value; b.onclick = openZones;
     row.appendChild(b);
   } else if (r.type === "action") {
-    const b = document.createElement("button"); b.textContent = r.button || "Go";
+    const b = document.createElement("button"); b.textContent = r.button || "Jalankan";
     b.onclick = async () => {
       if (r.ask && !confirm(r.ask)) return; // a change that's hard to undo: asked first
-      if (await saveSetting(r.key, true)) flash(r.done || "Done");
+      if (await saveSetting(r.key, true)) flash(r.done || "Selesai");
     };
     row.appendChild(b);
   } else if (r.type === "apps") {
-    const n = document.createElement("b"); n.textContent = r.value.length === 1 ? "1 app" : r.value.length + " apps";
-    const b = document.createElement("button"); b.textContent = picksOpen ? "Done" : "Choose";
+    const n = document.createElement("b"); n.textContent = r.value.length === 1 ? "1 aplikasi" : r.value.length + " aplikasi";
+    const b = document.createElement("button"); b.textContent = picksOpen ? "Selesai" : "Pilih";
     row.append(n);
     b.onclick = async () => {
       buzz(); picksOpen = !picksOpen;
@@ -1282,11 +1282,11 @@ function renderWalls() {
     }
     const label = document.createElement("span"); label.textContent = w.name; label.title = w.sub;
     b.append(art, label);
-    b.onclick = async () => { if (w.id !== current && await saveSetting("wallpaper", w.id)) flash(w.name + " is on the TV"); };
+    b.onclick = async () => { if (w.id !== current && await saveSetting("wallpaper", w.id)) flash(w.name + " tampil di TV"); };
     grid.appendChild(b);
   });
   const add = document.createElement("button"); add.className = "wall";
-  add.innerHTML = `<div class="art">${svg(UPLOAD_ICON)}</div><span>Your photo</span>`;
+  add.innerHTML = `<div class="art">${svg(UPLOAD_ICON)}</div><span>Foto kamu</span>`;
   add.onclick = () => { buzz(); $("wallInput").click(); };
   grid.appendChild(add);
 }
@@ -1306,11 +1306,11 @@ $("wallInput").onchange = async () => {
   if (!f || !wallData) return;
   let blob = f, name = f.name;
   try { const j = await shrink(f); if (j) { blob = j; name = (f.name.replace(/\.[^.]+$/, "") || "photo") + ".jpg"; } } catch (e) {}
-  if (!/\.(jpe?g|png|webp)$/i.test(name)) { flash("Use a JPEG, PNG or WebP picture."); return; }
+  if (!/\.(jpe?g|png|webp)$/i.test(name)) { flash("Gunakan gambar JPEG, PNG, atau WebP."); return; }
   try {
-    const r = await uploadOne(wallData.folder, blob, (pct) => flash("Uploading " + name + " · " + pct + "%"), name);
+    const r = await uploadOne(wallData.folder, blob, (pct) => flash("Mengunggah " + name + " · " + pct + "%"), name);
     await loadWallpapers();
-    if (await saveSetting("wallpaper", "file:" + r.name)) flash(r.name + " is on the TV");
+    if (await saveSetting("wallpaper", "file:" + r.name)) flash(r.name + " tampil di TV");
   } catch (e) { flash(e.message); }
 };
 
@@ -1330,17 +1330,17 @@ function renderZones() {
   // Auto first: the zone from the TV's location.
   if (!q || "auto".includes(q)) {
     const a = document.createElement("button"); a.className = "zone" + (cur === "auto" ? " on" : "");
-    a.innerHTML = `<div><b>Auto (${esc(zonesCurrent || "")})</b></div><span>From the TV's location</span>`;
-    a.onclick = async () => { if (await saveSetting("prayer_zone", "auto")) { $("zoneSheet").classList.add("hidden"); flash("Prayer zone: Auto"); } };
+    a.innerHTML = `<div><b>Otomatis (${esc(zonesCurrent || "")})</b></div><span>Dari lokasi TV</span>`;
+    a.onclick = async () => { if (await saveSetting("prayer_zone", "auto")) { $("zoneSheet").classList.add("hidden"); flash("Zona salat: Otomatis"); } };
     list.appendChild(a);
   }
   zonesData.filter((z) => !q || (z.state + " " + z.code + " " + z.area).toLowerCase().includes(q)).forEach((z) => {
     const b = document.createElement("button"); b.className = "zone" + (z.code === cur ? " on" : "");
     b.innerHTML = `<div><b>${esc(z.code)}</b>${esc(z.state)}</div><span>${esc(z.area)}</span>`;
-    b.onclick = async () => { if (await saveSetting("prayer_zone", z.code)) { $("zoneSheet").classList.add("hidden"); flash("Prayer zone: " + z.code); } };
+    b.onclick = async () => { if (await saveSetting("prayer_zone", z.code)) { $("zoneSheet").classList.add("hidden"); flash("Zona salat: " + z.code); } };
     list.appendChild(b);
   });
-  if (!list.children.length) list.innerHTML = '<div class="empty">No zone matches.</div>';
+  if (!list.children.length) list.innerHTML = '<div class="empty">Tidak ada zona yang cocok.</div>';
 }
 $("zoneSearch").addEventListener("input", renderZones);
 $("zoneForm").onsubmit = (e) => { e.preventDefault(); $("zoneSearch").blur(); };

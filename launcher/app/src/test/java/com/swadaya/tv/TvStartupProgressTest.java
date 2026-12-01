@@ -9,10 +9,10 @@ public class TvStartupProgressTest {
     @Test public void startsWithChannelNameAndReportsEachStageLabel() {
         TvStartupProgress progress = new TvStartupProgress();
         progress.reset("TV1");
-        assertEquals("Tune in to TV1", progress.label());
+        assertEquals("Membuka TV1", progress.label());
         TvStartupProgress.Stage[] stages = {PAGE_VISIBLE, PAGE_LOADED, PLAYER_READY,
                 VIDEO_ATTACHED, MEDIA_METADATA_READY};
-        String[] labels = {"Page visible", "Page loaded", "Player ready", "Video attached", "Media metadata ready"};
+        String[] labels = {"Halaman tampil", "Halaman termuat", "Pemutar siap", "Video terpasang", "Metadata media siap"};
         for (int i = 0; i < stages.length; i++) {
             assertTrue(progress.advance(stages[i]));
             assertEquals(labels[i], progress.label());
@@ -23,7 +23,7 @@ public class TvStartupProgressTest {
         TvStartupProgress progress = new TvStartupProgress();
         assertTrue(progress.advance(PAGE_LOADED));
         assertFalse(progress.advance(PAGE_LOADED));
-        assertEquals("Page loaded", progress.label());
+        assertEquals("Halaman termuat", progress.label());
     }
 
     @Test public void latePageCallbacksNeverReplaceMoreAdvancedMediaProgress() {
@@ -32,7 +32,7 @@ public class TvStartupProgressTest {
         assertFalse(progress.advance(PAGE_VISIBLE));
         assertFalse(progress.advance(PAGE_LOADED));
         assertFalse(progress.advance(PLAYER_READY));
-        assertEquals("Video attached", progress.label());
+        assertEquals("Video terpasang", progress.label());
         assertTrue(progress.advance(MEDIA_METADATA_READY));
     }
 
@@ -40,8 +40,8 @@ public class TvStartupProgressTest {
         TvStartupProgress progress = new TvStartupProgress();
         progress.advance(MEDIA_METADATA_READY);
         progress.reset("TV2");
-        assertEquals("Tune in to TV2", progress.label());
+        assertEquals("Membuka TV2", progress.label());
         assertTrue(progress.advance(PAGE_VISIBLE));
-        assertEquals("Page visible", progress.label());
+        assertEquals("Halaman tampil", progress.label());
     }
 }

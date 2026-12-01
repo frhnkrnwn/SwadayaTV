@@ -81,11 +81,11 @@ final class FileApi {
                 File dir = v.isPrimary() ? Environment.getExternalStorageDirectory()
                         : v.getUuid() != null ? new File("/storage/" + v.getUuid()) : null;
                 if (dir == null || !dir.isDirectory()) continue;
-                String name = v.isPrimary() ? "Internal storage" : v.getDescription(ctx);
+                String name = v.isPrimary() ? "Penyimpanan internal" : v.getDescription(ctx);
                 out.add(new Root(name, canonical(dir)));
             }
         }
-        if (out.isEmpty()) out.add(new Root("Internal storage", canonical(Environment.getExternalStorageDirectory())));
+        if (out.isEmpty()) out.add(new Root("Penyimpanan internal", canonical(Environment.getExternalStorageDirectory())));
         return out;
     }
 
@@ -100,7 +100,7 @@ final class FileApi {
         JSONArray shortcuts = new JSONArray();
         if (walls.isDirectory()) {
             shortcuts.put(new JSONObject().put("name", "Wallpapers").put("path", canonical(walls).getPath())
-                    .put("hint", "Pictures here appear in the TV's wallpaper list"));
+                    .put("hint", "Gambar di sini muncul di daftar wallpaper TV"));
         }
         return new JSONObject().put("ok", true).put("roots", arr).put("shortcuts", shortcuts)
                 .put("access", hasAllFilesAccess());
@@ -112,7 +112,7 @@ final class FileApi {
         Root root = rootOf(dir);
         if (dir == null || root == null || !dir.isDirectory()) return null;
         File[] files = dir.listFiles();
-        if (files == null) return new JSONObject().put("ok", false).put("error", "The TV won't let us read this folder.");
+        if (files == null) return new JSONObject().put("ok", false).put("error", "TV tidak mengizinkan kami membaca folder ini.");
         Arrays.sort(files, (a, b) -> {
             if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
             return a.getName().compareToIgnoreCase(b.getName());
@@ -216,13 +216,13 @@ final class FileApi {
      */
     Object[] upload(String dirPath, String rawName, long length, InputStream in) throws JSONException {
         File dir = resolve(dirPath);
-        if (dir == null || !dir.isDirectory()) return result(403, "Choose a folder on the TV first.");
-        if (length < 0) return result(411, "Upload needs a Content-Length.");
-        if (length > MAX_UPLOAD) return result(413, "That file is too big to upload.");
+        if (dir == null || !dir.isDirectory()) return result(403, "Pilih folder di TV dulu.");
+        if (length < 0) return result(411, "Unggahan memerlukan Content-Length.");
+        if (length > MAX_UPLOAD) return result(413, "File itu terlalu besar untuk diunggah.");
         String name = cleanName(rawName);
-        if (name.isEmpty()) return result(400, "Missing file name.");
+        if (name.isEmpty()) return result(400, "Nama file tidak ada.");
         long free = new StatFs(dir.getPath()).getAvailableBytes();
-        if (length > free - 20L * 1024 * 1024) return result(507, "Not enough space on the TV (" + human(free) + " free).");
+        if (length > free - 20L * 1024 * 1024) return result(507, "Ruang di TV tidak cukup (sisa " + human(free) + ").");
 
         File target = unique(dir, name);
         File part = new File(dir, "." + target.getName() + ".part");
@@ -238,11 +238,11 @@ final class FileApi {
         } catch (IOException e) {
             part.delete();
             return result(500, dir.getPath().startsWith("/storage/emulated")
-                    ? "Couldn't write the file." : "Android 10 doesn't allow writing to this USB drive.");
+                    ? "Tidak bisa menulis file." : "Android 10 tidak mengizinkan menulis ke USB ini.");
         }
         if (written != length || !part.renameTo(target)) {
             part.delete();
-            return result(500, "Upload was interrupted.");
+            return result(500, "Unggahan terputus.");
         }
         return new Object[] {200, new JSONObject().put("ok", true).put("name", target.getName())};
     }

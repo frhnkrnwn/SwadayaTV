@@ -96,7 +96,7 @@ final class ButtonActions implements PressDetector.Buttons {
             case ButtonMap.ASSISTANT: {
                 Intent i = intent(ctx, action);
                 if (i != null) start(i);
-                else toast("This TV doesn't have that");
+                else toast("Fitur itu tidak ada di TV ini");
                 return;
             }
             case ButtonMap.HOME_SETTINGS: start(new Intent(ctx, MainActivity.class).setAction(MainActivity.ACTION_SETTINGS)); return;
@@ -192,7 +192,7 @@ final class ButtonActions implements PressDetector.Buttons {
         PackageManager pm = ctx.getPackageManager();
         Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
-        if (i == null) toast("That app isn't on the TV any more");
+        if (i == null) toast("Aplikasi itu sudah tidak ada di TV");
         else start(i);
     }
 
@@ -201,32 +201,32 @@ final class ButtonActions implements PressDetector.Buttons {
         if (ScreenSaver.enabled(ctx) && ScreenSaver.startSystem(ctx)) return;
         Intent own = SaverActivity.intent(ctx, ScreenSaver.current(ctx));
         if (own != null) start(own);
-        else toast(ScreenSaver.enabled(ctx) ? "This TV starts " + ScreenSaver.label(ctx, ScreenSaver.current(ctx))
-                + " only by itself, when it's been idle" : "Turn the screen saver on first");
+        else toast(ScreenSaver.enabled(ctx) ? "TV ini memulai " + ScreenSaver.label(ctx, ScreenSaver.current(ctx))
+                + " hanya dengan sendirinya, saat tidak dipakai" : "Nyalakan screen saver dulu");
     }
 
     /** Android's own screenshot (9+, the accessibility service): saved where the TV keeps them. */
     private void screenshot() {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P
                 || !RemoteAccessibilityService.global(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)) {
-            toast("This TV can't take a screenshot this way");
+            toast("TV ini tidak bisa mengambil tangkapan layar dengan cara ini");
         }
     }
 
         private void overlay() {
         boolean on = !LauncherSettings.flag(ctx, LauncherSettings.STATUS_BAR);
         LauncherSettings.setFlag(ctx, LauncherSettings.STATUS_BAR, on);
-        toast(!on ? "Info overlay off" : android.provider.Settings.canDrawOverlays(ctx) ? "Info overlay on"
-                : "Info overlay on: it needs SwadayaTV allowed to draw over apps");
+        toast(!on ? "Overlay info nonaktif" : android.provider.Settings.canDrawOverlays(ctx) ? "Overlay info aktif"
+                : "Overlay info aktif: SwadayaTV perlu diizinkan tampil di atas aplikasi lain");
     }
 
     private void netTraffic() {
         if (TrafficMonitor.running || TrafficMonitor.preparing) {
             TrafficMonitor.stop(ctx);
-            toast("Net traffic: stopping");
+            toast("Lalu lintas jaringan: berhenti");
         } else if (android.net.VpnService.prepare(ctx) == null) {
             TrafficMonitor.start(ctx);
-            toast("Net traffic: starting");
+            toast("Lalu lintas jaringan: mulai");
         } else { // Android's VPN approval first: SwadayaTV's Net traffic page asks for it
             start(new Intent(ctx, MainActivity.class).setAction(MainActivity.ACTION_NET_TRAFFIC));
         }
@@ -236,7 +236,7 @@ final class ButtonActions implements PressDetector.Buttons {
         try {
             ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException e) {
-            toast("Couldn't open it");
+            toast("Tidak bisa dibuka");
         }
     }
 

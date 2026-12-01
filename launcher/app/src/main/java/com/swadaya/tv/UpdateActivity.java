@@ -66,7 +66,7 @@ public class UpdateActivity extends Activity {
         ContextCompat.registerReceiver(this, statusReceiver, new IntentFilter(ACTION_STATUS),
                 ContextCompat.RECEIVER_NOT_EXPORTED);
         if (url == null || version == null) {
-            fail("There's nothing to update.");
+            fail("Tidak ada yang perlu diperbarui.");
         } else {
             begin();
         }
@@ -83,17 +83,17 @@ public class UpdateActivity extends Activity {
         if (started) return;
         if (!getPackageManager().canRequestPackageInstalls()) {
             waitingForPermission = true;
-            show("SwadayaTV needs your OK to install its own updates (once). In the next screen, "
-                    + "switch on \"SwadayaTV\" (Allow from this source), then press Back.");
-            button(primary, "Open settings", this::openUnknownSources);
+            show("SwadayaTV butuh izinmu untuk memasang pembaruannya sendiri (sekali saja). Di layar berikutnya, "
+                    + "nyalakan \"SwadayaTV\" (Izinkan dari sumber ini), lalu tekan Kembali.");
+            button(primary, "Buka pengaturan", this::openUnknownSources);
             return;
         }
         waitingForPermission = false;
         started = true;
         primary.setVisibility(View.GONE);
-        button(cancel, "Cancel", this::finish);
+        button(cancel, "Batal", this::finish);
         cancel.requestFocus();
-        show("Downloading…");
+        show("Mengunduh…");
         Thread t = new Thread(this::download, "update-download");
         t.setDaemon(true);
         t.start();
@@ -134,7 +134,7 @@ public class UpdateActivity extends Activity {
                         int pct = total > 0 ? (int) (got * 100 / total) : -1;
                         if (pct != lastPct) {
                             lastPct = pct;
-                            runOnUiThread(() -> show(pct >= 0 ? "Downloading…  " + pct + " %" : "Downloading…"));
+                            runOnUiThread(() -> show(pct >= 0 ? "Mengunduh…  " + pct + " %" : "Mengunduh…"));
                         }
                     }
                 }
@@ -143,11 +143,11 @@ public class UpdateActivity extends Activity {
             }
             if (size > 0 && got != size) throw new IllegalStateException("the download was incomplete");
             if (sha != null && !sha.equals(hex(md.digest()))) throw new IllegalStateException("the download was damaged");
-            runOnUiThread(() -> show("Installing…"));
+            runOnUiThread(() -> show("Memasang…"));
             install(apk);
         } catch (Exception e) {
             apk.delete();
-            if (!cancelled) runOnUiThread(() -> fail("The download didn't work. Check the TV is online and try again."));
+            if (!cancelled) runOnUiThread(() -> fail("Unduhan gagal. Pastikan TV terhubung ke internet lalu coba lagi."));
         }
     }
 
@@ -180,31 +180,31 @@ public class UpdateActivity extends Activity {
             switch (st) {
                 case PackageInstaller.STATUS_PENDING_USER_ACTION:
                     Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                    show("Choose Update on the next screen.");
+                    show("Pilih Perbarui di layar berikutnya.");
                     try {
                         if (confirm != null) startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     } catch (ActivityNotFoundException | SecurityException e) {
-                        fail("This TV can't install updates itself. Install the newer APK from the releases page instead.");
+                        fail("TV ini tidak bisa memasang pembaruan sendiri. Pasang APK yang lebih baru dari halaman rilis.");
                     }
                     break;
                 case PackageInstaller.STATUS_SUCCESS:
-                    show("Updated. SwadayaTV restarts in a moment.");
+                    show("Sudah diperbarui. SwadayaTV akan mulai ulang sebentar lagi.");
                     break;
                 case PackageInstaller.STATUS_FAILURE_ABORTED:
-                    fail("Update cancelled. Open the notification again any time.");
+                    fail("Pembaruan dibatalkan. Buka lagi notifikasinya kapan saja.");
                     break;
                 case PackageInstaller.STATUS_FAILURE_STORAGE:
-                    fail("The TV is out of space. Remove an app you don't need and try again.");
+                    fail("Ruang TV habis. Hapus aplikasi yang tidak kamu perlukan lalu coba lagi.");
                     break;
                 case PackageInstaller.STATUS_FAILURE_CONFLICT:
                 case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
                     fail(msg.contains("UPDATE_INCOMPATIBLE") || msg.contains("signatures")
-                            ? "This SwadayaTV was installed from a computer build, so it can't take this update. "
-                              + "Install a release APK (or build and install it the same way as this copy)."
-                            : "The update couldn't be installed: " + msg);
+                            ? "SwadayaTV ini dipasang dari build komputer, jadi tidak bisa menerima pembaruan ini. "
+                              + "Pasang APK rilis (atau build dan pasang dengan cara yang sama seperti salinan ini)."
+                            : "Pembaruan tidak bisa dipasang: " + msg);
                     break;
                 default:
-                    fail("The update couldn't be installed: " + msg);
+                    fail("Pembaruan tidak bisa dipasang: " + msg);
             }
         }
     };
@@ -245,7 +245,7 @@ public class UpdateActivity extends Activity {
         card.setBackground(bg);
 
         title = text(24, 0xFFFFFFFF, 600);
-        title.setText("Updating SwadayaTV" + (version != null ? " to " + version : ""));
+        title.setText("Memperbarui SwadayaTV" + (version != null ? " ke " + version : ""));
         status = text(17, 0xCCFFFFFF, 400);
         status.setPadding(0, px(12), 0, px(22));
         LinearLayout buttons = new LinearLayout(this);
@@ -253,7 +253,7 @@ public class UpdateActivity extends Activity {
         primary = text(16, 0xFFFFFFFF, 500);
         primary.setVisibility(View.GONE);
         cancel = text(16, 0xFFFFFFFF, 500);
-        button(cancel, "Cancel", this::finish);
+        button(cancel, "Batal", this::finish);
         buttons.addView(primary);
         buttons.addView(cancel);
         card.addView(title);
@@ -307,9 +307,9 @@ public class UpdateActivity extends Activity {
         show(s);
         started = false;
         if (url != null && !waitingForPermission) {
-            button(primary, "Try again", this::begin);
+            button(primary, "Coba lagi", this::begin);
         }
-        button(cancel, "Close", this::finish);
+        button(cancel, "Tutup", this::finish);
     }
 
     private int px(int dp) {

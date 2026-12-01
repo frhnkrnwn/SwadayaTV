@@ -50,87 +50,87 @@ final class RemoteSettings {
 
     JSONObject schema() throws JSONException {
         JSONArray cats = new JSONArray();
-        cats.put(category("Home screen", "Cards, clock and wallpaper",
-                choice(LauncherSettings.CLOCK, "Clock", "Auto follows the TV's own setting",
+        cats.put(category("Beranda", "Kartu, jam, dan wallpaper",
+                choice(LauncherSettings.CLOCK, "Jam", "Otomatis mengikuti pengaturan TV sendiri",
                         new int[] {LauncherSettings.CLOCK_AUTO, LauncherSettings.CLOCK_12, LauncherSettings.CLOCK_24},
-                        new String[] {"Auto", "12-hour", "24-hour"}),
-                choice(LauncherSettings.APPS_PER_ROW, "Apps per row", "The dock and the app list. More apps, smaller tiles",
+                        new String[] {"Otomatis", "12 jam", "24 jam"}),
+                choice(LauncherSettings.APPS_PER_ROW, "Aplikasi per baris", "Dock dan daftar aplikasi. Lebih banyak aplikasi, ubin lebih kecil",
                         new int[] {5, 6, 7}, new String[] {"5", "6", "7"}),
-                toggle(LauncherSettings.SHOW_SYSTEM, "System card", "CPU, RAM, storage, network and USB debugging"),
-                toggle(LauncherSettings.SHOW_NOW, "Now Playing card", "Cover, title and controls while something plays"),
-                choice(LauncherSettings.WALL_DIM, "Wallpaper dim", "How dark the wallpaper is behind the cards",
-                        new int[] {0, 1, 2, 3}, new String[] {"Off", "Low", "Medium", "High"}),
-                row("wallpaper", LauncherSettings.WALLPAPER, "Wallpaper", "Bing photo of the day, built-in photos or your own")
+                toggle(LauncherSettings.SHOW_SYSTEM, "Kartu sistem", "CPU, RAM, penyimpanan, jaringan, dan debugging USB"),
+                toggle(LauncherSettings.SHOW_NOW, "Kartu Sedang Diputar", "Sampul, judul, dan kontrol saat ada yang diputar"),
+                choice(LauncherSettings.WALL_DIM, "Kegelapan wallpaper", "Seberapa gelap wallpaper di belakang kartu",
+                        new int[] {0, 1, 2, 3}, new String[] {"Nonaktif", "Rendah", "Sedang", "Tinggi"}),
+                row("wallpaper", LauncherSettings.WALLPAPER, "Wallpaper", "Foto harian Bing, foto bawaan, atau foto kamu sendiri")
                         .put("value", LauncherSettings.wallpaper(ctx))
                         .put("name", SettingsScreen.wallpaperName(LauncherSettings.wallpaper(ctx))),
-                toggle(LauncherSettings.WEATHER_FX, "Weather effects", "Rain, lightning and haze, as it is outside")));
+                toggle(LauncherSettings.WEATHER_FX, "Efek cuaca", "Hujan, petir, dan kabut tipis, sesuai cuaca di luar")));
         String zone = LauncherSettings.zone(ctx);
         String[] z = zoneEntry(ctx, zone);
-        cats.put(category("Prayer times", "Card, zone and azan",
-                toggle(LauncherSettings.SHOW_PRAYER, "Prayer card", "Today's five prayer times on the home screen"),
-                toggle(LauncherSettings.SHOW_DAILY, "Daily card", "A daily Quran verse and dua on the home screen"),
-                row("zone", LauncherSettings.ZONE, "City", z != null ? z[0] + " · " + z[2] : "Kemenag prayer times (Aladhan)")
+        cats.put(category("Waktu salat", "Kartu, zona, dan azan",
+                toggle(LauncherSettings.SHOW_PRAYER, "Kartu salat", "Lima waktu salat hari ini di layar beranda"),
+                toggle(LauncherSettings.SHOW_DAILY, "Kartu harian", "Ayat Al-Qur'an dan doa setiap hari di layar beranda"),
+                row("zone", LauncherSettings.ZONE, "Kota", z != null ? z[0] + " · " + z[2] : "Waktu salat Kemenag (Aladhan)")
                         // "auto" with Auto (its text names the zone found), else the zone code
                         .put("value", LauncherSettings.zoneAuto(ctx) ? LauncherSettings.ZONE_AUTO : zone)
-                        .put("text", LauncherSettings.zoneAuto(ctx) ? "Auto (" + zone + ")" : zone),
-                toggle(LauncherSettings.AZAN, "Azan", "Plays the azan and shows a banner at each prayer time, while the TV is on"),
-                choice(LauncherSettings.PRAYER_REMINDER, "Reminder before prayer",
-                        "A banner over any app, without sound, while the TV is on",
-                        new int[] {0, 5, 10, 15, 30}, new String[] {"Off", "5 min", "10 min", "15 min", "30 min"}),
-                row("action", LauncherSettings.AZAN_TEST, "Play azan now", "Hear it on the TV and check the volume")
-                        .put("button", "Play").put("done", "Playing the azan on the TV")));
-        cats.put(category("Weather", "Forecast and air quality",
-                toggle(LauncherSettings.SHOW_WEATHER, "Weather card",
-                        "Today's forecast and air quality on the home screen")));
-        cats.put(category("Most used", "Your top apps this week",
-                toggle(LauncherSettings.SHOW_USAGE, "Most used card", "Your top 5 apps this week on the home screen"),
-                choice(LauncherSettings.WEEK_START, "Week starts on", "Counts from this day up to today",
-                        new int[] {1, 7}, new String[] {"Monday", "Sunday"}),
-                row("apps", LauncherSettings.USAGE_EXCLUDED, "Leave out",
-                        "Not on the card, like Live TV (it's only the HDMI and antenna screen)")
+                        .put("text", LauncherSettings.zoneAuto(ctx) ? "Otomatis (" + zone + ")" : zone),
+                toggle(LauncherSettings.AZAN, "Azan", "Memutar azan dan menampilkan banner di setiap waktu salat, selama TV menyala"),
+                choice(LauncherSettings.PRAYER_REMINDER, "Pengingat sebelum salat",
+                        "Banner di atas aplikasi apa pun, tanpa suara, selama TV menyala",
+                        new int[] {0, 5, 10, 15, 30}, new String[] {"Nonaktif", "5 mnt", "10 mnt", "15 mnt", "30 mnt"}),
+                row("action", LauncherSettings.AZAN_TEST, "Putar azan sekarang", "Dengarkan di TV dan cek volumenya")
+                        .put("button", "Putar").put("done", "Azan sedang diputar di TV")));
+        cats.put(category("Cuaca", "Prakiraan dan kualitas udara",
+                toggle(LauncherSettings.SHOW_WEATHER, "Kartu cuaca",
+                        "Prakiraan dan kualitas udara hari ini di layar beranda")));
+        cats.put(category("Paling sering dipakai", "Aplikasi teratas kamu minggu ini",
+                toggle(LauncherSettings.SHOW_USAGE, "Kartu paling sering dipakai", "5 aplikasi teratas kamu minggu ini di layar beranda"),
+                choice(LauncherSettings.WEEK_START, "Minggu dimulai hari", "Dihitung sejak hari itu sampai hari ini",
+                        new int[] {1, 7}, new String[] {"Senin", "Minggu"}),
+                row("apps", LauncherSettings.USAGE_EXCLUDED, "Kecualikan",
+                        "Tidak tampil di kartu, seperti TV Langsung (itu hanya layar HDMI dan antena)")
                         .put("value", new JSONArray(LauncherSettings.usageExcludedPresent(ctx)))));
-        cats.put(category("Notifications", "What the bell tells you",
-                toggle(LauncherSettings.ALERT_UPDATE, "SwadayaTV updates", "Checked once a day"),
-                toggle(LauncherSettings.ALERT_PLAY, "Play Store updates", "Apps with an update waiting, checked every hour"),
-                toggle(LauncherSettings.ALERT_HDMI, "New HDMI devices", "A device that appears over HDMI-CEC"),
-                toggle(LauncherSettings.ALERT_BT, "Bluetooth devices", "Connecting or disconnecting (not the TV remote)"),
-                toggle(LauncherSettings.NET_BANNER, "Connection status",
-                        "Wi-Fi connected, disconnected or no internet, over any app"),
-                toggle(LauncherSettings.ALERT_MEMORY, "Low memory", "When RAM use passes the level below"),
-                choice(LauncherSettings.MEMORY_LEVEL, "Low-memory level", "Alerts again after dropping 5 points under it",
+        cats.put(category("Notifikasi", "Yang diberitahukan lonceng",
+                toggle(LauncherSettings.ALERT_UPDATE, "Pembaruan SwadayaTV", "Diperiksa sekali sehari"),
+                toggle(LauncherSettings.ALERT_PLAY, "Pembaruan Play Store", "Aplikasi yang menunggu pembaruan, diperiksa setiap jam"),
+                toggle(LauncherSettings.ALERT_HDMI, "Perangkat HDMI baru", "Perangkat yang muncul lewat HDMI-CEC"),
+                toggle(LauncherSettings.ALERT_BT, "Perangkat Bluetooth", "Terhubung atau terputus (bukan remote TV)"),
+                toggle(LauncherSettings.NET_BANNER, "Status koneksi",
+                        "Wi-Fi terhubung, terputus, atau tidak ada internet, di atas aplikasi apa pun"),
+                toggle(LauncherSettings.ALERT_MEMORY, "Memori rendah", "Saat pemakaian RAM melewati batas di bawah ini"),
+                choice(LauncherSettings.MEMORY_LEVEL, "Batas memori rendah", "Memberi tahu lagi setelah turun 5 poin di bawahnya",
                         new int[] {80, 85, 90}, new String[] {"80 %", "85 %", "90 %"})));
-        cats.put(category("Info overlay", "Speed, uptime and clock over apps",
-                toggle(LauncherSettings.STATUS_BAR, "Show over apps",
-                        "A thin bar over every app, never on the home screen"),
-                choice(LauncherSettings.STATUS_LEFT, "Left", "What the left end shows",
+        cats.put(category("Overlay info", "Kecepatan, waktu aktif, dan jam di atas aplikasi",
+                toggle(LauncherSettings.STATUS_BAR, "Tampilkan di atas aplikasi",
+                        "Bar tipis di atas setiap aplikasi, tidak pernah di layar beranda"),
+                choice(LauncherSettings.STATUS_LEFT, "Kiri", "Yang ditampilkan ujung kiri",
                         StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES),
-                choice(LauncherSettings.STATUS_CENTER, "Centre", "What the middle shows",
+                choice(LauncherSettings.STATUS_CENTER, "Tengah", "Yang ditampilkan di tengah",
                         StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES),
-                choice(LauncherSettings.STATUS_RIGHT, "Right", "What the right end shows",
+                choice(LauncherSettings.STATUS_RIGHT, "Kanan", "Yang ditampilkan ujung kanan",
                         StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES),
-                choice(LauncherSettings.STATUS_POS, "Position", "Top or bottom edge of the screen",
+                choice(LauncherSettings.STATUS_POS, "Posisi", "Tepi atas atau bawah layar",
                         StatusOverlay.POS_VALUES, StatusOverlay.POS_NAMES),
-                choice(LauncherSettings.STATUS_SIZE, "Text size", "Tiny 10, Small 12, Medium 14, Large 18",
+                choice(LauncherSettings.STATUS_SIZE, "Ukuran teks", "Sangat kecil 10, Kecil 12, Sedang 14, Besar 18",
                         StatusOverlay.SIZE_VALUES, StatusOverlay.SIZE_NAMES),
-                toggle(LauncherSettings.STATUS_BG, "Background", "A dark see-through box behind the text")));
+                toggle(LauncherSettings.STATUS_BG, "Latar belakang", "Kotak gelap tembus pandang di belakang teks")));
         // Live TV: the screen and each Indonesian station on or off.
         java.util.List<JSONObject> live = new java.util.ArrayList<>();
-        live.add(toggle(LauncherSettings.LIVE_TV, "Live TV screen", "Up from the first app on the running-apps screen"));
+        live.add(toggle(LauncherSettings.LIVE_TV, "Layar TV Langsung", "Muncul saat menekan atas dari aplikasi pertama di layar aplikasi berjalan"));
         for (LiveChannels.Channel c : LiveChannels.ALL)
             live.add(toggle(LauncherSettings.stationKey(c.slug), c.name, c.site.label));
-        cats.put(category("Live TV", "Channels · Indonesian stations", live.toArray(new JSONObject[0])));
+        cats.put(category("TV Langsung", "Saluran · Stasiun Indonesia", live.toArray(new JSONObject[0])));
         // Set up on the TV (press the button there); the phone can put them all back to normal,
         // in case a remapping makes the TV hard to use.
         int buttons = LauncherSettings.buttons(ctx).size();
-        cats.put(category("Button Mapper", "New actions for the remote's buttons",
-                row("action", LauncherSettings.BUTTONS, "Reset all buttons",
-                        buttons == 0 ? "None set up. Set them up in SwadayaTV's Settings on the TV"
-                                : (buttons == 1 ? "1 button" : buttons + " buttons") + " with new actions: all back to normal")
-                        .put("button", "Reset").put("done", "Every button back to normal")
-                        .put("ask", "Put every remote button back to normal? Their new actions are removed.")));
-        cats.put(category("Misc", "Compatibility and accessibility",
-                toggle(AccessibilityKeeper.SETTING, "Keep accessibility enabled",
-                        "Restores SwadayaTV if the TV disables it. Turn this off first to disable accessibility manually")
+        cats.put(category("Pemetaan tombol", "Aksi baru untuk tombol remote",
+                row("action", LauncherSettings.BUTTONS, "Atur ulang semua tombol",
+                        buttons == 0 ? "Belum ada yang diatur. Atur di Pengaturan SwadayaTV di TV"
+                                : (buttons == 1 ? "1 tombol" : buttons + " tombol") + " dengan aksi baru: semua kembali normal")
+                        .put("button", "Atur ulang").put("done", "Semua tombol kembali normal")
+                        .put("ask", "Kembalikan semua tombol remote ke normal? Aksi barunya akan dihapus.")));
+        cats.put(category("Lainnya", "Kompatibilitas dan aksesibilitas",
+                toggle(AccessibilityKeeper.SETTING, "Jaga aksesibilitas tetap aktif",
+                        "Memulihkan SwadayaTV jika TV menonaktifkannya. Matikan ini dulu untuk menonaktifkan aksesibilitas secara manual")
                         .put("value", AccessibilityKeeper.enabled(ctx))));
         return new JSONObject().put("ok", true).put("categories", cats);
     }
@@ -142,19 +142,19 @@ final class RemoteSettings {
     String set(JSONObject body) throws JSONException {
         String key = body.optString("key");
         JSONObject row = find(schema(), key);
-        if (row == null) return "Unknown setting.";
+        if (row == null) return "Pengaturan tidak dikenal.";
         Object v = body.opt("value");
         switch (row.getString("type")) {
             case "toggle":
-                if (!(v instanceof Boolean)) return "Expected on or off.";
+                if (!(v instanceof Boolean)) return "Harusnya aktif atau nonaktif.";
                 if (AccessibilityKeeper.SETTING.equals(key)) {
                     return AccessibilityKeeper.setEnabled(ctx, (Boolean) v) ? null
-                            : "Needs WRITE_SECURE_SETTINGS from the setup script.";
+                            : "Perlu WRITE_SECURE_SETTINGS dari skrip setup.";
                 }
                 LauncherSettings.setFlag(ctx, key, (Boolean) v);
                 return null;
             case "choice": {
-                if (!(v instanceof Number)) return "Expected a number.";
+                if (!(v instanceof Number)) return "Harusnya angka.";
                 int n = ((Number) v).intValue();
                 JSONArray opts = row.getJSONArray("options");
                 for (int i = 0; i < opts.length(); i++) {
@@ -163,7 +163,7 @@ final class RemoteSettings {
                         return null;
                     }
                 }
-                return "Not one of the choices.";
+                return "Bukan salah satu pilihan.";
             }
             case "zone":
                 if (LauncherSettings.ZONE_AUTO.equals(v)) {
@@ -171,7 +171,7 @@ final class RemoteSettings {
                     LauncherSettings.detectZone(ctx);
                     return null;
                 }
-                if (!(v instanceof String) || zoneEntry(ctx, (String) v) == null) return "Unknown zone.";
+                if (!(v instanceof String) || zoneEntry(ctx, (String) v) == null) return "Zona tidak dikenal.";
                 LauncherSettings.setZone(ctx, (String) v);
                 return null;
             case "wallpaper": {
@@ -189,24 +189,24 @@ final class RemoteSettings {
                         return null;
                     }
                 }
-                return "That wallpaper isn't on the TV.";
+                return "Wallpaper itu tidak ada di TV.";
             }
             case "action":
                 if (LauncherSettings.BUTTONS.equals(key)) LauncherSettings.resetButtons(ctx);
                 else LauncherSettings.playAzanNow();
                 return null;
             case "apps": {
-                if (!(v instanceof String)) return "No app given.";
+                if (!(v instanceof String)) return "Tidak ada aplikasi yang diberikan.";
                 try {
                     ctx.getPackageManager().getApplicationInfo((String) v, 0);
                 } catch (PackageManager.NameNotFoundException e) {
-                    return "No such app.";
+                    return "Aplikasi tidak ada.";
                 }
                 LauncherSettings.setUsageExcluded(ctx, (String) v, body.optBoolean("on", true));
                 return null;
             }
             default:
-                return "Unknown setting.";
+                return "Pengaturan tidak dikenal.";
         }
     }
 
@@ -241,23 +241,23 @@ final class RemoteSettings {
         String current = LauncherSettings.wallpaper(ctx);
         JSONArray items = new JSONArray();
         boolean pending = false;
-        items.put(wallpaper(Wallpapers.NONE, "None", "Plain dark background", null));
+        items.put(wallpaper(Wallpapers.NONE, "Tidak ada", "Latar gelap polos", null));
         File bing = Bing.shown(ctx);
         String cap = Bing.caption(ctx);
-        items.put(wallpaper(Wallpapers.BING, "Bing photo of the day",
-                bing != null && !cap.isEmpty() ? cap : "A new photo every day", bing));
+        items.put(wallpaper(Wallpapers.BING, "Foto harian Bing",
+                bing != null && !cap.isEmpty() ? cap : "Foto baru setiap hari", bing));
         for (Wallpapers.Photo p : Wallpapers.BUILT_IN) {
             File f = Wallpapers.file(ctx, p.id);
             if (f == null) pending = true;
-            items.put(wallpaper(p.id, p.name, f != null ? p.credit : "Downloading…", f));
+            items.put(wallpaper(p.id, p.name, f != null ? p.credit : "Mengunduh…", f));
         }
         for (File f : Wallpapers.userPictures()) {
             String name = f.getName();
             items.put(wallpaper(Wallpapers.FILE + name, SettingsScreen.baseName(name),
-                    String.format(Locale.US, "Your picture · %.1f MB", f.length() / 1048576.0), f));
+                    String.format(Locale.US, "Gambar kamu · %.1f MB", f.length() / 1048576.0), f));
         }
         File custom = Wallpapers.custom(ctx);
-        if (custom != null) items.put(wallpaper(Wallpapers.CUSTOM, "Your picture", "Pushed over ADB", custom));
+        if (custom != null) items.put(wallpaper(Wallpapers.CUSTOM, "Gambar kamu", "Dikirim lewat ADB", custom));
         if (pending || Bing.due(ctx)) fetchMissing();
         String folder;
         try {

@@ -82,7 +82,7 @@ final class PrayerPanel {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(12), px(12));
         mlp.setMarginEnd(px(5));
         header.addView(headerIcon, mlp);
-        title = small("PRAYER · " + zone, DIM, 10.5f);
+        title = small("SALAT · " + zone, DIM, 10.5f);
         header.addView(title);
         countdown = small("", NEXT, 10.5f);
         countdown.setGravity(Gravity.END);
@@ -143,7 +143,7 @@ final class PrayerPanel {
     void setZone(String z) {
         if (z.equals(zone)) return;
         zone = z;
-        title.setText("PRAYER · " + zone);
+        title.setText("SALAT · " + zone);
         month = null;
         monthKey = null;
         fetching = false; // a fetch for the old zone is dropped when it lands
@@ -171,7 +171,7 @@ final class PrayerPanel {
         JSONObject day = entryFor(today);
         if (day == null) {
             hijriView.setText("");
-            countdown.setText(fetching ? "Loading…" : "");
+            countdown.setText(fetching ? "Memuat…" : "");
             return;
         }
         hijriView.setText(hijri(day.optString("hijri")));
@@ -213,7 +213,7 @@ final class PrayerPanel {
         if (target != null) {
             long mins = (long) Math.ceil(Duration.between(LocalDateTime.of(today, now), target).getSeconds() / 60.0);
             long h = mins / 60, m = mins % 60;
-            countdown.setText(NAMES[next] + " in " + (h > 0 ? h + "h " + m + "m" : m + "m"));
+            countdown.setText(NAMES[next] + " dalam " + (h > 0 ? h + " jam " + m + " mnt" : m + " mnt"));
         } else {
             countdown.setText("");
         }

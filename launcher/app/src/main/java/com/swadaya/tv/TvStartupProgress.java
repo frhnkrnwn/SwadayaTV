@@ -3,12 +3,12 @@ package com.swadaya.tv;
 /** The loading cover only advances: late/duplicate page callbacks must not undo media progress. */
 final class TvStartupProgress {
     enum Stage {
-        LOADING_PAGE("Tune in"),
-        PAGE_VISIBLE("Page visible"),
-        PAGE_LOADED("Page loaded"),
-        PLAYER_READY("Player ready"),
-        VIDEO_ATTACHED("Video attached"),
-        MEDIA_METADATA_READY("Media metadata ready");
+        LOADING_PAGE("Menyiapkan"),
+        PAGE_VISIBLE("Halaman tampil"),
+        PAGE_LOADED("Halaman termuat"),
+        PLAYER_READY("Pemutar siap"),
+        VIDEO_ATTACHED("Video terpasang"),
+        MEDIA_METADATA_READY("Metadata media siap");
 
         final String label;
 
@@ -23,7 +23,7 @@ final class TvStartupProgress {
         initialLabel = tuningLabel(channelName);
     }
 
-    static String tuningLabel(String channelName) { return "Tune in to " + channelName; }
+    static String tuningLabel(String channelName) { return "Membuka " + channelName; }
 
     String label() { return stage == Stage.LOADING_PAGE ? initialLabel : stage.label; }
 

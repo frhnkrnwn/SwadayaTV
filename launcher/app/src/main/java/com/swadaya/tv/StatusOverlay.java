@@ -43,11 +43,11 @@ final class StatusOverlay implements LauncherSettings.Listener {
     // Choices for Settings (TV and phone).
     static final int[] SLOT_VALUES = {LauncherSettings.SLOT_SPEED, LauncherSettings.SLOT_UPTIME,
             LauncherSettings.SLOT_CLOCK, LauncherSettings.SLOT_ELAPSED, LauncherSettings.SLOT_NONE};
-    static final String[] SLOT_NAMES = {"Network speed", "Uptime", "Clock", "Elapsed time", "Nothing"};
+    static final String[] SLOT_NAMES = {"Kecepatan jaringan", "Waktu aktif", "Jam", "Waktu berlalu", "Tidak ada"};
     static final int[] POS_VALUES = {0, 1};
-    static final String[] POS_NAMES = {"Top", "Bottom"};
+    static final String[] POS_NAMES = {"Atas", "Bawah"};
     static final int[] SIZE_VALUES = {10, 12, 14, 18};
-    static final String[] SIZE_NAMES = {"Tiny", "Small", "Medium", "Large"};
+    static final String[] SIZE_NAMES = {"Sangat kecil", "Kecil", "Sedang", "Besar"};
 
     private final Context ctx;
     private final WindowManager wm;

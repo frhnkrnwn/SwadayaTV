@@ -20,16 +20,16 @@ final class TrafficMonitor {
         // this is the backstop for the Button Mapper action, which has no screen of its own, so
         // the refusal lands in the status line Settings shows.
         if (Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
-            status = "Net Traffic adalah fitur Pro — aktifkan di Settings → About → Aktivasi";
+            status = "Net Traffic adalah fitur Pro — aktifkan di Pengaturan → Tentang → Aktivasi";
             return;
         }
         preparing = true; // the spinner shows now, not when the service gets going
-        status = "Starting…";
+        status = "Memulai…";
         try {
             ctx.startForegroundService(new android.content.Intent(ctx, TrafficVpnService.class));
         } catch (RuntimeException e) {
             preparing = false;
-            status = "The monitor couldn't start: " + e.getClass().getSimpleName();
+            status = "Monitor tidak bisa dimulai: " + e.getClass().getSimpleName();
         }
     }
 
@@ -41,7 +41,7 @@ final class TrafficMonitor {
             ctx.startService(new android.content.Intent(ctx, TrafficVpnService.class).setAction(TrafficVpnService.STOP));
         } catch (RuntimeException e) {
             stopping = false;
-            status = "Couldn't stop it here: use Android's VPN settings";
+            status = "Tidak bisa dihentikan dari sini: gunakan pengaturan VPN Android";
         }
     }
 

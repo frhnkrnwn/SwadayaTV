@@ -77,7 +77,7 @@ final class SystemPanel {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(12), px(12));
         mlp.setMarginEnd(px(5));
         header.addView(mark, mlp);
-        TextView title = small("SYSTEM", DIM);
+        TextView title = small("SISTEM", DIM);
         header.addView(title);
         TextView device = small(Build.MODEL + " · Android " + Build.VERSION.RELEASE
                 + " · " + cores + "×" + (maxKhz > 0 ? fmt1(maxKhz / 1e6) + "GHz" : "CPU"), DIM);
@@ -140,7 +140,7 @@ final class SystemPanel {
         double[] clock = SysInfo.cpu(cores);
         int online = (int) clock[1];
         if (online > 0) {
-            cpu.set(fmt2(clock[0]) + " GHz", "CPU · " + online + " CORE", TEXT, -1);
+            cpu.set(fmt2(clock[0]) + " GHz", "CPU · " + online + " INTI", TEXT, -1);
         } else {
             cpu.set("—", "CPU", TEXT, -1);
         }
@@ -152,7 +152,7 @@ final class SystemPanel {
 
         long s = SystemClock.elapsedRealtime() / 60000;
         long d = s / 1440, h = (s / 60) % 24, m = s % 60;
-        uptime.set(d > 0 ? d + "d " + h + "h" : h + "h " + m + "m", "UPTIME", TEXT, -1);
+        uptime.set(d > 0 ? d + " hari " + h + " jam" : h + " jam " + m + " mnt", "WAKTU AKTIF", TEXT, -1);
     }
 
     /** The whole storage chip, as Settings shows it (system partitions count as used); decimal GB. */
@@ -176,32 +176,32 @@ final class SystemPanel {
         signal.icon.setImageResource(n.ethernet ? R.drawable.ic_lan : R.drawable.ic_signal);
         if (n.wifi) {
             int color = n.rssi >= -65 ? TEXT : n.rssi >= -75 ? WARN : BAD;
-            signal.set(n.rssi > -127 ? n.rssi + " dBm" : "—", n.linkMbps > 0 ? n.linkMbps + " MBPS" : "SIGNAL", color, -1);
+            signal.set(n.rssi > -127 ? n.rssi + " dBm" : "—", n.linkMbps > 0 ? n.linkMbps + " MBPS" : "SINYAL", color, -1);
         } else {
             // Android gives apps no Ethernet link speed (its Ethernet "bandwidth" is a fixed 100 Mbps
             // placeholder, and /sys/class/net is closed even to the ADB shell), so: what it is.
-            signal.set(n.ethernet ? "Wired" : "—", n.ethernet ? "ETHERNET" : "LINK", TEXT, -1);
+            signal.set(n.ethernet ? "Kabel" : "—", n.ethernet ? "ETHERNET" : "KONEKSI", TEXT, -1);
         }
         if (n.dnsHost != null) {
             dns.set(n.dnsHost.contains("adguard") ? "AdGuard" : n.dnsHost, "DNS · DoT", GOOD, -1);
         } else if (n.dnsAuto) {
-            dns.set("Auto", "DNS · TLS", TEXT, -1);
+            dns.set("Otomatis", "DNS · TLS", TEXT, -1);
         } else {
-            dns.set("System", "DNS", TEXT, -1);
+            dns.set("Sistem", "DNS", TEXT, -1);
         }
     }
 
     private void refreshAdb() {
         if (!SysInfo.adbOn(ctx)) {
-            adb.set("OFF", "USB DEBUG", GOOD, -1);
+            adb.set("NONAKTIF", "DEBUG USB", GOOD, -1);
             return;
         }
-        adb.set("ON", "USB DEBUG", WARN, -1);
+        adb.set("AKTIF", "DEBUG USB", WARN, -1);
         // Network ADB port: a system property, readable through getprop. Off the main thread.
         worker.execute(() -> {
             String port = SysInfo.adbPort();
             main.post(() -> {
-                adb.set(!port.isEmpty() ? "ON :" + port : "ON", "USB DEBUG", WARN, -1);
+                adb.set(!port.isEmpty() ? "AKTIF :" + port : "AKTIF", "DEBUG USB", WARN, -1);
             });
         });
     }

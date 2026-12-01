@@ -51,7 +51,7 @@ final class MessageOverlay {
             int px = Math.round(32 * dp), py = Math.round(20 * dp);
             card.setPadding(px, py, px, py);
             String time = DateFormat.getTimeFormat(ctx).format(new Date());
-            card.addView(text("MESSAGE FROM PHONE · " + time, 11, 500, 0x8CFFFFFF, 0.12f));
+            card.addView(text("PESAN DARI HP · " + time, 11, 500, 0x8CFFFFFF, 0.12f));
             TextView body = text(text, 26, 400, 0xFFFFFFFF, 0f);
             body.setMaxWidth(Math.round(560 * dp));
             body.setLineSpacing(0, 1.15f);

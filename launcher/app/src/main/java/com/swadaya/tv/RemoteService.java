@@ -52,7 +52,7 @@ public class RemoteService extends Service implements LauncherSettings.Listener 
     public void onCreate() {
         super.onCreate();
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Phone remote", NotificationManager.IMPORTANCE_MIN));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Remote HP", NotificationManager.IMPORTANCE_MIN));
         startForeground(1, notification());
         accessibilityKeeper = new AccessibilityKeeper(this);
         accessibilityKeeper.start();
@@ -76,8 +76,8 @@ public class RemoteService extends Service implements LauncherSettings.Listener 
         boolean on = LauncherSettings.flag(this, LauncherSettings.REMOTE);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_home)
-                .setContentTitle("Phone remote")
-                .setContentText(on ? "Port " + RemoteServer.PORT : "Off")
+                .setContentTitle("Remote HP")
+                .setContentText(on ? "Port " + RemoteServer.PORT : "Nonaktif")
                 .build();
     }
 

@@ -312,23 +312,43 @@ final class Weather {
         return CLOUD; // cloudy, berawan, fog, anything new
     }
 
-    /** The outlook in a line: BMKG already gives it in English ("Partly Cloudy", "Light Rain"). */
+    /** The outlook in a line: BMKG's description ("Partly Cloudy", "Light Rain") in Indonesian. */
     static String outlook(Day d) {
-        return d.summary.trim();
+        return terjemah(d.summary);
     }
 
-    /** One word or two for a part of the day: "Storms", "Rain", "Cloudy", "Fair". */
-    static String word(String phrase) {
-        switch (kind(phrase)) {
-            case SUN: return "Fair";
-            case STORM: return "Storms";
-            case RAIN: return "Rain";
-            case HAZE: return "Hazy";
-            default: return phrase.trim();
+    /** BMKG's English description in Indonesian; one this list doesn't know passes through as-is. */
+    static String terjemah(String desc) {
+        switch (desc.trim().toLowerCase(Locale.ROOT)) {
+            case "sunny": case "clear": case "clear sky": return "Cerah";
+            case "partly cloudy": return "Cerah berawan";
+            case "mostly cloudy": case "cloudy": return "Berawan";
+            case "overcast": return "Mendung";
+            case "light rain": return "Hujan ringan";
+            case "moderate rain": return "Hujan sedang";
+            case "heavy rain": return "Hujan lebat";
+            case "rain": return "Hujan";
+            case "thunderstorm": case "thunderstorms": return "Hujan petir";
+            case "drizzle": return "Gerimis";
+            case "fog": case "haze": return "Berkabut";
+            case "smoke": return "Berasap";
+            case "snow": return "Salju";
+            default: return desc.trim();
         }
     }
 
-    /** For the card's small label: "Storms", "Rain", "Cloudy", "Fair". */
+    /** One word or two for a part of the day: "Hujan petir", "Hujan", "Berawan", "Cerah". */
+    static String word(String phrase) {
+        switch (kind(phrase)) {
+            case SUN: return "Cerah";
+            case STORM: return "Hujan petir";
+            case RAIN: return "Hujan";
+            case HAZE: return "Berkabut";
+            default: return terjemah(phrase);
+        }
+    }
+
+    /** For the card's small label: "Hujan petir", "Hujan", "Berawan", "Cerah". */
     static String shortOutlook(Day d) {
         return word(d.summary);
     }
@@ -348,9 +368,9 @@ final class Weather {
 
     /** The US EPA's AQI bands, names (short for the card) and colours. */
     static final int[] US_TOP = {50, 100, 150, 200, 300, 500};
-    static final String[] US_BANDS = {"Good", "Moderate", "Unhealthy for sensitive groups", "Unhealthy",
-            "Very unhealthy", "Hazardous"};
-    static final String[] US_SHORT = {"Good", "Moderate", "Sensitive", "Unhealthy", "V. unhealthy", "Hazardous"};
+    static final String[] US_BANDS = {"Baik", "Sedang", "Tidak sehat untuk kelompok sensitif", "Tidak sehat",
+            "Sangat tidak sehat", "Berbahaya"};
+    static final String[] US_SHORT = {"Baik", "Sedang", "Sensitif", "Tidak sehat", "Sgt tidak sehat", "Berbahaya"};
     static final int[] US_COLORS = {GREEN, YELLOW, ORANGE, RED, PURPLE, MAROON};
 
     /** PM2.5 (µg/m³) bands, the same breakpoints the US AQI uses for PM2.5. */

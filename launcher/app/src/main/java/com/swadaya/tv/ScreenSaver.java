@@ -114,9 +114,9 @@ final class ScreenSaver {
 
     /** "Prayer time", "Live log", "Globe", or the other screen saver's own name. */
     static String label(Context ctx, ComponentName c) {
-        if (c == null) return "None";
-        if (c.equals(prayer(ctx))) return "Prayer time";
-        if (c.equals(log(ctx))) return "Live log";
+        if (c == null) return "Tidak ada";
+        if (c.equals(prayer(ctx))) return "Waktu salat";
+        if (c.equals(log(ctx))) return "Log langsung";
         if (c.equals(globe(ctx))) return "Globe";
         try {
             return String.valueOf(ctx.getPackageManager().getServiceInfo(c, 0).loadLabel(ctx.getPackageManager()));
