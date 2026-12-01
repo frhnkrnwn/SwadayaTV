@@ -66,7 +66,7 @@ Device and memory alerts, and a new TV Home version, also slide in a short banne
 
 A thin bar over every other app: **network speed** (`↓ 1.2 Mb  ↑ 34 Kb`), **uptime** (`23h6m`, or `2d1h55m`), a **clock** with seconds (`15:05:36`, always 24-hour) and **elapsed time** since you left the home screen (`04:07`, or `1:04:07` past an hour; it starts again when you go back home or the screen turns off). Turn it on in **Settings → Info overlay → Show over apps**; it's off by default.
 
-- **Never on the home screen** (which has its own clock and System card), and not while the screen is off. It comes back as soon as an app is in front, and over [Live TV](#live-tv) while it plays full screen (it goes again when full screen closes).
+- **Never on the home screen** (which has its own clock and System card), and not while the screen is off. It comes back as soon as an app is in front.
 - **Options:** what the left, centre and right show (any of the four, or nothing), top or bottom of the screen, text size (Tiny 10 / Small 12 / Medium 14 / Large 18), and a dark see-through background. The phone remote's Settings tab has the same options.
 - **Speed** is all traffic in and out of the TV (`TrafficStats`), in decimal bits per second, updated every 2 s.
 - **Cost:** it ticks once a second only while it's showing. On the home screen, with the screen off or switched off, nothing runs.
@@ -180,7 +180,7 @@ Under the System card, in the Most used card's place (which comes back when play
 
 ## Running apps (Up from the top bar)
 
-Press **Up** on the top bar and the home screen slides away. A screen with three borderless columns comes down from above. Column 1 lists the running apps; columns 2 and 3 are empty for now. **Up** on the first row opens [Live TV](#live-tv) above it.
+Press **Up** on the top bar and the home screen slides away. A screen with three borderless columns comes down from above. Column 1 lists the running apps; columns 2 and 3 are empty for now.
 
 - **What's listed:** apps you can launch that have a process right now (from `dumpsys activity lru`, which uses the `DUMP` permission). Each row shows the icon, name, memory and state: **On screen**, **Service** (playing or running a foreground service), **Recent** or **Cached**. The most active apps come first, then the biggest.
 - **Left out:** the launcher itself, and apps with an enabled accessibility service (Button Mapper). Closing Button Mapper would stop the remote's remapped buttons.
@@ -189,21 +189,6 @@ Press **Up** on the top bar and the home screen slides away. A screen with three
 - **USB debugging on:** force close runs `am force-stop` over the launcher's loopback ADB connection, so it closes anything, including apps that are playing. Memory (resident size, from `/proc/<pid>/status`) is read the same way.
 - **USB debugging off:** the launcher can only use Android's background kill (`KILL_BACKGROUND_PROCESSES`). It can't stop apps that are on screen or running a service, and the screen says so. Memory isn't shown.
 - **Refresh:** the list is read when the screen opens and after each close. Nothing runs while the screen is closed.
-
-## Live TV
-
-The screen above Running apps (**Up** on its first row) plays Indonesian free-to-air television over HLS: **TVRI** and **Metro TV**. There is no account, no web page and no DRM. Turn the screen, and each station, on or off in **Settings → Live TV**.
-
-- **Channels:** TVRI Nasional, Metro TV, TVRI World, then TVRI's regional stations (Aceh, Bali, Bangka Belitung, Bengkulu, Jawa Tengah, Kalimantan Tengah, Sulawesi Tengah, Jawa Timur, Kalimantan Timur, Nusa Tenggara Timur, Gorontalo, Jakarta, Jambi, Lampung, Maluku, Sulawesi Utara, Sumatra Utara, Papua, Riau, Kalimantan Selatan, Sulawesi Selatan, Sumatra Selatan, Sulawesi Tenggara, Jawa Barat, Kalimantan Barat, Nusa Tenggara Barat, Papua Barat, Sulawesi Barat, Sumatra Barat and Yogyakarta). Stations switched off are left out and the list closes up. Each row shows the channel's logo; **● LIVE** marks the one playing. The list scrolls to keep the selected channel in view.
-- **Video:** the selected channel plays on the right, with sound, in Android's own HLS player. Below it the channel name, **LIVE** and the logo; the next/now cards stay empty because there are no listings.
-- **Nothing plays until OK.** Up/Down only browse: the video stays on the channel you're watching (an **OK Watch …** tag says what OK will switch to). The screen opens on the last channel watched, showing **Press OK to watch**.
-- **Remote:** **OK** on a channel plays it in the preview; **OK** again goes full screen. **Back** leaves full screen and returns focus to the channel list, then returns to Running apps. **CH+ / CH−** switch channel straight away. **Left** opens the hourly timetable.
-- **Full screen:** Up/Down browse channels in the banner and **OK** switches to the one shown; without OK the banner goes back to the channel that's on when it hides after 5 seconds.
-- **Hourly timetable:** the guide opens, but these free streams publish no EPG, so the timeline has no programme titles. Nothing is fetched for it.
-- **How it plays:** each channel is a public HLS playlist from TVRI's own streaming servers (`ott-balancer.tvri.go.id`) or Metro TV's (`edge.medcom.id`), played by Android's media framework. No WebView, no sign-in and no Widevine licence is involved, so it also works on TVs whose System WebView is disabled or out of date.
-- **Memory and CPU:** the player exists only while the screen is open. It is released when you leave the screen or open another app, and starts again when you come back. The last channel is remembered. In full screen nothing behind the picture is drawn.
-- **When it can't play:** after 45 seconds without a picture (no network, channel off air) the video says so; choose the channel again to retry.
-- **No USB debugging needed.**
 
 ## Speed test
 
@@ -244,7 +229,6 @@ The gear at the end of the top bar opens the launcher's Settings: categories on 
 | Phone remote | Remote on/off (the banner and bell keep working when it's off), its address, forget all paired phones (press OK twice), and each paired phone with when it was last used and its own Forget (OK twice) |
 | Button Mapper | The buttons with new actions, Add a button (press it), Add the Back button, long-press time (Short / Medium / Long), double-press time (Fast / Medium / Slow); see [Button Mapper](#button-mapper) |
 | Running apps | Apps hidden from the running-apps screen; OK shows one again |
-| Live TV | The Live TV screen on/off; each Indonesian station on/off (all on by default). The phone remote has the same switches |
 | Speed test | Test from fast.com, Run speed test (download + latency, live while it runs), the last run's latency, and the last 10 results. See [Speed test](#speed-test) |
 | About | Version, install time, APK size, Check for updates (shows the last check's answer, from here or the bell's daily check: "You have the latest version", or the row becomes "Update to x.y.z" to download and install it, settings kept), TV settings |
 

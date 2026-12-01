@@ -49,20 +49,20 @@ final class SettingsScreen {
     private static final int TOGGLE = 0, CHOICE = 1, PICKER = 2, ACTION = 3, INFO = 4, CHECK = 5;
 
     private static final int HOME = 0, PRAYER = 1, WEATHER = 2, USAGE = 3, SAVER = 4, NET = 5, ALERTS = 6, STATUS = 7,
-            REMOTE = 8, BUTTONS = 9, HIDDEN = 10, LIVE = 11, SPEED = 12, MISC = 13, ABOUT = 14;
+            REMOTE = 8, BUTTONS = 9, HIDDEN = 10, SPEED = 11, MISC = 12, ABOUT = 13;
     private static final String[] CATS = {"Beranda", "Waktu salat", "Cuaca", "Paling sering dipakai", "Screen saver",
             "Net traffic", "Notifikasi", "Overlay info", "Remote HP", "Pemetaan tombol", "Aplikasi berjalan",
-            "TV Langsung", "Tes kecepatan", "Lainnya", "Tentang"};
+            "Tes kecepatan", "Lainnya", "Tentang"};
     private static final String[] CAT_SUBS = {"Kartu, jam, dan wallpaper", "Zona dan kartu",
             "Prakiraan dan kualitas udara", "Aplikasi teratasmu minggu ini", "Yang ditampilkan TV saat diam",
             "Ke mana aplikasi TV terhubung", "Apa yang diberitahukan lonceng",
             "Kecepatan, waktu aktif, dan jam di atas aplikasi", "Kendali TV dari HP-mu",
             "Aksi baru untuk tombol remote", "Aplikasi yang disembunyikan dari daftar",
-            "Saluran dan stasiun", "Kecepatan unduh dan latensi", "Kompatibilitas dan aksesibilitas", "Versi dan pengaturan TV"};
+            "Kecepatan unduh dan latensi", "Kompatibilitas dan aksesibilitas", "Versi dan pengaturan TV"};
     private static final int[] CAT_ICONS = {R.drawable.ic_tv, R.drawable.ic_crescent, R.drawable.ic_storm,
             R.drawable.ic_chart, R.drawable.ic_screensaver, R.drawable.ic_signal, R.drawable.ic_bell,
             R.drawable.ic_status_bar, R.drawable.ic_phone, R.drawable.ic_remote_buttons, R.drawable.ic_ram,
-            R.drawable.ic_tv, R.drawable.ic_speed, R.drawable.ic_settings, R.drawable.ic_info};
+            R.drawable.ic_speed, R.drawable.ic_settings, R.drawable.ic_info};
     /** Net traffic's connection list updates this often while it's on screen. */
     private static final long NET_REFRESH_MS = 3_000;
     private static final String LIVE_TV = "com.mediatek.wwtv.tvcenter";
@@ -459,7 +459,7 @@ final class SettingsScreen {
             } else if (!pro) {
                 showProDialog("Net Traffic adalah fitur Pro",
                         "Aktifkan SwadayaTV untuk memakai monitor Net traffic. "
-                                + "Semua fitur lain — launcher, remote HP, Live TV, Globe — tetap gratis. "
+                                + "Semua fitur lain — launcher, remote HP, Globe — tetap gratis. "
                                 + "Aktivasi ini juga bentuk dukungan untuk pengembang.");
             } else {
                 host.startNetTraffic();
@@ -798,7 +798,7 @@ final class SettingsScreen {
             case REMOTE: remoteRows(out); break;
             case BUTTONS: buttonRows(out); break;
             case HIDDEN: hiddenRows(out); break;
-            case LIVE: liveRows(out); break;
+
             case SPEED: speedRows(out); break;
             case MISC: miscRows(out); break;
             default: aboutRows(out); break;
@@ -1380,19 +1380,6 @@ final class SettingsScreen {
         if (out.isEmpty()) {
             Row r = new Row(INFO, "Tidak ada aplikasi tersembunyi");
             r.sub = "Tahan OK pada aplikasi di layar aplikasi berjalan (Atas dari bar atas) untuk menyembunyikannya";
-            out.add(r);
-        }
-    }
-
-    /** Live TV: the screen on or off, and each Indonesian station on or off. */
-    private void liveRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.LIVE_TV, "Layar TV Langsung",
-                "Atas dari aplikasi pertama di layar aplikasi berjalan"));
-        boolean first = true;
-        for (LiveChannels.Channel c : LiveChannels.ALL) {
-            Row r = toggle(LauncherSettings.stationKey(c.slug), c.name, c.site.label);
-            if (first) r.heading = "Stasiun";
-            first = false;
             out.add(r);
         }
     }
