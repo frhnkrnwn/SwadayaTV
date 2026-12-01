@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -67,7 +70,7 @@ final class SoccerPanel {
 
     private TextView judulKartu() {
         TextView title = teks("Sepak bola \u00b7 " + league.name, 12, DIM, 400);
-        title.setPadding(0, 0, 0, px(6));
+        title.setPadding(0, 0, 0, px(3));
         return title;
     }
 
@@ -116,7 +119,6 @@ final class SoccerPanel {
         boolean kandang = SoccerParse.samaTim(fav, next.home);
 
         LinearLayout blok = kolom();
-        blok.setPadding(0, px(1), 0, 0);
 
         LinearLayout barisA = baris();
         barisA.addView(lencana(fav, favRow), new LinearLayout.LayoutParams(px(32), px(32)));
@@ -141,12 +143,18 @@ final class SoccerPanel {
             hitung = mundur.isEmpty() ? "Kick-off " + SoccerData.jam(next.utcTime)
                     : "Kick-off dalam " + mundur;
         }
-        TextView hitungV = teks(hitung, 12, GOLD, 600);
-        hitungV.setPadding(0, px(3), 0, 0);
+        // Hitung mundur + tanggal digabung satu baris (hemat satu baris penuh demi
+        // ruang klasemen; bagian tanggal diwarnai redup lewat span).
+        String gabung = hitung + " \u00b7 " + SoccerData.tanggalJam(next.utcTime);
+        TextView hitungV = teks(gabung, 12, GOLD, 600);
+        SpannableString ss = new SpannableString(gabung);
+        ss.setSpan(new ForegroundColorSpan(DIM), hitung.length(), gabung.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        hitungV.setText(ss);
+        hitungV.setSingleLine(true);
+        hitungV.setEllipsize(TextUtils.TruncateAt.END);
+        hitungV.setPadding(0, px(2), 0, 0);
         blok.addView(hitungV);
-
-        TextView tanggal = teks(SoccerData.tanggalJam(next.utcTime), 11, DIM, 400);
-        blok.addView(tanggal);
 
         List<Integer> form = SoccerParse.formTerakhir(data, fav);
         if (!form.isEmpty()) blok.addView(barisForm(form));
@@ -177,14 +185,14 @@ final class SoccerPanel {
                 + last.awayScore + " " + last.away, 11, 0xD9FFFFFF, 400);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setPadding(0, px(3), 0, 0);
+        t.setPadding(0, px(2), 0, 0);
         return t;
     }
 
     /** "FORM" + lencana M (menang, hijau) / S (seri, abu) / K (kalah, merah), kronologis. */
     private LinearLayout barisForm(List<Integer> form) {
         LinearLayout baris = baris();
-        baris.setPadding(0, px(4), 0, 0);
+        baris.setPadding(0, px(2), 0, 0);
         TextView label = teks("FORM", 9, DIM, 700);
         label.setLetterSpacing(0.06f);
         baris.addView(label);
@@ -251,7 +259,7 @@ final class SoccerPanel {
 
     private void blokKlasemen(List<SoccerParse.Baris> baris) {
         LinearLayout blok = kolom();
-        blok.setPadding(0, px(5), 0, 0);
+        blok.setPadding(0, px(2), 0, 0);
 
         LinearLayout head = baris();
         head.addView(sel("#", 22, 9, DIM, 700, Gravity.START));
@@ -266,7 +274,7 @@ final class SoccerPanel {
                 TextView titik = teks("\u00b7 \u00b7 \u00b7", 10, DIM, 400);
                 titik.setGravity(Gravity.CENTER);
                 blok.addView(titik, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, px(10)));
+                        ViewGroup.LayoutParams.MATCH_PARENT, px(8)));
                 continue;
             }
             SoccerParse.Row r = b.row;
