@@ -83,7 +83,6 @@ final class RemoteSettings {
                 toggle(LauncherSettings.SHOW_WEATHER, "Kartu cuaca",
                         "Prakiraan dan kualitas udara hari ini di layar beranda")));
         cats.put(category("Paling sering dipakai", "Aplikasi teratas kamu minggu ini",
-                toggle(LauncherSettings.SHOW_USAGE, "Kartu paling sering dipakai", "5 aplikasi teratas kamu minggu ini di layar beranda"),
                 choice(LauncherSettings.WEEK_START, "Minggu dimulai hari", "Dihitung sejak hari itu sampai hari ini",
                         new int[] {1, 7}, new String[] {"Senin", "Minggu"}),
                 row("apps", LauncherSettings.USAGE_EXCLUDED, "Kecualikan",
