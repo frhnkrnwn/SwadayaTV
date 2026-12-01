@@ -614,20 +614,24 @@ final class SoccerParse {
     }
 
     /**
-     * Baris yang ditampilkan kartu: 5 teratas; tim favorit di luar 5 besar tetap tampil
+     * Baris yang ditampilkan kartu: 4 teratas; tim favorit di luar 4 besar tetap tampil
      * sebagai baris terpisah ter-highlight sesudah pemisah, di posisi sebenarnya.
+     * Bila favorit berada di 4 besar, jendelanya diperlebar menjadi 5 teratas supaya
+     * posisi favorit terlihat tanpa pemisah. Total baris (termasuk pemisah) tidak
+     * pernah lebih dari 6, supaya seluruh kartu muat di maxHeight-nya tanpa terpotong.
      */
     static List<Baris> barisKlasemen(Data d, String fav) {
         List<Baris> out = new ArrayList<>();
         if (d == null) return out;
         List<Row> urut = urutPeringkat(d);
         Row favRow = barisFavorit(d, fav);
-        int n = Math.min(5, urut.size());
+        int idxFav = favRow == null ? -1 : urut.indexOf(favRow);
+        int n = Math.min(idxFav >= 0 && idxFav < 4 ? 5 : 4, urut.size());
         for (int i = 0; i < n; i++) {
             Row r = urut.get(i);
             out.add(new Baris(r, r == favRow, false));
         }
-        if (favRow != null && urut.indexOf(favRow) >= 5) {
+        if (idxFav >= 4) {
             out.add(new Baris(null, false, true));
             out.add(new Baris(favRow, true, false));
         }

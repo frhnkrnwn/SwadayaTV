@@ -52,18 +52,10 @@ public final class TrafficVpnService extends VpnService {
 
     @Override public int onStartCommand(Intent intent, int flags, int id) {
         if (intent != null && STOP.equals(intent.getAction())) { requestStop(); return START_NOT_STICKY; }
-        if (owned) return START_NOT_STICKY;
-        if (VpnService.prepare(this) != null) { // approval withdrawn meanwhile
-            TrafficMonitor.preparing = false;
-            stopSelf(); return START_NOT_STICKY;
-        }
-        if (!BUSY.compareAndSet(false, true)) { stopSelf(); return START_NOT_STICKY; } // already running
-        owned = true;
-        stop = false;
-        connectivity = getSystemService(ConnectivityManager.class);
-        watchNetwork();
-        TrafficMonitor.preparing = true;
-        TrafficMonitor.status = "Memulai…";
+        // Started via startForegroundService: Android kills the whole process when startForeground
+        // is not called within a few seconds, so go foreground FIRST — before any check below that
+        // can bail out (approval withdrawn, tunnel already running). A bail-out then only has to
+        // undo this call; skipping it used to crash-loop the launcher itself (black home screen).
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("traffic", "Monitor lalu lintas lokal", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class)
@@ -75,6 +67,19 @@ public final class TrafficVpnService extends VpnService {
                 .setContentIntent(open).addAction(new Notification.Action.Builder(null, "Berhenti", end).build())
                 .setOngoing(true).build();
         startForeground(8, notification);
+        if (owned) return START_NOT_STICKY;
+        if (VpnService.prepare(this) != null) { // approval withdrawn meanwhile
+            TrafficMonitor.preparing = false;
+            stopForeground(true);
+            stopSelf(); return START_NOT_STICKY;
+        }
+        if (!BUSY.compareAndSet(false, true)) { stopForeground(true); stopSelf(); return START_NOT_STICKY; } // already running
+        owned = true;
+        stop = false;
+        connectivity = getSystemService(ConnectivityManager.class);
+        watchNetwork();
+        TrafficMonitor.preparing = true;
+        TrafficMonitor.status = "Memulai…";
         worker = new Thread(this::run, "traffic-forward");
         worker.start();
         return START_NOT_STICKY;

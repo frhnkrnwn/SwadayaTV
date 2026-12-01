@@ -44,6 +44,9 @@ final class TrafficMonitor {
         if (running || preparing) return;
         if (!LauncherSettings.flag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON)) return;
         if (Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) return;
+        // Another VPN (e.g. an always-on one) holding the slot makes prepare() ask for approval
+        // again: do not even start the service then — auto-start stays silent and tries next time.
+        if (android.net.VpnService.prepare(ctx) != null) return;
         start(ctx);
     }
 

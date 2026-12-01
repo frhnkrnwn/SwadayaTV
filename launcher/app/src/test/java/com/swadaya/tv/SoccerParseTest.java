@@ -50,36 +50,92 @@ public class SoccerParseTest {
         return d;
     }
 
-    @Test
-    public void favoritDiLuarLimaBesarTetapTampilTerpisah() {
-        List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel8(), "Chelsea");
-        assertEquals(7, b.size()); // 5 besar + pemisah + baris favorit
-        assertTrue(b.get(5).pemisah);
-        assertTrue(b.get(6).favorit);
-        assertEquals("Chelsea", b.get(6).row.name);
-        assertEquals(7, b.get(6).row.rank);
-        for (int i = 0; i < 5; i++) assertFalse(b.get(i).favorit);
+    /** Klasemen 12 tim; Chelsea di peringkat 11 (jauh di luar 4 besar). */
+    private static SoccerParse.Data tabel12() {
+        SoccerParse.Data d = new SoccerParse.Data();
+        d.table.add(row(1, "Arsenal", 12, 29));
+        d.table.add(row(2, "Manchester City", 12, 23));
+        d.table.add(row(3, "Brighton & Hove Albion", 12, 22));
+        d.table.add(row(4, "Liverpool", 12, 22));
+        d.table.add(row(5, "AFC Bournemouth", 12, 21));
+        d.table.add(row(6, "Brentford", 12, 20));
+        d.table.add(row(7, "Tottenham Hotspur", 12, 19));
+        d.table.add(row(8, "Newcastle United", 12, 18));
+        d.table.add(row(9, "Aston Villa", 12, 17));
+        d.table.add(row(10, "Fulham", 12, 16));
+        d.table.add(row(11, "Chelsea", 12, 15));
+        d.table.add(row(12, "Everton", 12, 12));
+        return d;
+    }
+
+    private static void tanpaPemisah(List<SoccerParse.Baris> b) {
+        for (SoccerParse.Baris x : b) assertFalse(x.pemisah);
     }
 
     @Test
-    public void favoritDiLimaBesarTerhighlightDiTempatnya() {
+    public void favoritDiLuarEmpatBesarTetapTampilTerpisah() {
+        List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel8(), "Chelsea");
+        assertEquals(6, b.size()); // 4 besar + pemisah + baris favorit
+        assertTrue(b.get(4).pemisah);
+        assertTrue(b.get(5).favorit);
+        assertEquals("Chelsea", b.get(5).row.name);
+        assertEquals(7, b.get(5).row.rank);
+        for (int i = 0; i < 4; i++) assertFalse(b.get(i).favorit);
+    }
+
+    @Test
+    public void favoritPeringkatSatuDiJendelaLimaBesar() {
+        List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel12(), "Arsenal");
+        assertEquals(5, b.size());
+        tanpaPemisah(b);
+        assertTrue(b.get(0).favorit);
+        assertEquals(1, b.get(0).row.rank);
+        for (int i = 1; i < 5; i++) assertFalse(b.get(i).favorit);
+    }
+
+    @Test
+    public void favoritPeringkatEmpatDiJendelaLimaBesar() {
         List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel8(), "Liverpool");
         assertEquals(5, b.size());
+        tanpaPemisah(b);
         assertTrue(b.get(3).favorit);
         assertEquals(4, b.get(3).row.rank);
     }
 
     @Test
-    public void tanpaFavoritHanyaLimaBesar() {
+    public void favoritPeringkatLimaTampilTerpisah() {
+        List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel12(), "AFC Bournemouth");
+        assertEquals(6, b.size()); // 4 besar + pemisah + baris favorit
+        assertTrue(b.get(4).pemisah);
+        assertTrue(b.get(5).favorit);
+        assertEquals(5, b.get(5).row.rank);
+        for (int i = 0; i < 4; i++) assertFalse(b.get(i).favorit);
+    }
+
+    @Test
+    public void favoritPeringkatSebelasTampilTerpisah() {
+        List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel12(), "Chelsea");
+        assertEquals(6, b.size()); // 4 besar + pemisah + baris favorit
+        assertTrue(b.get(4).pemisah);
+        assertTrue(b.get(5).favorit);
+        assertEquals("Chelsea", b.get(5).row.name);
+        assertEquals(11, b.get(5).row.rank);
+        for (int i = 0; i < 4; i++) assertFalse(b.get(i).favorit);
+    }
+
+    @Test
+    public void tanpaFavoritHanyaEmpatBesar() {
         List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel8(), "");
-        assertEquals(5, b.size());
+        assertEquals(4, b.size());
+        tanpaPemisah(b);
         for (SoccerParse.Baris x : b) assertFalse(x.favorit);
     }
 
     @Test
     public void favoritTidakDitemukanTidakMengarangBaris() {
         List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel8(), "Persib Bandung");
-        assertEquals(5, b.size());
+        assertEquals(4, b.size());
+        tanpaPemisah(b);
         for (SoccerParse.Baris x : b) assertFalse(x.favorit);
         assertNull(SoccerParse.barisFavorit(tabel8(), "Persib Bandung"));
     }
