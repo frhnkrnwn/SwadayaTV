@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -303,7 +304,7 @@ final class RemoteApi {
                 }
                 return;
             case "/api/screenshot":
-                screenshot(out);
+                screenshot(out, query.get("w"));
                 return;
             case "/api/settings":
                 if ("POST".equals(method)) {
@@ -681,15 +682,27 @@ final class RemoteApi {
     }
 
     /**
-     * The TV's screen as a PNG, for the phone's Screenshot button. Apps can't capture other apps,
-     * so it runs `screencap` as the shell user over the loopback ADB connection (USB debugging on).
-     * It writes to a file and reads it back: on this TV screencap's stdout carries vendor log noise.
-     * DRM-protected video (Netflix, etc.) comes out black.
+     * The TV's screen, for the phone's Screenshot button and its live view. Apps can't capture
+     * other apps, so it runs `screencap` as the shell user over the loopback ADB connection
+     * (USB debugging on). It writes to a file and reads it back: on this TV screencap's stdout
+     * carries vendor log noise. DRM-protected video (Netflix, etc.) comes out black.
+     *
+     * <p>Without parameters the full PNG is served. With {@code ?w=<px>} the shot is shrunk
+     * to that width and re-encoded as JPEG (see {@link #scaledJpeg}): the live view polls this
+     * every couple of seconds, and a full 1080p PNG is a megabyte or more per frame.
      */
-    private void screenshot(OutputStream out) throws IOException {
+    private void screenshot(OutputStream out, String wParam) throws IOException {
         if (adbKeys.state() != AdbKeys.State.READY) {
             Http.json(out, adbReason());
             return;
+        }
+        int targetW = 0;
+        if (wParam != null) {
+            try {
+                targetW = Integer.parseInt(wParam.trim());
+            } catch (NumberFormatException ignored) {
+                // A garbled width just means the full PNG, like no parameter at all.
+            }
         }
         byte[] png = null;
         synchronized (shotLock) {
@@ -710,8 +723,36 @@ final class RemoteApi {
                 f.delete();
             }
         }
-        if (png == null) Http.json(out, 500, Http.err("Tidak bisa mengambil tangkapan layar. Coba lagi."));
+        if (png == null) {
+            Http.json(out, 500, Http.err("Tidak bisa mengambil tangkapan layar. Coba lagi."));
+            return;
+        }
+        byte[] jpg = targetW > 0 ? scaledJpeg(png, targetW) : null;
+        if (jpg != null) Http.send(out, 200, "image/jpeg", jpg, "no-store");
         else Http.send(out, 200, "image/png", png, "no-store");
+    }
+
+    /**
+     * The captured PNG shrunk to {@code targetW} wide (aspect kept, never upscaled — the maths
+     * is {@link ShotScale}) and re-encoded as JPEG at quality 75. Null when the PNG can't be
+     * decoded or is already that small; the caller then serves the PNG as-is.
+     */
+    private byte[] scaledJpeg(byte[] png, int targetW) {
+        Bitmap src = BitmapFactory.decodeByteArray(png, 0, png.length);
+        if (src == null) return null;
+        try {
+            int[] size = ShotScale.fit(src.getWidth(), src.getHeight(), targetW);
+            if (size[0] == src.getWidth() && size[1] == src.getHeight()) return null;
+            Bitmap scaled = Bitmap.createScaledBitmap(src, size[0], size[1], true);
+            try {
+                ByteArrayOutputStream jpg = new ByteArrayOutputStream();
+                return scaled.compress(Bitmap.CompressFormat.JPEG, 75, jpg) ? jpg.toByteArray() : null;
+            } finally {
+                if (scaled != src) scaled.recycle();
+            }
+        } finally {
+            src.recycle();
+        }
     }
 
     /** Why a key that needs ADB can't be sent right now. */
