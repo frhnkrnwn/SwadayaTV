@@ -57,9 +57,9 @@ final class AccessibilityKeeper {
     }
 
     static String status(Context ctx) {
-        if (RemoteAccessibilityService.isOn()) return "Connected";
-        if (!enabled(ctx)) return "Off";
-        return canRestore(ctx) ? "Waiting to restore" : "Needs WRITE_SECURE_SETTINGS from setup";
+        if (RemoteAccessibilityService.isOn()) return "Terhubung";
+        if (!enabled(ctx)) return "Nonaktif";
+        return canRestore(ctx) ? "Menunggu pemulihan" : "Perlu WRITE_SECURE_SETTINGS dari setup";
     }
 
     void start() {

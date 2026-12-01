@@ -62,16 +62,16 @@ public final class TrafficVpnService extends VpnService {
         connectivity = getSystemService(ConnectivityManager.class);
         watchNetwork();
         TrafficMonitor.preparing = true;
-        TrafficMonitor.status = "Starting…";
+        TrafficMonitor.status = "Memulai…";
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("traffic", "Local traffic monitor", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel("traffic", "Monitor lalu lintas lokal", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class)
                 .setAction(MainActivity.ACTION_NET_TRAFFIC).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent end = PendingIntent.getService(this, 0, new Intent(this, TrafficVpnService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(this, "traffic").setSmallIcon(R.drawable.ic_home)
-                .setContentTitle("TV internet monitor")
-                .setContentText("Local VPN · last 30 minutes · tap to view or stop")
-                .setContentIntent(open).addAction(new Notification.Action.Builder(null, "Stop", end).build())
+                .setContentTitle("Monitor internet TV")
+                .setContentText("VPN lokal · 30 menit terakhir · ketuk untuk melihat atau berhenti")
+                .setContentIntent(open).addAction(new Notification.Action.Builder(null, "Berhenti", end).build())
                 .setOngoing(true).build();
         startForeground(8, notification);
         worker = new Thread(this::run, "traffic-forward");
@@ -91,7 +91,7 @@ public final class TrafficVpnService extends VpnService {
             while (!stop) {
                 android.net.Network net = latest != null ? latest : connectivity.getActiveNetwork();
                 ParcelFileDescriptor next = establish(connectivity.getLinkProperties(net));
-                if (next == null) throw new IllegalStateException("VPN approval was revoked");
+                if (next == null) throw new IllegalStateException("Izin VPN dicabut");
                 tunnel = next;
                 built = net;
                 setUnderlyingNetworks(net != null ? new android.net.Network[] {net} : null);
@@ -99,7 +99,7 @@ public final class TrafficVpnService extends VpnService {
                 if (!TrafficMonitor.running) {
                     TrafficMonitor.preparing = false;
                     TrafficMonitor.running = true;
-                    TrafficMonitor.status = "Capturing: the TV's connections go through the local VPN";
+                    TrafficMonitor.status = "Memantau: koneksi TV melewati VPN lokal";
                     LauncherSettings.setFlag(this, LauncherSettings.GLOBE_TRAFFIC, true);
                     TrafficGeo lookup = geo;
                     snapshots = new Thread(() -> publish(lookup), "traffic-country");
@@ -109,7 +109,7 @@ public final class TrafficVpnService extends VpnService {
                 if (!changed()) {
                     int result = nativeRun(tunnel.getFd());
                     if (stop || !changed()) {
-                        if (result != 0 && !stop) TrafficMonitor.status = "Monitor stopped: forwarding failed; normal network restored";
+                        if (result != 0 && !stop) TrafficMonitor.status = "Monitor berhenti: penerusan gagal; jaringan normal dipulihkan";
                         break;
                     }
                 }
@@ -121,7 +121,7 @@ public final class TrafficVpnService extends VpnService {
                 waitForVpnGone();
             }
         } catch (Throwable e) {
-            if (!stop) TrafficMonitor.status = "Monitor stopped: " + (e instanceof java.io.IOException
+            if (!stop) TrafficMonitor.status = "Monitor berhenti: " + (e instanceof java.io.IOException
                     ? e.getMessage() : e.getClass().getSimpleName() + ": " + e.getMessage());
         } finally {
             stop = true;
@@ -135,8 +135,8 @@ public final class TrafficVpnService extends VpnService {
             if (geo != null) geo.close();
             unwatchNetwork();
             TrafficMonitor.running = TrafficMonitor.preparing = TrafficMonitor.stopping = false;
-            if (TrafficMonitor.status.startsWith("Capturing") || TrafficMonitor.status.startsWith("Downloading")
-                    || TrafficMonitor.status.startsWith("Starting")) TrafficMonitor.status = "The connections below stay for 30 minutes";
+            if (TrafficMonitor.status.startsWith("Memantau") || TrafficMonitor.status.startsWith("Mengunduh")
+                    || TrafficMonitor.status.startsWith("Memulai")) TrafficMonitor.status = "Koneksi di bawah ini tersimpan selama 30 menit";
             BUSY.set(false);
             stopSelf();
         }
@@ -144,7 +144,7 @@ public final class TrafficVpnService extends VpnService {
 
     /** The tunnel on this network: its DNS servers, and IPv6 only if it has global IPv6. Null if revoked. */
     private ParcelFileDescriptor establish(LinkProperties link) {
-        Builder builder = new Builder().setSession("SwadayaTV · local internet monitor")
+        Builder builder = new Builder().setSession("SwadayaTV · monitor internet lokal")
                 .setMtu(1500).addAddress("10.111.0.1", 32);
         for (String route : TrafficRoutes.ipv4()) {
             String[] parts = route.split("/"); builder.addRoute(parts[0], Integer.parseInt(parts[1]));
@@ -268,7 +268,7 @@ public final class TrafficVpnService extends VpnService {
         // Android's own DNS lookups (plain on 53, Private DNS over TLS on 853) come from the system,
         // not an app: name them, and keep them apart from the system's other traffic.
         boolean dns = (port == 53 || port == 853) && (uid < android.os.Process.FIRST_APPLICATION_UID);
-        String app = dns ? "Android system (DNS)" : apps.get(uid);
+        String app = dns ? "Sistem Android (DNS)" : apps.get(uid);
         if (app == null) {
             app = label(uid);
             if (apps.size() >= 128) apps.clear();
@@ -282,14 +282,14 @@ public final class TrafficVpnService extends VpnService {
         if (uid == android.os.Process.myUid()) return "SwadayaTV";
         String[] names = uid < 0 ? null : getPackageManager().getPackagesForUid(uid);
         boolean system = uid >= 0 && uid < android.os.Process.FIRST_APPLICATION_UID;
-        if (names == null || names.length == 0) return system ? "Android system" : "Unknown app";
+        if (names == null || names.length == 0) return system ? "Sistem Android" : "Aplikasi tidak dikenal";
         // A shared identity (the system's uid 1000 is shared by 35 apps on a Mi TV: Android, Xiaomi's
         // services, TV settings…) can't say which of them connected: the first one's name would be a guess.
         if (names.length > 1) {
-            if (system) return "Android system";
+            if (system) return "Sistem Android";
             // Google Play services shares its identity with Google's framework and helpers: name it.
             for (String n : names) if ("com.google.android.gms".equals(n)) return label(n);
-            return label(names[0]) + " (shared)";
+            return label(names[0]) + " (bersama)";
         }
         return label(names[0]);
     }

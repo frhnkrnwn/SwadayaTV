@@ -100,39 +100,39 @@ public class RemoteWallpaperActivity extends Activity {
         text.setOrientation(LinearLayout.VERTICAL);
         root.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        text.addView(label("WALLPAPER · FROM YOUR PHONE", 12, 0xFF8FA096, 0.14f, false));
-        TextView title = label("Put your own photo behind the home screen", 30, 0xFFF2F5F0, 0f, true);
+        text.addView(label("WALLPAPER · DARI HP KAMU", 12, 0xFF8FA096, 0.14f, false));
+        TextView title = label("Pasang foto kamu sendiri sebagai latar beranda", 30, 0xFFF2F5F0, 0f, true);
         title.setPadding(0, dp(10), 0, 0);
         text.addView(title);
 
-        TextView steps = label("Scan the QR code with your phone's camera, or open the address, "
-                + "on the same Wi-Fi or network as the TV. Then enter the code below and pick a picture.",
+        TextView steps = label("Pindai kode QR dengan kamera HP kamu, atau buka alamatnya, "
+                + "pada Wi-Fi atau jaringan yang sama dengan TV. Lalu masukkan kode di bawah ini dan pilih gambar.",
                 16, 0xFFB9C4BC, 0f, false);
         steps.setLineSpacing(dp(6), 1f);
         steps.setPadding(0, dp(14), 0, dp(4));
         text.addView(steps);
 
         String ip = RemoteServer.lanIp(this);
-        TextView url = label(ip == null ? "No network address: connect the TV to Wi-Fi or Ethernet."
+        TextView url = label(ip == null ? "Tidak ada alamat jaringan: sambungkan TV ke Wi-Fi atau Ethernet."
                 : "http://" + ip + ":" + PORT, 22, 0xFF7FD4A0, 0f, true);
         url.setPadding(0, dp(14), 0, dp(22));
         text.addView(url);
 
-        text.addView(label("CODE ON THIS TV", 12, 0xFF8FA096, 0.14f, false));
+        text.addView(label("KODE DI TV INI", 12, 0xFF8FA096, 0.14f, false));
         codeView = label(code, 64, 0xFFFFFFFF, 0.18f, true);
         codeView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         codeView.setPadding(0, dp(2), 0, dp(10));
         text.addView(codeView);
 
-        TextView hint = label("Press OK on the TV remote for a new code.", 14, 0xFF8FA096, 0f, false);
+        TextView hint = label("Tekan OK di remote TV untuk kode baru.", 14, 0xFF8FA096, 0f, false);
         text.addView(hint);
 
         status = label("", 15, 0xFFE0A96D, 0f, false);
         status.setLineSpacing(dp(4), 1f);
         status.setPadding(0, dp(16), 0, 0);
         if (!FileApi.hasAllFilesAccess()) {
-            status.setText("All files access is off. Turn it on in Settings → About → All files access, "
-                    + "or the TV can't save pictures to its Wallpapers folder.");
+            status.setText("Akses semua file nonaktif. Aktifkan di Pengaturan → Tentang → Akses semua file, "
+                    + "kalau tidak TV tidak bisa menyimpan gambar ke folder Wallpapers-nya.");
         }
         text.addView(status);
 
@@ -188,8 +188,8 @@ public class RemoteWallpaperActivity extends Activity {
             server = new WebServer(this);
             server.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false);
         } catch (IOException e) {
-            status.setText("Couldn't start the upload page (port " + PORT + " is in use). "
-                    + "Another app on the TV is using that port; close it and open this screen again.");
+            status.setText("Tidak bisa membuka halaman unggah (port " + PORT + " sedang dipakai). "
+                    + "Aplikasi lain di TV memakai port itu; tutup aplikasi itu lalu buka layar ini lagi.");
             server = null;
         }
     }
@@ -207,18 +207,18 @@ public class RemoteWallpaperActivity extends Activity {
             // Only a plain IP address in Host: a name that resolves to the TV (DNS rebinding) can't
             // drive this page from a website the user happens to have open on the phone.
             if (!isIpHost(session.getHeaders().get("host"))) {
-                return page(Response.Status.FORBIDDEN, form("Open the address shown on the TV "
-                        + "(http://<TV's IP>:" + PORT + "), not a name."));
+                return page(Response.Status.FORBIDDEN, form("Buka alamat yang tampil di TV "
+                        + "(http://<IP TV>:" + PORT + "), bukan nama."));
             }
             try {
                 if (session.getMethod() == Method.GET) return page(Response.Status.OK, form(null));
                 if (session.getMethod() != Method.POST) {
-                    return page(Response.Status.METHOD_NOT_ALLOWED, form("Use the form on this page."));
+                    return page(Response.Status.METHOD_NOT_ALLOWED, form("Pakai formulir di halaman ini."));
                 }
                 return upload(session);
             } catch (Exception e) {
                 return page(Response.Status.INTERNAL_ERROR,
-                        form("The TV couldn't finish that: " + e.getMessage()));
+                        form("TV tidak bisa menyelesaikan itu: " + e.getMessage()));
             }
         }
 
@@ -230,7 +230,7 @@ public class RemoteWallpaperActivity extends Activity {
             }
             if (size > MAX_UPLOAD) {
                 return page(Response.Status.BAD_REQUEST,
-                        form("That picture is too big. Use one under 24 MB."));
+                        form("Gambar itu terlalu besar. Pakai yang di bawah 24 MB."));
             }
             Map<String, String> files = new HashMap<>();
             session.parseBody(files);
@@ -238,30 +238,30 @@ public class RemoteWallpaperActivity extends Activity {
             int check = owner.check(params.get("code"));
             if (check != 0) {
                 return page(Response.Status.FORBIDDEN, form(check == 2
-                        ? "Too many wrong codes. A new code is on the TV."
-                        : "That code doesn't match the one on the TV."));
+                        ? "Terlalu banyak kode salah. Kode baru sudah tampil di TV."
+                        : "Kode itu tidak cocok dengan yang di TV."));
             }
             String temp = files.get("picture");
-            if (temp == null) return page(Response.Status.BAD_REQUEST, form("Pick a picture first."));
+            if (temp == null) return page(Response.Status.BAD_REQUEST, form("Pilih gambar dulu."));
             File tmp = new File(temp);
             if (!tmp.isFile() || tmp.length() == 0) {
-                return page(Response.Status.BAD_REQUEST, form("Pick a picture first."));
+                return page(Response.Status.BAD_REQUEST, form("Pilih gambar dulu."));
             }
             if (extOf(tmp) == null) {
                 return page(Response.Status.BAD_REQUEST,
-                        form("That isn't a JPEG, PNG or WebP picture. Try another one."));
+                        form("Itu bukan gambar JPEG, PNG, atau WebP. Coba yang lain."));
             }
             if (!FileApi.hasAllFilesAccess()) {
-                return page(Response.Status.FORBIDDEN, form("The TV can't write its Wallpapers folder yet. "
-                        + "On the TV open Settings → About → All files access, turn it on, then try again."));
+                return page(Response.Status.FORBIDDEN, form("TV belum bisa menulis ke folder Wallpapers-nya. "
+                        + "Di TV buka Pengaturan → Tentang → Akses semua file, aktifkan, lalu coba lagi."));
             }
             File dir = Wallpapers.folder();
             if (!dir.isDirectory() && !dir.mkdirs()) {
-                return page(Response.Status.INTERNAL_ERROR, form("The TV couldn't open its Wallpapers folder."));
+                return page(Response.Status.INTERNAL_ERROR, form("TV tidak bisa membuka folder Wallpapers-nya."));
             }
             String name = save(tmp, dir, params.get("name"));
             if (name == null) {
-                return page(Response.Status.INTERNAL_ERROR, form("The TV couldn't save that picture."));
+                return page(Response.Status.INTERNAL_ERROR, form("TV tidak bisa menyimpan gambar itu."));
             }
             owner.runOnUiThread(() -> LauncherSettings.setWallpaper(owner, Wallpapers.FILE + name));
             return page(Response.Status.OK, done(name));
@@ -356,7 +356,7 @@ public class RemoteWallpaperActivity extends Activity {
         private String form(String error) {
             boolean canSave = FileApi.hasAllFilesAccess();
             return "<!doctype html><html lang=en><meta name=viewport content=\"width=device-width,initial-scale=1\">"
-                    + "<meta name=color-scheme content=dark><title>SwadayaTV wallpaper</title>"
+                    + "<meta name=color-scheme content=dark><title>Wallpaper SwadayaTV</title>"
                     + "<style>"
                     + "body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#0b0f0c;color:#eef2ee}"
                     + "h1{font-size:22px;margin:0 0 6px}p{margin:0 0 16px;color:#b9c4bc}"
@@ -368,31 +368,31 @@ public class RemoteWallpaperActivity extends Activity {
                     + "button{padding:16px;border:0;border-radius:12px;background:#2f7d5b;color:#fff;font-size:17px;font-weight:600}"
                     + ".err{padding:12px 14px;border-radius:12px;background:#3a2418;color:#ffcf9e;margin-bottom:16px}"
                     + ".ok{color:#9fe3bd}"
-                    + "</style><body><h1>Wallpaper from your phone</h1>"
-                    + "<p>SwadayaTV · same Wi-Fi as the TV.</p>"
+                    + "</style><body><h1>Wallpaper dari HP kamu</h1>"
+                    + "<p>SwadayaTV · Wi-Fi yang sama dengan TV.</p>"
                     + (error != null ? "<div class=err>" + escape(error) + "</div>" : "")
-                    + (canSave ? "" : "<div class=err>The TV's All files access is off: turn it on in the TV's "
-                    + "Settings → About → All files access before uploading.</div>")
+                    + (canSave ? "" : "<div class=err>Akses semua file di TV nonaktif: aktifkan di Pengaturan TV "
+                    + "→ Tentang → Akses semua file sebelum mengunggah.</div>")
                     + "<form method=post enctype=multipart/form-data>"
-                    + "<div><label for=code>Code on the TV</label>"
+                    + "<div><label for=code>Kode di TV</label>"
                     + "<input id=code name=code inputmode=numeric pattern=\"[0-9]{6}\" maxlength=6 "
                     + "autocomplete=off required placeholder=\"123456\"></div>"
-                    + "<div><label for=picture>Picture</label>"
+                    + "<div><label for=picture>Gambar</label>"
                     + "<input id=picture type=file name=picture accept=\"image/jpeg,image/png,image/webp\" required></div>"
-                    + "<button>Upload and set</button></form>"
-                    + "<p style=\"margin-top:18px\">JPEG, PNG or WebP, up to 24 MB. The picture goes to the TV's "
-                    + "Wallpapers folder and becomes the wallpaper straight away.</p></body></html>";
+                    + "<button>Unggah dan pasang</button></form>"
+                    + "<p style=\"margin-top:18px\">JPEG, PNG, atau WebP, sampai 24 MB. Gambar masuk ke folder "
+                    + "Wallpapers di TV dan langsung menjadi wallpaper.</p></body></html>";
         }
 
         private String done(String name) {
             return "<!doctype html><html lang=en><meta name=viewport content=\"width=device-width,initial-scale=1\">"
-                    + "<meta name=color-scheme content=dark><title>Wallpaper sent</title>"
+                    + "<meta name=color-scheme content=dark><title>Wallpaper terkirim</title>"
                     + "<style>body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#0b0f0c;"
                     + "color:#eef2ee}h1{font-size:22px;margin:0 0 8px}p{color:#b9c4bc}"
-                    + "a{color:#9fe3bd}</style><body><h1 class=ok>Uploaded</h1>"
-                    + "<p><strong>" + escape(name) + "</strong> is now the TV's wallpaper. "
-                    + "It also appears in the TV's Settings → Home screen → Wallpaper list.</p>"
-                    + "<p><a href=\"/\">Send another picture</a></p></body></html>";
+                    + "a{color:#9fe3bd}</style><body><h1 class=ok>Terunggah</h1>"
+                    + "<p><strong>" + escape(name) + "</strong> sekarang menjadi wallpaper TV. "
+                    + "Juga muncul di daftar Wallpaper pada Pengaturan TV → Beranda.</p>"
+                    + "<p><a href=\"/\">Kirim gambar lain</a></p></body></html>";
         }
 
         private static String escape(String s) {

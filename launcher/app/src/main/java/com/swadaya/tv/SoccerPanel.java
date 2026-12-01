@@ -31,7 +31,7 @@ final class SoccerPanel {
         int id = LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE);
         league = SoccerData.LEAGUES[0];
         for (SoccerData.League l : SoccerData.LEAGUES) if (l.id == id) { league = l; break; }
-        title.setText("Soccer \u00b7 " + league.name);
+        title.setText("Sepak bola \u00b7 " + league.name);
         title.setTextSize(12);
         title.setTextColor(0x8CFFFFFF);
         title.setPadding(0, 0, 0, 6);
@@ -41,12 +41,12 @@ final class SoccerPanel {
         body.setTextSize(13);
         body.setTextColor(0xFFFFFFFF);
         body.setGravity(Gravity.START);
-        body.setText("Loading\u2026");
+        body.setText("Memuat\u2026");
         root.addView(body);
 
         SoccerData.fetchAsync((android.app.Activity) ctx, league, (l, r) -> {
             if (r.data == null || r.data.table.isEmpty()) {
-                body.setText(r.error == null || r.error.isEmpty() ? "No data" : r.error);
+                body.setText(r.error == null || r.error.isEmpty() ? "Tidak ada data" : r.error);
                 return;
             }
             String fav = LauncherSettings.soccerTeam(ctx);
@@ -59,14 +59,14 @@ final class SoccerPanel {
                 boolean isFav = hasFav && row.name.toLowerCase(Locale.ROOT)
                         .contains(fav.toLowerCase(Locale.ROOT));
                 sb.append(isFav ? "\u2192 " : "   ").append(row.rank).append(". ").append(row.name)
-                        .append("  ").append(row.points).append(" pts").append(isFav ? "  \u2605" : "").append("\n");
+                        .append("  ").append(row.points).append(" poin").append(isFav ? "  \u2605" : "").append("\n");
             }
             if (hasFav) {
                 List<SoccerParse.Match> upcoming = SoccerParse.mendatang(r.data);
                 for (SoccerParse.Match m : upcoming) {
                     if (m.home.toLowerCase(Locale.ROOT).contains(fav.toLowerCase(Locale.ROOT))
                             || m.away.toLowerCase(Locale.ROOT).contains(fav.toLowerCase(Locale.ROOT))) {
-                        sb.append("\nNext: ").append(m.home).append(" vs ").append(m.away);
+                        sb.append("\nBerikutnya: ").append(m.home).append(" vs ").append(m.away);
                         if (m.utcTime > 0) sb.append(" (").append(SoccerData.jam(m.utcTime)).append(")");
                         break;
                     }

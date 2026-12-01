@@ -1,11 +1,11 @@
 <resources>
     <string name="app_name">SwadayaTV</string>
-    <string name="inputs">Inputs</string>
-    <string name="settings">Settings</string>
-    <string name="notifications">Notifications</string>
+    <string name="inputs">Masukan</string>
+    <string name="settings">Pengaturan</string>
+    <string name="notifications">Notifikasi</string>
     <string name="wifi">Wi-Fi</string>
-    <string name="remote_a11y_label">SwadayaTV phone remote</string>
-    <string name="remote_a11y_description">Lets the phone remote press Back and Home in any app, and makes the remote\'s Input button open the input picker. With Button Mapper set up in SwadayaTV\'s Settings, it also gives the buttons you chose their new actions. It does not read the screen, and other keys pass through untouched.</string>
+    <string name="remote_a11y_label">Remote HP SwadayaTV</string>
+    <string name="remote_a11y_description">Membuat remote HP bisa menekan Kembali dan Home di aplikasi apa pun, dan membuat tombol Masukan di remote membuka pemilih masukan. Bila Pemetaan tombol diatur di Pengaturan SwadayaTV, layanan ini juga memberi tombol pilihanmu aksi barunya. Layanan ini tidak membaca layar, dan tombol lain diteruskan apa adanya.</string>
     <!-- The prayer city used until the TV's own is found: one of the cities in zones.xml. -->
     <string name="prayer_zone" translatable="false">Jakarta</string>
 </resources>

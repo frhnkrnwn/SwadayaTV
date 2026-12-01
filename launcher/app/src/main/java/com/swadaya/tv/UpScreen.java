@@ -28,7 +28,7 @@ import java.util.concurrent.Executor;
 final class UpScreen {
     private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, AMBER = 0xFFFFB340;
     private static final int ROW_H = 64, BUTTON = 34; // dp
-    private static final String HINT = "OK to force close  ·  hold OK for options";
+    private static final String HINT = "OK untuk tutup paksa  ·  tahan OK untuk opsi";
     /** What a row is: a running app, a hidden one (shown on request), or the "Hidden apps" toggle. */
     static final int APP = 0, HIDDEN = 1, FOOTER = 2;
 
@@ -69,7 +69,7 @@ final class UpScreen {
         // Column 1: running apps.
         LinearLayout col1 = column(columns);
         TextView title = text(30, 300, TEXT);
-        title.setText("Running apps");
+        title.setText("Aplikasi berjalan");
         col1.addView(title);
         status = text(13, 400, DIM);
         status.setText(HINT);
@@ -93,7 +93,7 @@ final class UpScreen {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         col1.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         empty = text(16, 400, DIM);
-        empty.setText("Loading…");
+        empty.setText("Memuat…");
         list.addView(empty);
 
         column2 = column(columns);
@@ -162,7 +162,7 @@ final class UpScreen {
         if (app == null) return;
         RunningApps.setHidden(ctx, app.entry.pkg, hide);
         app.hidden = hide;
-        status.setText(app.entry.label + (hide ? " moved to Hidden apps" : " is listed again"));
+        status.setText(app.entry.label + (hide ? " dipindahkan ke Aplikasi tersembunyi" : " ditampilkan lagi"));
         status.setTextColor(DIM);
         show(all);
     }
@@ -171,7 +171,7 @@ final class UpScreen {
         RunningApps.App app = app(i);
         if (busy || app == null || app.hidden) return;
         busy = true;
-        status.setText("Closing " + app.entry.label + "…");
+        status.setText("Menutup " + app.entry.label + "…");
         status.setTextColor(AMBER);
         worker.execute(() -> {
             String msg = RunningApps.forceStop(ctx, app);
@@ -202,7 +202,7 @@ final class UpScreen {
             else addRow(a);
         }
         if (rows.isEmpty()) {
-            empty.setText("No other apps running");
+            empty.setText("Tidak ada aplikasi lain yang berjalan");
             list.addView(empty);
         }
         if (!hidden.isEmpty()) {
@@ -232,7 +232,7 @@ final class UpScreen {
         name.setText(a.entry.label);
         texts.addView(name);
         TextView meta = text(12, 400, DIM);
-        meta.setText((a.pssKb > 0 ? mb(a.pssKb) + "  ·  " : "") + (a.hidden ? "Hidden" : a.state));
+        meta.setText((a.pssKb > 0 ? mb(a.pssKb) + "  ·  " : "") + (a.hidden ? "Tersembunyi" : a.state));
         LinearLayout.LayoutParams mlp = wrap();
         mlp.topMargin = px(3);
         texts.addView(meta, mlp);
@@ -248,7 +248,7 @@ final class UpScreen {
             close.setScaleType(ImageView.ScaleType.CENTER);
             close.setColorFilter(TEXT);
             close.setBackgroundResource(R.drawable.np_button);
-            close.setContentDescription("Force close " + a.entry.label);
+            close.setContentDescription("Tutup paksa " + a.entry.label);
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(px(BUTTON), px(BUTTON));
             blp.setMarginStart(px(10));
             row.addView(close, blp);
@@ -263,10 +263,10 @@ final class UpScreen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(px(12), 0, px(12), 0);
         TextView name = text(16, 500, DIM);
-        name.setText("Hidden apps (" + n + ")");
+        name.setText("Aplikasi tersembunyi (" + n + ")");
         row.addView(name);
         TextView meta = text(12, 400, DIM);
-        meta.setText(showHidden ? "OK to collapse" : "OK to show");
+        meta.setText(showHidden ? "OK untuk ciutkan" : "OK untuk tampilkan");
         LinearLayout.LayoutParams mlp = wrap();
         mlp.topMargin = px(3);
         row.addView(meta, mlp);

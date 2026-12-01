@@ -26,7 +26,7 @@ final class DailyPanel {
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(ctx);
-        t.setText("DAILY · QURAN & DOA");
+        t.setText("HARIAN · AL-QUR'AN & DOA");
         t.setTextSize(10.5f);
         t.setTextColor(DIM);
         t.setLetterSpacing(0.08f);

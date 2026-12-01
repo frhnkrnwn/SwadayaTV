@@ -17,8 +17,8 @@ public class RemoteDevicesTest {
 
     @Test
     public void chromesKIsNotAName() {
-        assertEquals("Android phone", RemoteDevices.name(CHROME, ""));
-        assertEquals("Android phone", RemoteDevices.name(CHROME, "K"));
+        assertEquals("HP Android", RemoteDevices.name(CHROME, ""));
+        assertEquals("HP Android", RemoteDevices.name(CHROME, "K"));
     }
 
     @Test
@@ -27,6 +27,6 @@ public class RemoteDevicesTest {
                 "Mozilla/5.0 (Linux; Android 11; SM-A515F Build/RP1A.200720.012; wv) AppleWebKit/537.36", null));
         assertEquals("iPhone", RemoteDevices.name(
                 "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15", ""));
-        assertEquals("Phone", RemoteDevices.name("", ""));
+        assertEquals("HP", RemoteDevices.name("", ""));
     }
 }

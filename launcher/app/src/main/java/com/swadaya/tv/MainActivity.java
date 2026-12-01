@@ -432,7 +432,7 @@ public class MainActivity extends Activity {
                 try {
                     approve = android.net.VpnService.prepare(MainActivity.this);
                 } catch (RuntimeException e) {
-                    TrafficMonitor.status = "VPN approval isn't available on this TV";
+                    TrafficMonitor.status = "Persetujuan VPN tidak tersedia di TV ini";
                     settingsScreen.refreshRows();
                     return;
                 }
@@ -836,7 +836,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(e.launch);
         } catch (ActivityNotFoundException | SecurityException ex) {
-            Toast.makeText(this, e.label + " can't be opened", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, e.label + " tidak bisa dibuka", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1155,8 +1155,8 @@ public class MainActivity extends Activity {
         boolean show = dockShown && section == DOCK && !dock.isEmpty();
         if (dockIdx < dock.size()) {
             AppEntry e = dock.get(dockIdx);
-            if (editMode == EDIT_MOVE) hero.setText("Move " + e.label + "  ◀ ▶   ·   OK to place");
-            else if (editMode == EDIT_REPLACE && replaceWith != null) hero.setText("Replace which app with " + replaceWith.label + "?");
+            if (editMode == EDIT_MOVE) hero.setText("Pindahkan " + e.label + "  ◀ ▶   ·   OK untuk menempatkan");
+            else if (editMode == EDIT_REPLACE && replaceWith != null) hero.setText("Ganti aplikasi mana dengan " + replaceWith.label + "?");
             else hero.setText(e.label);
             setGlow(e.glow, animate);
         }
@@ -1452,7 +1452,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(intent);
         } catch (ActivityNotFoundException | SecurityException ex) {
-            Toast.makeText(this, "Not available on this TV", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Tidak tersedia di TV ini", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1506,8 +1506,8 @@ public class MainActivity extends Activity {
                 if (a.action != null) startSafely(new Intent(a.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             }, icon, color));
         }
-        if (items.isEmpty()) items.add(new MenuItem("No notifications", () -> { }, R.drawable.ic_bell, 0x8CFFFFFF));
-        else items.add(new MenuItem("Clear all", al::clear));
+        if (items.isEmpty()) items.add(new MenuItem("Tidak ada notifikasi", () -> { }, R.drawable.ic_bell, 0x8CFFFFFF));
+        else items.add(new MenuItem("Hapus semua", al::clear));
         al.markAllSeen();
         View bell = pills[PILL_BELL];
         bell.getLocationInWindow(loc);
@@ -1517,7 +1517,7 @@ public class MainActivity extends Activity {
 
     private static String ago(long time) {
         long m = Math.max(0, System.currentTimeMillis() - time) / 60_000;
-        return m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? (m / 60) + "h" : (m / 1440) + "d";
+        return m < 1 ? "baru saja" : m < 60 ? m + " mnt" : m < 1440 ? (m / 60) + " jam" : (m / 1440) + " hari";
     }
 
     /** The Inputs pill: HDMI / AV / Live TV. */
@@ -1542,25 +1542,25 @@ public class MainActivity extends Activity {
         if (e == null) return;
         List<MenuItem> items = new ArrayList<>();
         if (inDock) {
-            if (dock.size() > 1) items.add(new MenuItem("Move", this::startMove));
-            items.add(new MenuItem("Remove from dock", () -> {
+            if (dock.size() > 1) items.add(new MenuItem("Pindahkan", this::startMove));
+            items.add(new MenuItem("Hapus dari dock", () -> {
                 List<String> d = dockPkgs();
                 d.remove(e.pkg);
                 DockConfig.save(this, d);
             }));
         } else if (dock.size() < cols) {
-            items.add(new MenuItem("Add to dock", () -> {
+            items.add(new MenuItem("Tambahkan ke dock", () -> {
                 pendingDockFocus = e.pkg;
                 List<String> d = dockPkgs();
                 d.add(dock.size(), e.pkg); // last of the shown ones, before any hidden ones
                 DockConfig.save(this, d);
             }));
         } else {
-            items.add(new MenuItem("Replace a dock app…", () -> startReplace(e)));
+            items.add(new MenuItem("Ganti aplikasi dock…", () -> startReplace(e)));
         }
-        items.add(new MenuItem("Open " + e.label, () -> launch(e)));
+        items.add(new MenuItem("Buka " + e.label, () -> launch(e)));
         // The system's page for the app: storage, cache, permissions, force stop, disable.
-        items.add(new MenuItem("App info", () -> startSafely(
+        items.add(new MenuItem("Info aplikasi", () -> startSafely(
                 new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", e.pkg, null))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));
 
@@ -1585,12 +1585,12 @@ public class MainActivity extends Activity {
         int i = upIdx;
         List<MenuItem> items = new ArrayList<>();
         if (a.hidden) {
-            items.add(new MenuItem("Show in list again", () -> up.setHidden(i, false)));
+            items.add(new MenuItem("Tampilkan lagi di daftar", () -> up.setHidden(i, false)));
         } else {
-            items.add(new MenuItem("Hide from this list", () -> up.setHidden(i, true)));
-            items.add(new MenuItem("Force close", () -> up.forceStop(i)));
+            items.add(new MenuItem("Sembunyikan dari daftar ini", () -> up.setHidden(i, true)));
+            items.add(new MenuItem("Tutup paksa", () -> up.forceStop(i)));
         }
-        items.add(new MenuItem("Open " + a.entry.label, () -> launch(a.entry)));
+        items.add(new MenuItem("Buka " + a.entry.label, () -> launch(a.entry)));
         // Beside the row, in the empty second column.
         row.getLocationInWindow(loc);
         int menuH = px(46) * items.size() + px(16);
@@ -1688,10 +1688,10 @@ public class MainActivity extends Activity {
         if (own != null) {
             startActivity(own);
         } else if (wasOff && !ScreenSaver.canSet(ctx)) {
-            Toast.makeText(ctx, "Turn the screen saver on first", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, "Nyalakan screen saver dulu", Toast.LENGTH_SHORT).show();
         } else {
-            Toast.makeText(ctx, "This TV starts " + ScreenSaver.label(ctx, chosen)
-                    + " only by itself, when it's been idle", Toast.LENGTH_LONG).show();
+            Toast.makeText(ctx, "TV ini memulai " + ScreenSaver.label(ctx, chosen)
+                    + " hanya dengan sendirinya, saat tidak dipakai", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1700,18 +1700,18 @@ public class MainActivity extends Activity {
     /** Hold OK (or Menu) on the Settings pill: screen saver, sleep timer, sleep, restart, shut down. */
     private void openQuickMenu() {
         List<MenuItem> items = new ArrayList<>();
-        items.add(new MenuItem("Start screen saver", this::startScreenSaverNow, R.drawable.ic_screensaver, 0xB3FFFFFF));
+        items.add(new MenuItem("Mulai screen saver", this::startScreenSaverNow, R.drawable.ic_screensaver, 0xB3FFFFFF));
         SleepTimer timer = SleepTimer.current();
         if (timer != null) {
             long left = timer.endsAt() - System.currentTimeMillis();
-            String label = left > 0 ? "Sleep timer · " + Math.max(1, (left + 59_999) / 60_000) + " min left" : "Sleep timer";
+            String label = left > 0 ? "Timer tidur · " + Math.max(1, (left + 59_999) / 60_000) + " mnt lagi" : "Timer tidur";
             items.add(new MenuItem(label, () -> openSleepTimerMenu(timer), R.drawable.ic_uptime, 0xB3FFFFFF));
         }
-        items.add(new MenuItem("Sleep now", this::sleepNow,
+        items.add(new MenuItem("Tidur sekarang", this::sleepNow,
                 R.drawable.ic_crescent, 0xB3FFFFFF));
-        items.add(new MenuItem("Restart…", () -> confirmPower("Restart the TV?", "Restart", false, R.drawable.ic_restart),
+        items.add(new MenuItem("Nyalakan ulang…", () -> confirmPower("Nyalakan ulang TV?", "Nyalakan ulang", false, R.drawable.ic_restart),
                 R.drawable.ic_restart, 0xB3FFFFFF));
-        items.add(new MenuItem("Shut down…", () -> confirmPower("Turn the TV off completely?", "Shut down", true, R.drawable.ic_power),
+        items.add(new MenuItem("Matikan…", () -> confirmPower("Matikan TV sepenuhnya?", "Matikan", true, R.drawable.ic_power),
                 R.drawable.ic_power, 0xB3FFFFFF));
         showQuickMenu(items, null, 0);
     }
@@ -1719,9 +1719,9 @@ public class MainActivity extends Activity {
     private void openSleepTimerMenu(SleepTimer timer) {
         int[] minutes = {30, 60, 90, 120};
         List<MenuItem> items = new ArrayList<>();
-        for (int m : minutes) items.add(new MenuItem("In " + m + " min", () -> timer.set(m)));
-        if (timer.endsAt() > 0) items.add(new MenuItem("Off", () -> timer.set(0)));
-        showQuickMenu(items, "Turn the TV off", 0);
+        for (int m : minutes) items.add(new MenuItem(m + " menit lagi", () -> timer.set(m)));
+        if (timer.endsAt() > 0) items.add(new MenuItem("Nonaktif", () -> timer.set(0)));
+        showQuickMenu(items, "Matikan TV", 0);
     }
 
     /** Asks first; Cancel is focused, so a stray OK does nothing. */
@@ -1733,7 +1733,7 @@ public class MainActivity extends Activity {
         }
         List<MenuItem> items = new ArrayList<>();
         items.add(new MenuItem(yes, () -> restartNow(shutDown), icon, 0xFFFF8A80));
-        items.add(new MenuItem("Cancel", () -> { }));
+        items.add(new MenuItem("Batal", () -> { }));
         showQuickMenu(items, question, 1);
     }
 
@@ -1751,7 +1751,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             SystemClock.sleep(300);
             if (!Power.sleep(this)) main.post(() -> Toast.makeText(this,
-                    "Can't: turn on SwadayaTV's accessibility service or USB debugging", Toast.LENGTH_LONG).show());
+                    "Tidak bisa: nyalakan layanan aksesibilitas SwadayaTV atau debugging USB", Toast.LENGTH_LONG).show());
         }, "power").start();
     }
 
@@ -1760,7 +1760,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             SystemClock.sleep(300);
             if (Power.restart(this, shutDown) == Power.FAILED) main.post(() -> Toast.makeText(this,
-                    "Can't: turn on USB debugging or SwadayaTV's accessibility service", Toast.LENGTH_LONG).show());
+                    "Tidak bisa: nyalakan debugging USB atau layanan aksesibilitas SwadayaTV", Toast.LENGTH_LONG).show());
         }, "power").start();
     }
 
@@ -1786,7 +1786,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(request, result, data);
         if (request != REQUEST_VPN) return;
         if (result == RESULT_OK) startNetCapture();
-        else TrafficMonitor.status = "VPN approval was cancelled";
+        else TrafficMonitor.status = "Persetujuan VPN dibatalkan";
         settingsScreen.refreshRows();
     }
 

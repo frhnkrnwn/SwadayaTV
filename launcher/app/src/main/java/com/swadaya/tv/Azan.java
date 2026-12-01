@@ -115,7 +115,7 @@ final class Azan {
         long secs = java.time.Duration.between(now, at).getSeconds();
         long mins = Math.max(1, (secs + 59) / 60);
         banner.showMessage(PrayerPanel.icon(prayer), 0xFFFFC857,
-                prayer + " in " + mins + " min · " + format(time), 8_000);
+                prayer + " dalam " + mins + " mnt · " + format(time), 8_000);
     }
 
     private String format(LocalTime t) {

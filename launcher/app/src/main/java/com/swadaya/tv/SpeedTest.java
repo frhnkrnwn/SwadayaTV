@@ -68,12 +68,12 @@ final class SpeedTest {
             double mbps = measureDown(down, l);
             if (cancelled) return;
             if (mbps <= 0) {
-                error(l, "No data from the test server");
+                error(l, "Tidak ada data dari server tes");
                 return;
             }
             main.post(() -> l.onResult(mbps, ping));
         } catch (Exception e) {
-            error(l, "Couldn't reach the test server");
+            error(l, "Server tes tidak terjangkau");
         }
     }
 

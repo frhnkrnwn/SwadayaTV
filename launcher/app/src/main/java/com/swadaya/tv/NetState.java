@@ -86,16 +86,16 @@ final class NetState {
 
     /** Wi-Fi pill text. */
     String pillLabel() {
-        if (state == DISCONNECTED) return "Disconnected";
+        if (state == DISCONNECTED) return "Terputus";
         // Short, so the pill row (which sizes the System card) doesn't grow; colour and icon say the rest.
-        return state == NO_INTERNET ? "No internet" : name;
+        return state == NO_INTERNET ? "Tidak ada internet" : name;
     }
 
     /** Banner text on a change; {@code wasWifi}: what the lost connection was. */
     String bannerLabel(boolean wasWifi) {
-        String kind = wifi || (state == DISCONNECTED && wasWifi) ? "Wi-Fi" : "Network";
-        if (state == DISCONNECTED) return kind + " disconnected";
-        if (state == NO_INTERNET) return name + " · no internet";
-        return kind + " connected · " + name;
+        String kind = wifi || (state == DISCONNECTED && wasWifi) ? "Wi-Fi" : "Jaringan";
+        if (state == DISCONNECTED) return kind + " terputus";
+        if (state == NO_INTERNET) return name + " · tidak ada internet";
+        return kind + " terhubung · " + name;
     }
 }

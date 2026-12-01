@@ -42,11 +42,11 @@ final class PinOverlay {
             card.setBackgroundResource(R.drawable.pin_bg);
             int px = Math.round(28 * dp), py = Math.round(16 * dp);
             card.setPadding(px, py, px, py);
-            card.addView(text("PHONE REMOTE · ENTER THIS PIN", 11, 500, 0x8CFFFFFF, 0.12f));
+            card.addView(text("REMOTE HP · MASUKKAN PIN INI", 11, 500, 0x8CFFFFFF, 0.12f));
             card.addView(text(pin, 48, 300, 0xFFFFFFFF, 0.35f));
             card.addView(text(url, 14, 400, 0xB3FFFFFF, 0f));
             // Whose phone asked, so an unexpected PIN (someone else on the Wi-Fi) is obvious.
-            if (from != null && !from.isEmpty()) card.addView(text("requested from " + from, 12, 400, 0x99FFFFFF, 0.02f));
+            if (from != null && !from.isEmpty()) card.addView(text("diminta dari " + from, 12, 400, 0x99FFFFFF, 0.02f));
 
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,

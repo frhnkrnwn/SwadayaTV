@@ -27,7 +27,7 @@ public class WeatherTest {
         // The day's four slots (13:00, 16:00, 19:00, 22:00 WIB): 25–30°C, rain in the afternoon.
         assertEquals(25, d.min);
         assertEquals(30, d.max);
-        assertEquals("Light Rain", Weather.outlook(d));
+        assertEquals("Hujan ringan", Weather.outlook(d));
         assertEquals("Light Rain", d.afternoon);
         assertEquals("Mostly Cloudy", d.night);
         assertEquals(Weather.RAIN, Weather.kind(d.summary));
@@ -77,7 +77,7 @@ public class WeatherTest {
         assertEquals(36.6, a.pm25, 1e-9);
         assertEquals(1.03, a.haze, 1e-9);
         assertEquals(LocalDateTime.of(2026, 11, 20, 13, 0), a.time);
-        assertTrue(Weather.usAqiBand(a.aqi).contains("Unhealthy"));
+        assertTrue(Weather.usAqiBand(a.aqi).contains("Tidak sehat"));
         assertEquals(2, Weather.pm25Band(a.pm25)); // "Sensitive": 35.4 < 36.6 ≤ 55.4
     }
 
@@ -112,19 +112,19 @@ public class WeatherTest {
         assertEquals(Weather.STORM, Weather.kind("Hujan Petir"));
         assertEquals(Weather.HAZE, Weather.kind("Asap"));
         assertEquals(Weather.CLOUD, Weather.kind("Kabut"));
-        assertEquals("Storms", Weather.word("Hujan Petir"));
-        assertEquals("Fair", Weather.shortOutlook(new Weather.Day(20, 30, "Cerah", "", "", "")));
+        assertEquals("Hujan petir", Weather.word("Hujan Petir"));
+        assertEquals("Cerah", Weather.shortOutlook(new Weather.Day(20, 30, "Cerah", "", "", "")));
         assertEquals("Hujan Lebat", Weather.worse("Berawan", "Hujan Lebat"));
     }
 
     @Test
     public void bandsFollowTheUsScale() {
-        assertEquals("Good", Weather.US_SHORT[Weather.band(40, Weather.US_TOP)]);
-        assertEquals("Moderate", Weather.US_SHORT[Weather.band(80, Weather.US_TOP)]);
-        assertEquals("Unhealthy", Weather.US_SHORT[Weather.band(180, Weather.US_TOP)]);
-        assertEquals("Hazardous", Weather.US_SHORT[Weather.band(900, Weather.US_TOP)]);
-        assertEquals("Good", Weather.US_SHORT[Weather.pm25Band(8)]);
-        assertEquals("Hazardous", Weather.US_SHORT[Weather.pm25Band(300)]);
+        assertEquals("Baik", Weather.US_SHORT[Weather.band(40, Weather.US_TOP)]);
+        assertEquals("Sedang", Weather.US_SHORT[Weather.band(80, Weather.US_TOP)]);
+        assertEquals("Tidak sehat", Weather.US_SHORT[Weather.band(180, Weather.US_TOP)]);
+        assertEquals("Berbahaya", Weather.US_SHORT[Weather.band(900, Weather.US_TOP)]);
+        assertEquals("Baik", Weather.US_SHORT[Weather.pm25Band(8)]);
+        assertEquals("Berbahaya", Weather.US_SHORT[Weather.pm25Band(300)]);
     }
 
     private static String resource(String name) throws Exception {

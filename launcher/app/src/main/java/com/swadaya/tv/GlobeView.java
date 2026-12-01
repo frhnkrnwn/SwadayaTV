@@ -1528,9 +1528,9 @@ final class GlobeView extends GLSurfaceView {
     @SuppressLint("ViewConstructor")
     static final class Overlay extends View {
         private static final int GREY = 0xFF737373, DIM = 0xFF5E5E5E, DARK = 0xFF454545;
-        private static final String CREDITS = "Earth, snow & ice: NASA  ·  Clouds: contains modified EUMETSAT data"
-                + "  ·  Aurora, wind: NOAA  ·  Map edits © OpenStreetMap contributors  ·  Earthquakes: USGS  ·  Orbits: CelesTrak"
-                + "  ·  Stars: HYG  ·  Deep sky: OpenNGC  ·  Countries: Natural Earth  ·  Flags: Flagpedia";
+        private static final String CREDITS = "Bumi, salju & es: NASA  ·  Awan: memuat data EUMETSAT yang dimodifikasi"
+                + "  ·  Aurora, angin: NOAA  ·  Edit peta © kontributor OpenStreetMap  ·  Gempa: USGS  ·  Orbit: CelesTrak"
+                + "  ·  Bintang: HYG  ·  Langit dalam: OpenNGC  ·  Negara: Natural Earth  ·  Bendera: Flagpedia";
         // The legend: what each line's swatch is, and its colour (icons have their own).
         private static final int LINE = 0, KAABA_ICON = 1, RING_MARK = 2, DOT_MARK = 3, SATELLITE_ICON = 4, PERSON_ICON = 5,
                 SATELLITE_CN_ICON = 6, HUBBLE_ICON = 7;
@@ -1595,7 +1595,7 @@ final class GlobeView extends GLSurfaceView {
             small.setTextSize(8 * sd);
             cell = Math.round(text.getTextSize() * 1.5f);
             icons = icons(cell);
-            zone = "Your city: " + LauncherSettings.zone(ctx); // the city name
+            zone = "Kotamu: " + LauncherSettings.zone(ctx); // the city name
             hint.setTypeface(Fonts.outfit(ctx, 400));
             hint.setTextSize(12 * sd);
             hint.setColor(DIM);
@@ -1761,7 +1761,7 @@ final class GlobeView extends GLSurfaceView {
             // The globe couldn't be drawn: say so where it would be.
             if (problem != null) {
                 hint.setAlpha(a);
-                String l1 = "This TV can't draw the globe" + problem, l2 = "Its graphics chip doesn't support what it needs";
+                String l1 = "TV ini tidak bisa menggambar globe" + problem, l2 = "Chip grafisnya tidak mendukung yang dibutuhkan";
                 float cx = getWidth() / 2f + jitterX, cy = getHeight() / 2f + jitterY;
                 c.drawText(l1, cx - hint.measureText(l1) / 2, cy, hint);
                 c.drawText(l2, cx - hint.measureText(l2) / 2, cy + hint.getFontSpacing(), hint);
@@ -1773,7 +1773,7 @@ final class GlobeView extends GLSurfaceView {
             if (shown < HINT_MS) {
                 hint.setAlpha(Math.round(255 * Math.min(1, (HINT_MS - shown) / 2000f)));
                 float y0 = pad + clock.getTextSize() + jitterY;
-                String l1 = "◀ ▶ ▲ ▼  turn the globe", l2 = "Any other key to exit";
+                String l1 = "◀ ▶ ▲ ▼  putar globe", l2 = "Tombol lain untuk keluar";
                 float w1 = hint.measureText(l1), w2 = hint.measureText(l2);
                 c.drawText(l1, (legendRight ? pad : getWidth() - pad - w1) + jitterX, y0, hint);
                 c.drawText(l2, (legendRight ? pad : getWidth() - pad - w2) + jitterX, y0 + hint.getFontSpacing(), hint);
@@ -1783,21 +1783,21 @@ final class GlobeView extends GLSurfaceView {
             long ms = System.currentTimeMillis();
             List<Globe.Spot> quakes = feeds.quakes;
             int edits = feeds.editsPerMinute;
-            parts[0] = on.lines ? "Maghrib now" : null;
-            parts[1] = on.lines ? "Fajr now" : null;
+            parts[0] = on.lines ? "Maghrib sekarang" : null;
+            parts[1] = on.lines ? "Subuh sekarang" : null;
             parts[2] = on.makkah ? "Makkah" : null;
             parts[3] = on.zone ? zone : null;
-            parts[4] = on.edits && edits >= 0 ? edits + " map edits a minute" : null;
-            parts[5] = on.quakes && !quakes.isEmpty() ? quakes.size() + " earthquakes today" : null;
+            parts[4] = on.edits && edits >= 0 ? edits + " edit peta per menit" : null;
+            parts[5] = on.quakes && !quakes.isEmpty() ? quakes.size() + " gempa hari ini" : null;
             parts[6] = on.aurora && feeds.aurora != null ? "Aurora" : null;
-            parts[7] = on.wind && feeds.windU != null ? "Wind" : null;
+            parts[7] = on.wind && feeds.windU != null ? "Angin" : null;
             parts[8] = on.iss && feeds.iss != null ? "ISS" : null;
             parts[9] = on.tiangong && feeds.tiangong != null ? "Tiangong (China)" : null;
-            parts[10] = on.hubble && feeds.hubble != null ? "Hubble telescope" : null;
+            parts[10] = on.hubble && feeds.hubble != null ? "Teleskop Hubble" : null;
             List<TrafficMonitor.Destination> traffic = on.traffic ? TrafficMonitor.recent() : java.util.Collections.emptyList();
             // Only while capturing or with recent history: not a lasting "0 · monitor off" line.
             parts[11] = on.traffic && (TrafficMonitor.running || !traffic.isEmpty())
-                    ? "Net traffic · " + traffic.size() + (TrafficMonitor.running ? "" : " · off") : null; // connections, last 30 min
+                    ? "Lalu lintas jaringan · " + traffic.size() + (TrafficMonitor.running ? "" : " · nonaktif") : null; // connections, last 30 min
             if (!on.legend) java.util.Arrays.fill(parts, null);
             // One column: the swatches line up on either side.
             float widest = 0;
@@ -1828,7 +1828,7 @@ final class GlobeView extends GLSurfaceView {
             }
             if (on.legend && on.traffic && !traffic.isEmpty()) { // the latest connection
                 TrafficMonitor.Destination d = traffic.get(0);
-                String endpoint = d.entry.app + " → " + (d.country == null ? "somewhere unknown" : d.country.name);
+                String endpoint = d.entry.app + " → " + (d.country == null ? "tempat tidak dikenal" : d.country.name);
                 block(c, endpoint, text, GREY, DOT_MARK, COLORS[11], right, y, room, 2, a, pad);
             }
             drawPopup(c);
@@ -1898,7 +1898,7 @@ final class GlobeView extends GLSurfaceView {
             }
             float lead = 34 * density, ex = px + ox / len * lead, ey = py + oy / len * lead;
 
-            String sub = home ? "Your country" : k.sovereign;
+            String sub = home ? "Negaramu" : k.sovereign;
             float fh = 20 * density, fw = popupFlag == null ? 0 : Math.min(36 * density,
                     fh * popupFlag.getWidth() / (float) Math.max(1, popupFlag.getHeight()));
             float textW = Math.max(popupName.measureText(k.name), sub.isEmpty() ? 0 : popupSub.measureText(sub));
@@ -2052,9 +2052,9 @@ final class GlobeView extends GLSurfaceView {
 
         private static String ago(long ms) {
             long min = Math.max(0, ms / 60_000);
-            if (min < 1) return "just now";
-            if (min < 60) return min + " min ago";
-            return min / 60 + " h ago";
+            if (min < 1) return "baru saja";
+            if (min < 60) return min + " mnt lalu";
+            return min / 60 + " jam lalu";
         }
     }
 }

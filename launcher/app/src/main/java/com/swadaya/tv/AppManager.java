@@ -101,26 +101,26 @@ final class AppManager {
 
     /** Why {@code pkg} may not be disabled, or null if it may. */
     static String refusal(Context ctx, String pkg) {
-        if (pkg == null || pkg.isEmpty()) return "No app given.";
-        if (pkg.equals(ctx.getPackageName())) return "This is the home screen itself.";
-        if (PROTECTED.contains(pkg)) return "The TV needs this app to work.";
+        if (pkg == null || pkg.isEmpty()) return "Tidak ada aplikasi yang diberikan.";
+        if (pkg.equals(ctx.getPackageName())) return "Ini layar Beranda itu sendiri.";
+        if (PROTECTED.contains(pkg)) return "TV membutuhkan aplikasi ini agar berfungsi.";
         String ime = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
-        if (ime != null && ime.startsWith(pkg + "/")) return "That's the TV's keyboard.";
+        if (ime != null && ime.startsWith(pkg + "/")) return "Itu keyboard TV.";
         List<ResolveInfo> homes = ctx.getPackageManager().queryIntentActivities(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_ALL);
-        for (ResolveInfo r : homes) if (pkg.equals(r.activityInfo.packageName)) return "That's a home screen app.";
+        for (ResolveInfo r : homes) if (pkg.equals(r.activityInfo.packageName)) return "Itu aplikasi layar Beranda.";
         for (AppEntry e : AppRepository.load(ctx)) if (e.pkg.equals(pkg)) return null;
-        return "Only apps from the app list can be disabled.";
+        return "Hanya aplikasi dari daftar aplikasi yang bisa dinonaktifkan.";
     }
 
     /** Disables {@code pkg} for the main user (never uninstalls) and logs it. Blocking. */
     static String disable(Context ctx, String pkg) {
-        if (!validPackage(pkg)) return "No app given.";
+        if (!validPackage(pkg)) return "Tidak ada aplikasi yang diberikan.";
         String why = refusal(ctx, pkg);
         if (why != null) return why;
         String out = run(ctx, "pm disable-user --user 0 " + pkg);
-        if (out == null) return "Turn on USB debugging on the TV first.";
-        if (!out.contains("disabled-user")) return "The TV refused: " + out.trim();
+        if (out == null) return "Nyalakan debugging USB di TV dulu.";
+        if (!out.contains("disabled-user")) return "TV menolak: " + out.trim();
         Set<String> d = disabled(ctx);
         d.add(pkg);
         save(ctx, d);
@@ -129,10 +129,10 @@ final class AppManager {
 
     /** Re-enables {@code pkg} and drops it from the log. Blocking. */
     static String enable(Context ctx, String pkg) {
-        if (!validPackage(pkg)) return "No app given.";
+        if (!validPackage(pkg)) return "Tidak ada aplikasi yang diberikan.";
         String out = run(ctx, "pm enable --user 0 " + pkg);
-        if (out == null) return "Turn on USB debugging on the TV first.";
-        if (!out.contains("enabled")) return "The TV refused: " + out.trim();
+        if (out == null) return "Nyalakan debugging USB di TV dulu.";
+        if (!out.contains("enabled")) return "TV menolak: " + out.trim();
         Set<String> d = disabled(ctx);
         d.remove(pkg);
         save(ctx, d);

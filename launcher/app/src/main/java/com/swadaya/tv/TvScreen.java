@@ -47,8 +47,8 @@ final class TvScreen {
     private static final long GUIDE_MAX_AGE_MS = 30 * 60_000L;
     private static final int LIST = 0, GUIDE = 1;
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH);
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.forLanguageTag("id"));
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE", Locale.forLanguageTag("id"));
 
     private final Context ctx;
     private final Executor worker;
@@ -112,7 +112,7 @@ final class TvScreen {
         LinearLayout head = new LinearLayout(ctx);
         head.setGravity(Gravity.BOTTOM);
         TextView title = text(26, 300, TEXT);
-        title.setText("Live TV");
+        title.setText("TV Langsung");
         head.addView(title);
         TextView source = text(12, 500, FAINT);
         source.setText("TVRI  ·  METRO TV");
@@ -219,7 +219,7 @@ final class TvScreen {
         nowDesc = text(12, 400, DIM);
         info.addView(nowDesc, topMargin(wrapW(), 9));
         nextLabel = caps(11, FAINT);
-        nextLabel.setText("UP NEXT");
+        nextLabel.setText("BERIKUTNYA");
         info.addView(nextLabel, topMargin(wrap(), 14));
         for (int i = 0; i < nextTitle.length; i++) {
             LinearLayout line = new LinearLayout(ctx);
@@ -626,13 +626,13 @@ final class TvScreen {
         for (Row r : rows) r.update(now);
         scrollList();
         LiveChannels.Channel sel = channels.get(selected);
-        if (tuned < 0) showCover(sel, "Press OK to watch", false, DIM); // nothing on yet
+        if (tuned < 0) showCover(sel, "Tekan OK untuk menonton", false, DIM); // nothing on yet
         boolean browsing = tuned >= 0 && selected != tuned;
-        set(watchTag, "OK   Watch " + sel.name);
+        set(watchTag, "OK   Tonton " + sel.name);
         watchTag.setVisibility(browsing && !fullscreen ? View.VISIBLE : View.GONE);
-        set(hint, "▲▼  Browse      OK  " + (selected == tuned ? "Full screen" : "Watch")
-                + "      ◀  Guide      BACK  Running apps");
-        set(bannerHint, (browsing ? "OK  Watch      " : "") + "▲▼  Channels      BACK  Exit full screen");
+        set(hint, "▲▼  Jelajahi      OK  " + (selected == tuned ? "Layar penuh" : "Tonton")
+                + "      ◀  Panduan      KEMBALI  Aplikasi berjalan");
+        set(bannerHint, (browsing ? "OK  Tonton      " : "") + "▲▼  Saluran      KEMBALI  Keluar layar penuh");
 
         LiveChannels.Channel c = channels.get(selected);
         List<LiveChannels.Programme> list = guide == null ? null : guide.get(c.slug);
@@ -649,8 +649,8 @@ final class TvScreen {
             set(nowLabel, c.name.toUpperCase(Locale.ROOT) + "   ·   LIVE");
             set(nowTitle, c.name);
             nowBar.setVisibility(View.INVISIBLE);
-            set(nowDesc, guide == null ? (guideLoading ? "Loading the programme guide…" : "Programme guide unavailable")
-                    : "Live now");
+            set(nowDesc, guide == null ? (guideLoading ? "Memuat panduan program…" : "Panduan program tidak tersedia")
+                    : "Sedang tayang");
         }
         nextLabel.setVisibility(next.isEmpty() ? View.INVISIBLE : View.VISIBLE);
         for (int i = 0; i < nextTitle.length; i++) {
@@ -665,10 +665,10 @@ final class TvScreen {
         set(bannerChannel, (selected + 1) + "   " + c.name.toUpperCase(Locale.ROOT) + (live ? "   ●  LIVE" : ""));
         bannerChannel.setTextColor(live ? LIVE : DIM);
         set(bannerTitle, p != null ? p.title : c.name);
-        set(bannerTime, p != null ? span(p) : "Live");
+        set(bannerTime, p != null ? span(p) : "Langsung");
         bannerBar.set(p != null ? p.progress(now) : 0f);
         bannerBar.setVisibility(p != null ? View.VISIBLE : View.GONE);
-        set(bannerNext, next.isEmpty() ? "" : "Next   " + time(next.get(0).start) + "   " + next.get(0).title);
+        set(bannerNext, next.isEmpty() ? "" : "Berikutnya   " + time(next.get(0).start) + "   " + next.get(0).title);
         if (focus == GUIDE) timetable.update(channels, selected, guide, logos, guideLoading, now);
     }
 
@@ -780,9 +780,9 @@ final class TvScreen {
     /** "18 min left", "2 h 5 min left", "14 h left". */
     static String left(long ms) {
         long min = Math.max(1, (ms + 59_999) / 60_000);
-        if (min < 60) return min + " min left";
+        if (min < 60) return min + " mnt lagi";
         long h = min / 60, m = min % 60;
-        return h + " h" + (m == 0 ? "" : " " + m + " min") + " left";
+        return h + " jam" + (m == 0 ? "" : " " + m + " mnt") + " lagi";
     }
 
     /** "20:00" today, "Tue 10:00" on another day (some listings run past midnight). */
@@ -849,7 +849,7 @@ final class TvScreen {
             live.setVisibility(shown && index == tuned && playerState == TvPlayer.PLAYING ? View.VISIBLE : View.GONE);
             List<LiveChannels.Programme> list = guide == null ? null : guide.get(channel.slug);
             LiveChannels.Programme p = LiveChannels.now(list, t);
-            set(now, p != null ? p.title : guide == null ? " " : "No programme information");
+            set(now, p != null ? p.title : guide == null ? " " : "Tidak ada info program");
             bar.set(p != null ? p.progress(t) : 0f);
             bar.setVisibility(p != null ? View.VISIBLE : View.INVISIBLE);
         }

@@ -48,18 +48,18 @@ public class ButtonMapTest {
     @Test public void everyActionHasItsOwnName() {
         java.util.Set<String> names = new java.util.HashSet<>();
         for (String a : ButtonMap.ACTIONS) assertTrue(a, names.add(ButtonMap.name(a, p -> p)));
-        assertEquals("Volume up", ButtonMap.name(ButtonMap.VOLUME_UP, p -> p));
-        assertEquals("Net traffic on or off", ButtonMap.name(ButtonMap.NET_TRAFFIC, p -> p));
+        assertEquals("Volume naik", ButtonMap.name(ButtonMap.VOLUME_UP, p -> p));
+        assertEquals("Lalu lintas jaringan aktif/nonaktif", ButtonMap.name(ButtonMap.NET_TRAFFIC, p -> p));
     }
 
     @Test public void names() {
         assertEquals("Normal", ButtonMap.name(null, p -> p));
         assertEquals("Normal", ButtonMap.name("something:new", p -> p));
-        assertEquals("Start the screen saver", ButtonMap.name(ButtonMap.SCREENSAVER, p -> p));
-        assertEquals("Open Netflix", ButtonMap.name(ButtonMap.APP + "com.netflix.ninja", p -> "Netflix"));
+        assertEquals("Mulai screen saver", ButtonMap.name(ButtonMap.SCREENSAVER, p -> p));
+        assertEquals("Buka Netflix", ButtonMap.name(ButtonMap.APP + "com.netflix.ninja", p -> "Netflix"));
         assertEquals("OK", ButtonMap.keyName(KeyEvent.KEYCODE_DPAD_CENTER));
-        assertEquals("Red", ButtonMap.keyName(KeyEvent.KEYCODE_PROG_RED));
+        assertEquals("Merah", ButtonMap.keyName(KeyEvent.KEYCODE_PROG_RED));
         // Android's own names aren't available in unit tests (android.jar stubs): a number.
-        assertEquals("Button 9999", ButtonMap.readable(9999));
+        assertEquals("Tombol 9999", ButtonMap.readable(9999));
     }
 }

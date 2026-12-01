@@ -141,7 +141,7 @@ final class RemoteServer {
             }
             String host = headers.get("host");
             if (host == null || !host.matches(IP_HOST)) {
-                Http.json(out, 403, Http.err("Open the remote with the TV's IP address."));
+                Http.json(out, 403, Http.err("Buka remote dengan alamat IP TV."));
                 c.close();
                 return;
             }
@@ -151,13 +151,13 @@ final class RemoteServer {
             String origin = headers.get("origin");
             if ("cross-site".equals(headers.get("sec-fetch-site"))
                     || (origin != null && !origin.matches("(?i)https?://" + IP_HOST))) {
-                Http.json(out, 403, Http.err("Cross-site requests aren't allowed."));
+                Http.json(out, 403, Http.err("Permintaan lintas situs tidak diizinkan."));
                 c.close();
                 return;
             }
             String clientIp = c.getInetAddress().getHostAddress();
             if (!allow(clientIp)) {
-                Http.json(out, 429, Http.err("Too many requests from this device. Try again in a moment."));
+                Http.json(out, 429, Http.err("Terlalu banyak permintaan dari perangkat ini. Coba lagi sebentar lagi."));
                 c.close();
                 return;
             }
@@ -172,7 +172,7 @@ final class RemoteServer {
             // so a slow transfer can't block key presses.
             if (path.equals("/api/files/upload")) {
                 if (!api.authorised(RemoteApi.requestToken(headers))) {
-                    Http.json(out, 401, Http.err("Not paired."));
+                    Http.json(out, 401, Http.err("Belum dipasangkan."));
                     c.close();
                     return;
                 }
@@ -188,7 +188,7 @@ final class RemoteServer {
             }
 
             if (length < 0 || length > MAX_BODY) {
-                Http.json(out, 413, Http.err("Request too large."));
+                Http.json(out, 413, Http.err("Permintaan terlalu besar."));
                 c.close();
                 return;
             }
@@ -213,7 +213,7 @@ final class RemoteServer {
             // instead of leaving the phone to time out.
             Log.w(TAG, summary + " failed: " + e);
             try {
-                Http.json(out, 500, Http.err("The TV couldn't do that."));
+                Http.json(out, 500, Http.err("TV tidak bisa melakukan itu."));
             } catch (IOException ignored) {
             }
             Http.closeQuietly(c);
