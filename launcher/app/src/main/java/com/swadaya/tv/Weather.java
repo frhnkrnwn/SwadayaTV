@@ -18,8 +18,9 @@ import java.util.Locale;
  *  - Copernicus CAMS air quality (US AQI, PM2.5 and haze), from Open-Meteo (no key), for the
  *    chosen city.
  *
- * The places list comes from assets/places.json: the Indonesian cities the card can show,
- * each with its BMKG adm4 code and coordinates.
+ * The places list comes from assets/districts.txt (Districts): every Indonesian kecamatan
+ * with a representative BMKG adm4 code and coordinates; assets/places.json keeps the 58
+ * legacy cities and is the fallback if the districts file ever fails to load.
  */
 final class Weather {
     private Weather() {}
@@ -42,19 +43,33 @@ final class Weather {
     /** An Indonesian city: its BMKG adm4 code, province and coordinates. */
     static final class Place {
         final String id, name, province;
+        /** The regency/city and postal codes, for a kecamatan place (Districts); "" for a city. */
+        final String regency, postals;
         final double lat, lon;
 
         Place(String id, String name, String province, double lat, double lon) {
+            this(id, name, province, lat, lon, "", "");
+        }
+
+        Place(String id, String name, String province, double lat, double lon,
+              String regency, String postals) {
             this.id = id;
             this.name = name;
             this.province = province;
             this.lat = lat;
             this.lon = lon;
+            this.regency = regency;
+            this.postals = postals;
         }
 
         /** The line under the place's name in Settings. */
         String type() {
             return province;
+        }
+
+        /** "Cengkareng, Kota Administrasi Jakarta Barat — DKI Jakarta"; a city is just its name. */
+        String label() {
+            return regency.isEmpty() ? name : name + ", " + regency + " — " + province;
         }
     }
 
@@ -216,7 +231,20 @@ final class Weather {
     }
 
     static Place place(List<Place> places, String id) {
+        Place p = placeIn(places, id);
+        if (p == null) p = placeIn(places, Districts.legacyAlias(id));
+        return p;
+    }
+
+    private static Place placeIn(List<Place> places, String id) {
+        if (id == null) return null;
         for (Place p : places) if (p.id.equals(id)) return p;
+        // A kelurahan id stored by an older version (the 58 cities' ids name one kelurahan
+        // each) resolves to the place of the kecamatan that contains it.
+        if (id.length() >= 8) {
+            String district = id.substring(0, 8);
+            for (Place p : places) if (p.id.startsWith(district)) return p;
+        }
         return null;
     }
 

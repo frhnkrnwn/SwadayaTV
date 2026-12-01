@@ -82,7 +82,7 @@ final class PrayerPanel {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(12), px(12));
         mlp.setMarginEnd(px(5));
         header.addView(headerIcon, mlp);
-        title = small("SALAT · " + zone, DIM, 10.5f);
+        title = small("SALAT · " + WeatherPanel.zoneLabel(ctx, zone), DIM, 10.5f);
         header.addView(title);
         countdown = small("", NEXT, 10.5f);
         countdown.setGravity(Gravity.END);
@@ -143,7 +143,7 @@ final class PrayerPanel {
     void setZone(String z) {
         if (z.equals(zone)) return;
         zone = z;
-        title.setText("SALAT · " + zone);
+        title.setText("SALAT · " + WeatherPanel.zoneLabel(ctx, zone));
         month = null;
         monthKey = null;
         fetching = false; // a fetch for the old zone is dropped when it lands
@@ -332,6 +332,7 @@ final class PrayerPanel {
             JSONArray result = null;
             HttpURLConnection c = null;
             try {
+                WeatherPanel.districts(ctx); // a district zone's point is registered by loading
                 double[] at = Globe.zonePlace(z);
                 String url = String.format(java.util.Locale.ROOT, API_BASE,
                         ym.getYear(), ym.getMonthValue(), at[0], at[1]);
