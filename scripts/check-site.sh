@@ -168,6 +168,7 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
   [ -f "$ROOT/release/downloads.json" ] && check_page "release/downloads.json"
 
   local_build="$(json_get "$ROOT/release/version.json" build)" || local_build=""
+  local_version="$(json_get "$ROOT/release/version.json" versionName)" || local_version=""
   local_app_version="$(json_get "$ROOT/release/app.json" versionName)" || local_app_version=""
   ahead=0
 
@@ -193,7 +194,14 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
       if [ "$ahead" -eq 0 ]; then
         same_as_local "$ROOT/release/tvhome-latest.apk" "$TMP/$served_name" "release/$served_name"
         gradle_name="$(version_name "$ROOT/launcher/app/build.gradle")"
-        if [ -n "$served_version" ] && [ "$served_version" != "$gradle_name" ]; then
+        if [ -n "$local_version" ] && [ -n "$gradle_name" ] && [ "$local_version" != "$gradle_name" ]; then
+          # This commit starts a release: build.gradle already names the next version while this
+          # commit's version.json (and the site) still describe the current one. The name check
+          # cannot pass until Build publishes that release and commits the new version.json;
+          # that commit re-runs this script on a self-consistent tree, and Build's own smoke
+          # checks the name right after publishing. Failing here only sends a false alarm.
+          note "release $gradle_name is still publishing (this commit's version.json says $local_version); name check deferred to that release's runs"
+        elif [ -n "$served_version" ] && [ "$served_version" != "$gradle_name" ]; then
           fail "version.json says $served_version but launcher/app/build.gradle says $gradle_name"
         else
           ok "version.json names version $served_version"
