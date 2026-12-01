@@ -15,7 +15,7 @@ final class RemoteBridge {
     }
 
     private static volatile Launcher launcher;
-    private static volatile boolean saver, tvFullscreen;
+    private static volatile boolean saver;
     private static final CopyOnWriteArrayList<Runnable> homeListeners = new CopyOnWriteArrayList<>();
 
     private RemoteBridge() {}
@@ -54,21 +54,10 @@ final class RemoteBridge {
     }
 
     /**
-     * Live TV is (or no longer is) playing full screen. Home stays in front, but it's watched like
-     * any app, so the info overlay shows over it as over other apps. Main thread.
-     */
-    static void tvFullscreen(boolean on) {
-        if (tvFullscreen == on) return;
-        tvFullscreen = on;
-        homeChanged();
-    }
-
-    /**
-     * Home (unless Live TV is full screen) or the screen-saver preview is in front: nothing is
-     * drawn over it (the info overlay).
+     * Home or the screen-saver preview is in front: nothing is drawn over it (the info overlay).
      */
     static boolean coverNothing() {
-        return (launcher != null && !tvFullscreen) || saver;
+        return launcher != null || saver;
     }
 
     static boolean key(String k) {

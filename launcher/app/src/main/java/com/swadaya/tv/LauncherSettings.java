@@ -43,14 +43,6 @@ final class LauncherSettings {
     static final String[] STATUS_PILL_POS = {STATUS_SPEED_POS, STATUS_UPTIME_POS, STATUS_CLOCK_POS};
     /** Settings → Net traffic: capture resumes on its own when the TV starts (Pro only). */
     static final String TRAFFIC_ALWAYS_ON = "traffic_always_on";
-    // Live TV (Settings → Live TV): the screen above Running apps, and each station in it
-    // (stationKey); all on by default.
-    static final String LIVE_TV = "live_tv";
-
-    static String stationKey(String slug) {
-        return "live_tv_ch_" + slug;
-    }
-
     // The Weather card (Settings → Weather): on/off, BMKG place id ("" = Auto), effects on/off.
     static final String SHOW_WEATHER = "show_weather", WEATHER_PLACE = "weather_place",
             WEATHER_FX = "weather_effects";

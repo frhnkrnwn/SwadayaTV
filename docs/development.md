@@ -130,17 +130,6 @@ To refresh them locally: `gh auth login && scripts/write-downloads-json.sh`, or 
 
 ## Tests and CI
 
-Live TV plays public HLS playlists in Android's media framework, so there are no injected player
-scripts to test on a computer. Check a channel on the TV itself and use `adb logcat -v time
-TvPlayer:I '*:S'` for its tune and playback timing.
-
-To inspect real startup timing, `adb -s <TV IP>:5555 logcat -v time TvPlayer:I '*:S'` shows browser
-preparation and each channel's elapsed time to page visibility, page load, player/video presence,
-media metadata and playback. It logs only channel slugs and timings, not stream URLs or credentials.
-The independent 45-second watchdog still ends a stalled attempt if navigation discards a JavaScript
-callback. When comparing builds, measure several cold and warm runs on the same channels and network;
-one faster run does not establish a speedup.
-
 The launcher's pure logic is unit tested on the computer, so a change doesn't need the TV to catch a regression:
 
 ```bash

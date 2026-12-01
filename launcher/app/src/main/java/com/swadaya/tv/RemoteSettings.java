@@ -123,12 +123,6 @@ final class RemoteSettings {
                 choice(LauncherSettings.STATUS_SIZE, "Ukuran teks", "Sangat kecil 10, Kecil 12, Sedang 14, Besar 18",
                         StatusOverlay.SIZE_VALUES, StatusOverlay.SIZE_NAMES),
                 toggle(LauncherSettings.STATUS_BG, "Latar belakang", "Kotak gelap tembus pandang di belakang teks")));
-        // Live TV: the screen and each Indonesian station on or off.
-        java.util.List<JSONObject> live = new java.util.ArrayList<>();
-        live.add(toggle(LauncherSettings.LIVE_TV, "Layar TV Langsung", "Muncul saat menekan atas dari aplikasi pertama di layar aplikasi berjalan"));
-        for (LiveChannels.Channel c : LiveChannels.ALL)
-            live.add(toggle(LauncherSettings.stationKey(c.slug), c.name, c.site.label));
-        cats.put(category("TV Langsung", "Saluran · Stasiun Indonesia", live.toArray(new JSONObject[0])));
         // Set up on the TV (press the button there); the phone can put them all back to normal,
         // in case a remapping makes the TV hard to use.
         int buttons = LauncherSettings.buttons(ctx).size();

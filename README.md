@@ -116,7 +116,6 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
         <li><b>Notifications bell</b>: new TV Home versions (update from the bell in one click, or check any time in Settings → About), Play Store updates, new HDMI devices, Bluetooth devices and low memory.</li>
         <li><b>Connection status</b>: a banner over any app when Wi-Fi drops or loses internet.</li>
         <li><b>Info overlay</b> over apps (optional): network speed, uptime, a clock with seconds and time since you left the home screen; hidden on the home screen.</li>
-        <li><b>Live TV</b>: TVRI Nasional, TVRI World, TVRI's regional stations and Metro TV, played directly over HLS in Settings → Live TV.</li>
         <li><b>Inputs</b> menu for HDMI 1–3, AV and Live TV.</li>
         <li><b>Button Mapper</b>: give any remote button a new single, double or long press (open an app, the screen saver, sleep, the quick menu, mute, media keys and more), with USB debugging off.</li>
         <li>Light: a ±0.6 MB app that starts about twice as fast as the stock launcher, uses about a third less memory after navigating, and has a sixth of its janky frames (<a href="#benchmark">benchmark</a>).</li>
