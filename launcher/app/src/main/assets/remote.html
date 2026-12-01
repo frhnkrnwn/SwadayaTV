@@ -70,8 +70,9 @@
   #shot .view { flex: 1; min-height: 0; display: grid; place-items: center; }
   #shot img { max-width: 100%; max-height: 100%; border-radius: 10px; }
   #shot .msg { color: var(--dim); font-size: 14px; text-align: center; padding: 0 12px; }
-  #shot .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  #shot .actions button { font-size: 16px; padding: 14px; }
+  #shot .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  #shot .actions button { font-size: 15px; padding: 14px 6px; }
+  #shotLive.on { border-color: var(--accent); color: var(--accent); }
   #kb { width: 100%; margin-top: 10px; font: inherit; font-size: 17px; color: var(--text); background: var(--glass);
     border: 1px solid rgba(255,255,255,.35); border-radius: 16px; padding: 14px 16px; outline: none; -webkit-user-select: text; user-select: text; }
 
@@ -387,8 +388,10 @@
 
 <div id="shot" class="hidden">
   <div class="view"><div class="msg" id="shotMsg"></div><img id="shotImg" class="hidden" alt="Tangkapan layar TV"></div>
-  <div class="msg">Tekan dan tahan gambar untuk menyimpannya ke Foto.</div>
+  <div class="msg hidden" id="shotLiveMsg">Langsung · diperbarui tiap 2 detik</div>
+  <div class="msg">Tekan dan tahan gambar untuk menyimpannya ke Foto. Aplikasi seperti Netflix akan tampil hitam karena proteksi DRM.</div>
   <div class="actions">
+    <button id="shotLive">Layar langsung</button>
     <button id="shotRetake">Ambil ulang</button>
     <button id="shotSave">Simpan</button>
     <button id="shotClose">Tutup</button>
@@ -632,6 +635,15 @@ const SHOT_REASONS = {
   "adb-allow": "Di TV, terima \"Izinkan debugging USB\" (centang Selalu izinkan), lalu coba lagi.",
   "adb-connecting": "Menghubungkan ke TV… coba lagi sebentar.",
 };
+function showShot(blob) {
+  shotBlob = blob;
+  if (shotUrl) URL.revokeObjectURL(shotUrl);
+  shotUrl = URL.createObjectURL(shotBlob);
+  $("shotImg").src = shotUrl;
+  $("shotImg").classList.remove("hidden");
+  $("shotMsg").classList.add("hidden");
+  $("shotSave").disabled = false;
+}
 async function takeShot() {
   $("shot").classList.remove("hidden");
   $("shotImg").classList.add("hidden");
@@ -645,26 +657,63 @@ async function takeShot() {
       let b = {}; try { b = await res.json(); } catch (e) {}
       throw new Error(SHOT_REASONS[b.reason] || b.error || "Tidak bisa mengambil tangkapan layar. Coba lagi.");
     }
-    shotBlob = await res.blob();
-    if (shotUrl) URL.revokeObjectURL(shotUrl);
-    shotUrl = URL.createObjectURL(shotBlob);
-    $("shotImg").src = shotUrl;
-    $("shotImg").classList.remove("hidden");
-    $("shotMsg").classList.add("hidden");
-    $("shotSave").disabled = false;
+    showShot(await res.blob());
   } catch (e) { $("shotMsg").textContent = e.message; }
 }
 $("shotBtn").onclick = takeShot;
 $("shotRetake").onclick = takeShot;
-$("shotClose").onclick = () => $("shot").classList.add("hidden");
+$("shotClose").onclick = () => { stopLive(); $("shot").classList.add("hidden"); };
 $("shotSave").onclick = () => {
   if (!shotBlob) return;
   const d = new Date(), p = (n) => String(n).padStart(2, "0");
   const a = document.createElement("a");
   a.href = shotUrl;
-  a.download = `tv-screenshot-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+  a.download = `tv-screenshot-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${shotBlob.type === "image/jpeg" ? ".jpg" : ".png"}`;
   document.body.appendChild(a); a.click(); a.remove();
 };
+
+// live view: the same screenshot, refreshed — a simple way to watch what the TV is showing
+// from far away. It asks for the 960px JPEG (much smaller than the full PNG) and polls only
+// while this sheet is open and the page is visible; closing the sheet or toggling it off
+// stops the polling.
+let liveOn = false, liveTimer = null, liveBusy = false;
+async function liveTick() {
+  if (!liveOn || liveBusy) return;
+  if ($("shot").classList.contains("hidden") || document.visibilityState !== "visible") return;
+  liveBusy = true;
+  try {
+    const res = await fetchOnce("/api/screenshot?w=960", { headers: { "X-Token": token } });
+    if (res.status === 401) { stopLive(); token = ""; localStorage.removeItem("tvtoken"); $("shot").classList.add("hidden"); show("pair"); return; }
+    if (!(res.headers.get("Content-Type") || "").startsWith("image/")) {
+      let b = {}; try { b = await res.json(); } catch (e) {}
+      stopLive();
+      $("shotMsg").classList.remove("hidden");
+      $("shotMsg").textContent = SHOT_REASONS[b.reason] || b.error || "Tidak bisa mengambil tangkapan layar. Coba lagi.";
+      return;
+    }
+    showShot(await res.blob());
+  } catch (e) { /* a dropped frame is fine; the next tick retries */ }
+  liveBusy = false;
+}
+function startLive() {
+  liveOn = true;
+  $("shotLive").classList.add("on");
+  $("shotLiveMsg").classList.remove("hidden");
+  if ($("shotImg").classList.contains("hidden")) {
+    $("shotMsg").classList.remove("hidden");
+    $("shotMsg").textContent = "Menghubungkan ke layar TV…";
+  }
+  liveTick();
+  liveTimer = setInterval(liveTick, 2000);
+}
+function stopLive() {
+  liveOn = false;
+  if (liveTimer) clearInterval(liveTimer);
+  liveTimer = null;
+  $("shotLive").classList.remove("on");
+  $("shotLiveMsg").classList.add("hidden");
+}
+$("shotLive").onclick = () => { if (liveOn) stopLive(); else startLive(); };
 
 // keyboard: mirror the field onto the TV. Diff against what the TV already has: removed chars
 // become Delete presses, added text is typed (batched, 350 ms after the last keystroke).
