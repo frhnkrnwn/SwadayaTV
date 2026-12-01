@@ -69,6 +69,7 @@ public class RemoteService extends Service implements LauncherSettings.Listener 
         azan.start();
         statusBar = new StatusOverlay(this);
         statusBar.start();
+        TrafficMonitor.maybeAutoStart(this); // Net traffic's "Selalu aktif": resume after a reboot
         main.post(sharedCopies);
     }
 

@@ -468,6 +468,21 @@ final class SettingsScreen {
         };
         out.add(capture);
 
+        // "Selalu aktif": capture comes back on its own when the TV starts (TrafficMonitor
+        // .maybeAutoStart, called by the foreground service). Switching it on starts capture
+        // now too, through the host, so a first-time VPN approval is asked here, once.
+        Row always = new Row(TOGGLE, "Selalu aktif");
+        always.sub = "Monitor jalan sendiri tiap TV menyala, tanpa menekan Mulai pantau lagi"
+                + (pro ? "" : " · Fitur Pro");
+        always.on = () -> LauncherSettings.flag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON);
+        always.action = () -> {
+            boolean on = !LauncherSettings.flag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON);
+            LauncherSettings.setFlag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON, on);
+            if (on && pro && !TrafficMonitor.running && !TrafficMonitor.preparing) host.startNetTraffic();
+            refreshRows();
+        };
+        out.add(always);
+
         List<TrafficHistory.Entry> entries = TrafficMonitor.HISTORY.snapshot(android.os.SystemClock.elapsedRealtime());
         // Always there, capture on or off: while capturing, the list starts again from now.
         Row clear = new Row(ACTION, "Hapus riwayat");
@@ -994,13 +1009,23 @@ final class SettingsScreen {
     private void statusRows(List<Row> out) {
         out.add(toggle(LauncherSettings.STATUS_BAR, "Tampilkan di atas aplikasi",
                 "Bar tipis di atas semua aplikasi, tidak pernah di beranda"));
-        out.add(choice(LauncherSettings.STATUS_LEFT, "Kiri", "Yang ditampilkan ujung kiri",
-                StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES));
-        out.add(choice(LauncherSettings.STATUS_CENTER, "Tengah", "Yang ditampilkan bagian tengah",
-                StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES));
-        out.add(choice(LauncherSettings.STATUS_RIGHT, "Kanan", "Yang ditampilkan ujung kanan",
-                StatusOverlay.SLOT_VALUES, StatusOverlay.SLOT_NAMES));
-        out.add(choice(LauncherSettings.STATUS_POS, "Posisi", "Tepi atas atau bawah layar",
+        // Each pill its own switch and its own slot; moving one onto another's slot swaps them.
+        out.add(toggle(LauncherSettings.STATUS_SPEED_SHOW, "Kecepatan jaringan",
+                "Laju unduh dan unggah saat ini"));
+        out.add(choice(LauncherSettings.STATUS_SPEED_POS, "Posisi kecepatan",
+                "Ujung mana pil ini duduk — bertukar tempat dengan pil yang di sana",
+                OverlayPills.POS_VALUES, OverlayPills.POS_NAMES));
+        out.add(toggle(LauncherSettings.STATUS_UPTIME_SHOW, "Waktu aktif",
+                "Sudah berapa lama TV menyala"));
+        out.add(choice(LauncherSettings.STATUS_UPTIME_POS, "Posisi waktu aktif",
+                "Ujung mana pil ini duduk — bertukar tempat dengan pil yang di sana",
+                OverlayPills.POS_VALUES, OverlayPills.POS_NAMES));
+        out.add(toggle(LauncherSettings.STATUS_CLOCK_SHOW, "Jam",
+                "Jam dengan detik"));
+        out.add(choice(LauncherSettings.STATUS_CLOCK_POS, "Posisi jam",
+                "Ujung mana pil ini duduk — bertukar tempat dengan pil yang di sana",
+                OverlayPills.POS_VALUES, OverlayPills.POS_NAMES));
+        out.add(choice(LauncherSettings.STATUS_POS, "Posisi bar", "Tepi atas atau bawah layar",
                 StatusOverlay.POS_VALUES, StatusOverlay.POS_NAMES));
         out.add(choice(LauncherSettings.STATUS_SIZE, "Ukuran teks", "Sangat kecil 10, Kecil 12, Sedang 14, Besar 18",
                 StatusOverlay.SIZE_VALUES, StatusOverlay.SIZE_NAMES));

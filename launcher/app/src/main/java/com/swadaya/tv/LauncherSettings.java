@@ -28,13 +28,21 @@ final class LauncherSettings {
             REMOTE = "remote_on", WALLPAPER = "wallpaper", WEEK_START = "week_start",
             AZAN = "azan", AZAN_TEST = "azan_test",
             PRAYER_REMINDER = "prayer_reminder",
-            STATUS_BAR = "status_bar", STATUS_LEFT = "status_left", STATUS_CENTER = "status_center",
-            STATUS_RIGHT = "status_right", STATUS_POS = "status_position", STATUS_SIZE = "status_size",
+            STATUS_BAR = "status_bar", STATUS_POS = "status_position", STATUS_SIZE = "status_size",
             STATUS_BG = "status_background", APPS_PER_ROW = "apps_per_row",
             SHOW_SOCCER = "show_soccer", SOCCER_LEAGUE = "soccer_league", SOCCER_TEAM = "soccer_team",
             PRAYER_SUBUH_OFFSET = "prayer_subuh_offset",
             SHOW_DAILY = "show_daily",
             USER_NAME = "user_name";
+    // The info overlay's pills (Settings → Overlay info, OverlayPills): each pill has its own
+    // show switch (starts on) and its own slot (Kiri/Tengah/Kanan). Indexed by OverlayPills.
+    static final String STATUS_SPEED_SHOW = "status_speed_show", STATUS_SPEED_POS = "status_speed_pos",
+            STATUS_UPTIME_SHOW = "status_uptime_show", STATUS_UPTIME_POS = "status_uptime_pos",
+            STATUS_CLOCK_SHOW = "status_clock_show", STATUS_CLOCK_POS = "status_clock_pos";
+    static final String[] STATUS_PILL_SHOW = {STATUS_SPEED_SHOW, STATUS_UPTIME_SHOW, STATUS_CLOCK_SHOW};
+    static final String[] STATUS_PILL_POS = {STATUS_SPEED_POS, STATUS_UPTIME_POS, STATUS_CLOCK_POS};
+    /** Settings → Net traffic: capture resumes on its own when the TV starts (Pro only). */
+    static final String TRAFFIC_ALWAYS_ON = "traffic_always_on";
     // Live TV (Settings → Live TV): the screen above Running apps, and each station in it
     // (stationKey); all on by default.
     static final String LIVE_TV = "live_tv";
@@ -65,7 +73,7 @@ final class LauncherSettings {
     static final int SPIN_TWO_MINUTES = 0, SPIN_REAL_TIME = 1;
 
     /** What a status-bar slot shows. */
-    static final int SLOT_NONE = 0, SLOT_SPEED = 1, SLOT_UPTIME = 2, SLOT_CLOCK = 3, SLOT_ELAPSED = 4;
+    static final int SLOT_NONE = 0, SLOT_SPEED = 1, SLOT_UPTIME = 2, SLOT_CLOCK = 3;
 
     /** Clock format: follow the TV, or force one. */
     static final int CLOCK_AUTO = 0, CLOCK_12 = 1, CLOCK_24 = 2;
@@ -124,13 +132,14 @@ final class LauncherSettings {
     /**
      * Every switch starts on, except the info overlay (it would double up with an overlay app),
      * the Globe's clouds, wind and country popups (clouds cover much of the map; wind also takes
-     * more CPU; the popups are something to switch on if you like them), and the optional
-     * Muhammadiyah Subuh offset (Kemenag's own times are shown unless asked for).
+     * more CPU; the popups are something to switch on if you like them), the optional
+     * Muhammadiyah Subuh offset (Kemenag's own times are shown unless asked for), and Net
+     * traffic's always-on (capture is opt-in; it never resumes after a reboot unasked).
      */
     private static boolean defaultFlag(String key) {
         return !STATUS_BAR.equals(key) && !GLOBE_CLOUDS.equals(key) && !GLOBE_WIND.equals(key)
                 && !GLOBE_COUNTRIES.equals(key) && !GLOBE_TRAFFIC.equals(key)
-                && !PRAYER_SUBUH_OFFSET.equals(key);
+                && !PRAYER_SUBUH_OFFSET.equals(key) && !TRAFFIC_ALWAYS_ON.equals(key);
     }
 
     static void setFlag(Context ctx, String key, boolean on) {
@@ -145,8 +154,33 @@ final class LauncherSettings {
     }
 
     static void setChoice(Context ctx, String key, int value) {
+        // Moving an overlay pill onto another pill's slot swaps them (OverlayPills), so the
+        // three pills always sit one per slot. Both the TV page and the phone remote land
+        // here, so the swap lives here rather than in either screen.
+        int pill = pillPosIndex(key);
+        if (pill >= 0) {
+            int[] pos = new int[OverlayPills.COUNT];
+            for (int i = 0; i < pos.length; i++) pos[i] = choice(ctx, STATUS_PILL_POS[i]);
+            int[] next = OverlayPills.swapped(pos, pill, value);
+            SharedPreferences.Editor e = prefs(ctx).edit();
+            for (int i = 0; i < pos.length; i++) e.putInt(STATUS_PILL_POS[i], next[i]);
+            e.apply();
+            changed(key);
+            for (int i = 0; i < pos.length; i++) {
+                if (i != pill && next[i] != pos[i]) changed(STATUS_PILL_POS[i]);
+            }
+            return;
+        }
         prefs(ctx).edit().putInt(key, value).apply();
         changed(key);
+    }
+
+    /** Which overlay pill a position key belongs to (OverlayPills index), or -1 for other keys. */
+    private static int pillPosIndex(String key) {
+        for (int i = 0; i < STATUS_PILL_POS.length; i++) {
+            if (STATUS_PILL_POS[i].equals(key)) return i;
+        }
+        return -1;
     }
 
     static String soccerTeam(Context ctx) {
@@ -173,9 +207,9 @@ final class LauncherSettings {
             case MEMORY_LEVEL: return 85; // %
             case WEEK_START: return 1;    // DayOfWeek: 1 = Monday, 7 = Sunday
             case PRAYER_REMINDER: return 5; // minutes before each prayer; 0 = off
-            case STATUS_LEFT: return SLOT_SPEED;
-            case STATUS_CENTER: return SLOT_UPTIME;
-            case STATUS_RIGHT: return SLOT_CLOCK;
+            case STATUS_SPEED_POS: return 0;  // Kiri, as the bar has always shown it
+            case STATUS_UPTIME_POS: return 1; // Tengah
+            case STATUS_CLOCK_POS: return 2;  // Kanan
             case STATUS_SIZE: return 12;  // sp: Small
             case APPS_PER_ROW: return 5;  // the dock and each app-list row
             case BUTTON_LONG_MS: return 600;

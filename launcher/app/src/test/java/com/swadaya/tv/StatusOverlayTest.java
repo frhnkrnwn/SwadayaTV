@@ -28,14 +28,6 @@ public class StatusOverlayTest {
     }
 
     @Test
-    public void elapsedAddsHoursPastAnHour() {
-        assertEquals("00:00", StatusOverlay.formatElapsed(0));
-        assertEquals("04:07", StatusOverlay.formatElapsed((4 * 60 + 7) * 1000L));
-        assertEquals("59:59", StatusOverlay.formatElapsed(3599_000L));
-        assertEquals("1:04:07", StatusOverlay.formatElapsed((3600 + 4 * 60 + 7) * 1000L));
-    }
-
-    @Test
     public void clockIs24HourWithSeconds() {
         Calendar c = Calendar.getInstance();
         c.set(2026, Calendar.OCTOBER, 25, 7, 5, 9);

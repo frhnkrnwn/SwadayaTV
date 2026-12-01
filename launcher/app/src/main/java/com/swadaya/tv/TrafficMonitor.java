@@ -33,6 +33,20 @@ final class TrafficMonitor {
         }
     }
 
+    /**
+     * Settings → Net traffic → "Selalu aktif": when the launcher's foreground service is
+     * created — at boot, since this app is the home screen — capture resumes on its own, so
+     * nobody has to press "Mulai pantau" again. Quiet on purpose: without Pro, or with the
+     * VPN approval withdrawn meanwhile, {@link #start} and the service refuse exactly as a
+     * manual start would; Android's approval itself is still asked once, the first time.
+     */
+    static void maybeAutoStart(android.content.Context ctx) {
+        if (running || preparing) return;
+        if (!LauncherSettings.flag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON)) return;
+        if (Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) return;
+        start(ctx);
+    }
+
     /** Stops capture: the STOP command, not stopService() (Android keeps a running VPN's service bound). */
     static void stop(android.content.Context ctx) {
         if (stopping) return; // already on its way

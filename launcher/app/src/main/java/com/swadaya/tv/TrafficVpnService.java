@@ -22,7 +22,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Opt-in local-only forwarding VPN. Never started automatically and never stores payloads.
+ * Opt-in local-only forwarding VPN. Started only when the user asks — "Mulai pantau", or the
+ * "Selalu aktif" setting bringing it back after a reboot — and never stores payloads.
  *
  * The tunnel is built on the TV's physical network (Wi-Fi or Ethernet): its DNS servers and
  * whether it has IPv6. After a long sleep this TV's Wi-Fi comes back as a new network, and a
