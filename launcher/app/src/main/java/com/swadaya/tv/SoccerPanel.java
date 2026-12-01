@@ -3,7 +3,6 @@ package com.swadaya.tv;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -14,11 +13,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.List;
 
 /**
@@ -29,7 +23,6 @@ import java.util.List;
 final class SoccerPanel {
     private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, GOLD = 0xFFFFC857;
     private static final int HIJAU = 0xFF2F9E44, ABU = 0xFF868E96, MERAH = 0xFFE03131;
-    private static final int[] WARNA_LENCANA = {0xFF7A1F1F, 0xFF1F4D7A, 0xFF1F7A4D, 0xFF6B4E12, 0xFF4A2A6B, 0xFF14586B};
 
     private final Context ctx;
     private final LinearLayout root;
@@ -216,12 +209,12 @@ final class SoccerPanel {
      */
     private View lencana(String fav, SoccerParse.Row favRow) {
         FrameLayout f = new FrameLayout(ctx);
-        TextView inisial = teks(inisialNama(fav), 12, TEXT, 700);
+        TextView inisial = teks(Crests.inisial(fav), 12, TEXT, 700);
         inisial.setGravity(Gravity.CENTER);
         inisial.setIncludeFontPadding(false);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(WARNA_LENCANA[Math.abs(fav.hashCode()) % WARNA_LENCANA.length]);
+        bg.setColor(Crests.warna(fav));
         inisial.setBackground(bg);
         f.addView(inisial, new FrameLayout.LayoutParams(px(32), px(32)));
 
@@ -242,42 +235,8 @@ final class SoccerPanel {
             return;
         }
         new Thread(() -> {
-            Bitmap bmp = null;
-            File cache = new File(ctx.getCacheDir(), "crest-" + Math.abs(url.hashCode()) + ".png");
-            if (cache.isFile()) bmp = BitmapFactory.decodeFile(cache.getPath());
-            if (bmp == null) {
-                HttpURLConnection conn = null;
-                try {
-                    conn = (HttpURLConnection) new URL(url).openConnection();
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(8000);
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android TV) SwadayaTV");
-                    if (conn.getResponseCode() == 200) {
-                        InputStream in = conn.getInputStream();
-                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = in.read(buf)) > 0) {
-                            bos.write(buf, 0, n);
-                            if (bos.size() > 1_000_000) break; // crest kecil; pengaman saja
-                        }
-                        in.close();
-                        byte[] bytes = bos.toByteArray();
-                        bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                        if (bmp != null) {
-                            FileOutputStream out = new FileOutputStream(cache);
-                            out.write(bytes);
-                            out.close();
-                        }
-                    }
-                } catch (Exception e) {
-                    bmp = null; // lencana huruf awal tetap tampil
-                } finally {
-                    if (conn != null) conn.disconnect();
-                }
-            }
-            final Bitmap hasil = bmp;
-            if (hasil == null) return;
+            final Bitmap hasil = Crests.ambil(ctx, url); // cache disk bersama (Crests)
+            if (hasil == null) return; // lencana huruf awal tetap tampil
             crestDimuat = url;
             crestBitmap = hasil;
             ((Activity) ctx).runOnUiThread(() -> {
@@ -286,18 +245,6 @@ final class SoccerPanel {
                 cadangan.setVisibility(View.GONE);
             });
         }, "crest").start();
-    }
-
-    /** "AS Roma" \u2192 "AR", "Chelsea" \u2192 "C", "Manchester United" \u2192 "MU". */
-    private static String inisialNama(String nama) {
-        String[] kata = nama.trim().split("\\s+");
-        StringBuilder sb = new StringBuilder();
-        for (String k : kata) {
-            if (k.isEmpty()) continue;
-            sb.append(Character.toUpperCase(k.charAt(0)));
-            if (sb.length() >= 2) break;
-        }
-        return sb.length() == 0 ? "?" : sb.toString();
     }
 
     // ---------------------------------------------------------------- klasemen

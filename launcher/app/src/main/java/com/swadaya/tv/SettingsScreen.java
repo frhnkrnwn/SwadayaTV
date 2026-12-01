@@ -959,24 +959,13 @@ final class SettingsScreen {
             for (int i = 0; i < SoccerData.LEAGUES.length; i++) { ids[i] = SoccerData.LEAGUES[i].id; names[i] = SoccerData.LEAGUES[i].name; }
             out.add(choice(LauncherSettings.SOCCER_LEAGUE, "Liga sepak bola", "Klasemen liga mana yang ditampilkan", ids, names));
         }
-        Row ft = new Row(ACTION, "Tim favorit");
-        ft.sub = "Sorot tim ini di klasemen (mis. AS Roma)";
+        Row ft = new Row(PICKER, "Tim favorit");
+        ft.sub = "Sorot tim ini di klasemen & jadwalnya — pilih dari daftar tim liganya, tidak perlu mengetik";
         ft.value = () -> {
             String t = LauncherSettings.soccerTeam(ctx);
             return t.isEmpty() ? "Tidak ada" : t;
         };
-        ft.action = () -> {
-            android.widget.EditText input = new android.widget.EditText(ctx);
-            input.setText(LauncherSettings.soccerTeam(ctx));
-            new android.app.AlertDialog.Builder(ctx)
-                    .setTitle("Tim favorit")
-                    .setView(input)
-                    .setPositiveButton("Simpan", (d, w) -> {
-                        LauncherSettings.setSoccerTeam(ctx, input.getText().toString());
-                    })
-                    .setNegativeButton("Batal", null)
-                    .show();
-        };
+        ft.action = this::openTeamPicker;
         out.add(ft);
         out.add(choice(LauncherSettings.WALL_DIM, "Redup wallpaper", "Seberapa gelap wallpaper di belakang kartu",
                 new int[] {0, 1, 2, 3}, new String[] {"Nonaktif", "Rendah", "Sedang", "Tinggi"}));
@@ -1671,6 +1660,205 @@ final class SettingsScreen {
             items.add(r);
         }
         openPicker("DNS Pribadi", items, focus);
+    }
+
+    // ---------------------------------------------------------------- pemilih tim favorit
+
+    private static final String TEAM_TITLE = "Tim favorit";
+    private final Map<String, Bitmap> teamCrests = new HashMap<>();
+    private final Set<String> teamCrestGagal = new HashSet<>();
+    private int teamPickerLeagueId = -1; // liga yang daftarnya sedang tampil (penjaga hasil async)
+
+    /** Liga yang sedang dipilih di baris "Liga sepak bola". */
+    private SoccerData.League ligaTerpilih() {
+        return SoccerData.byId(LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE));
+    }
+
+    /**
+     * Pemilih tim favorit: daftar semua tim liga terpilih dari snapshot datanya, tiap tim
+     * dengan logonya — tidak mengetik. Snapshot cache langsung tampil (yang basi disegarkan
+     * di latar); yang belum ada diambil dulu. Bila tetap gagal (offline), ketik manual
+     * jadi cadangan terakhir. Nama yang disimpan selalu ejaan persis snapshot, seperti
+     * format lama, jadi logika kartu tidak berubah.
+     */
+    private void openTeamPicker() {
+        SoccerData.League league = ligaTerpilih();
+        teamPickerLeagueId = league.id;
+        SoccerParse.Data cached = SoccerData.loadCached(ctx, league);
+        List<SoccerTeams.Team> teams = SoccerTeams.daftar(cached);
+        if (!teams.isEmpty()) {
+            openPicker(TEAM_TITLE, teamPickerRows(league, teams), fokusTim(teams));
+            muatLogoTim(teams);
+            if (!SoccerData.segar(cached)) segarkanTimDiLatar(league);
+            return;
+        }
+        Row r = new Row(INFO, "Memuat…");
+        r.sub = "Mengambil data " + league.name;
+        List<Row> items = new ArrayList<>();
+        items.add(r);
+        openPicker(TEAM_TITLE, items, 0);
+        worker.execute(() -> {
+            SoccerData.Result res = SoccerData.fetch(ctx, league);
+            main.post(() -> {
+                if (picker == null || !TEAM_TITLE.equals(pickerTitle)
+                        || teamPickerLeagueId != league.id) return; // sudah pergi / ganti liga
+                List<SoccerTeams.Team> fresh = SoccerTeams.daftar(res.data);
+                if (!fresh.isEmpty()) {
+                    gantiIsiPicker(teamPickerRows(league, fresh), fokusTim(fresh));
+                    muatLogoTim(fresh);
+                } else {
+                    gantiIsiPicker(timGagalRows(league, res.error), 0);
+                }
+            });
+        });
+    }
+
+    /** Segarkan daftar yang sedang tampil dari jaringan (cache-nya sudah lewat TTL). */
+    private void segarkanTimDiLatar(SoccerData.League league) {
+        worker.execute(() -> {
+            SoccerData.Result res = SoccerData.fetch(ctx, league);
+            if (res.data == null) return;
+            main.post(() -> {
+                if (picker == null || !TEAM_TITLE.equals(pickerTitle)
+                        || teamPickerLeagueId != league.id) return;
+                List<SoccerTeams.Team> fresh = SoccerTeams.daftar(res.data);
+                if (fresh.isEmpty()) return;
+                gantiIsiPicker(teamPickerRows(league, fresh), fokusTim(fresh));
+                muatLogoTim(fresh);
+            });
+        });
+    }
+
+    /** Ganti isi picker yang sedang terbuka (pola "preparing"): tanpa menumpuk picker baru. */
+    private void gantiIsiPicker(List<Row> items, int focus) {
+        int from = pickerFrom;
+        picker = null;
+        row = from;
+        openPicker(TEAM_TITLE, items, focus);
+    }
+
+    private List<Row> teamPickerRows(SoccerData.League league, List<SoccerTeams.Team> teams) {
+        String fav = LauncherSettings.soccerTeam(ctx);
+        SoccerTeams.Team favTeam = SoccerTeams.cari(teams, fav);
+        List<Row> items = new ArrayList<>();
+        if (!fav.isEmpty() && favTeam == null) {
+            // Favorit tersimpan bukan tim liga ini (liga diganti): ditandai, bukan diam-diam dibuang.
+            Row info = new Row(INFO, "Favorit sekarang: " + fav);
+            info.sub = "Bukan tim " + league.name + " — pilih tim di bawah untuk menggantinya, atau Tidak ada untuk menghapus";
+            items.add(info);
+        }
+        Row none = new Row(CHECK, "Tidak ada");
+        none.sub = "Tanpa sorotan tim favorit";
+        none.checked = fav.isEmpty();
+        none.action = () -> {
+            LauncherSettings.setSoccerTeam(ctx, "");
+            closePicker();
+        };
+        items.add(none);
+        for (SoccerTeams.Team t : teams) {
+            Row r = new Row(CHECK, t.name);
+            r.sub = !t.group.isEmpty() ? t.group
+                    : t.rank > 0 ? "Posisi " + t.rank + " · " + t.points + " poin" : "";
+            r.checked = favTeam == t;
+            r.id = t.logo; // URL logo: ikon baris diperbarui begitu unduhannya tiba
+            r.icon = ikonTim(t);
+            r.action = () -> {
+                LauncherSettings.setSoccerTeam(ctx, t.name);
+                closePicker();
+            };
+            items.add(r);
+        }
+        return items;
+    }
+
+    /** Baris fokus awal pemilih: baris tim favorit, atau "Tidak ada" bila belum ada favorit. */
+    private int fokusTim(List<SoccerTeams.Team> teams) {
+        String fav = LauncherSettings.soccerTeam(ctx);
+        boolean infoAda = !fav.isEmpty() && SoccerTeams.cari(teams, fav) == null;
+        int base = infoAda ? 2 : 1; // lewati baris INFO (bila ada) + baris "Tidak ada"
+        int idx = SoccerTeams.indeks(teams, fav);
+        if (idx >= 0) return base + idx;
+        return fav.isEmpty() ? base - 1 : base;
+    }
+
+    /** Ikon baris tim: logo asli bila sudah terunduh, kalau tidak lencana huruf awalnya. */
+    private android.graphics.drawable.Drawable ikonTim(SoccerTeams.Team t) {
+        Bitmap b = t.logo.isEmpty() ? null : teamCrests.get(t.logo);
+        if (b == null) {
+            String kunci = "inisial:" + t.name;
+            b = teamCrests.get(kunci);
+            if (b == null) {
+                b = Crests.lencana(t.name, px(32));
+                teamCrests.put(kunci, b);
+            }
+        }
+        return new android.graphics.drawable.BitmapDrawable(ctx.getResources(), b);
+    }
+
+    /** Unduh logo tim yang belum ada (cache disk Crests dipakai bersama kartu bola). */
+    private void muatLogoTim(List<SoccerTeams.Team> teams) {
+        worker.execute(() -> {
+            for (SoccerTeams.Team t : teams) {
+                if (t.logo.isEmpty() || teamCrests.containsKey(t.logo)
+                        || teamCrestGagal.contains(t.logo)) continue;
+                Bitmap b = Crests.ambil(ctx, t.logo);
+                if (b == null) {
+                    teamCrestGagal.add(t.logo);
+                    continue;
+                }
+                teamCrests.put(t.logo, b);
+                main.post(this::segarkanIkonTim);
+            }
+        });
+    }
+
+    /** Logo yang baru tiba dipasang ke baris-baris pemilih yang masih terbuka. */
+    private void segarkanIkonTim() {
+        if (picker == null || !TEAM_TITLE.equals(pickerTitle)) return;
+        for (Row r : picker) {
+            if (r.id == null || r.id.isEmpty()) continue;
+            Bitmap b = teamCrests.get(r.id);
+            if (b != null) r.icon = new android.graphics.drawable.BitmapDrawable(ctx.getResources(), b);
+        }
+        render();
+    }
+
+    /** Tidak ada data liga sama sekali (offline): pesan jujur + coba lagi + ketik manual. */
+    private List<Row> timGagalRows(SoccerData.League league, String error) {
+        List<Row> items = new ArrayList<>();
+        Row info = new Row(INFO, "Data " + league.name + " belum bisa diambil");
+        info.sub = "TV sepertinya offline" + (error == null || error.isEmpty() ? "" : " (" + error + ")")
+                + ". Coba lagi setelah ada internet, atau ketik nama tim secara manual.";
+        items.add(info);
+        Row lagi = new Row(ACTION, "Coba lagi");
+        lagi.action = () -> {
+            closePicker();
+            openTeamPicker();
+        };
+        items.add(lagi);
+        Row manual = new Row(ACTION, "Ketik manual…");
+        manual.sub = "Cara lama: tulis nama timnya";
+        manual.action = () -> {
+            closePicker();
+            ketikTimManual();
+        };
+        items.add(manual);
+        return items;
+    }
+
+    /** Cara lama memilih tim favorit (dialog ketik), sekarang hanya cadangan terakhir. */
+    private void ketikTimManual() {
+        android.widget.EditText input = new android.widget.EditText(ctx);
+        input.setText(LauncherSettings.soccerTeam(ctx));
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Tim favorit")
+                .setView(input)
+                .setPositiveButton("Simpan", (d, w) -> {
+                    LauncherSettings.setSoccerTeam(ctx, input.getText().toString());
+                    refreshRows();
+                })
+                .setNegativeButton("Batal", null)
+                .show();
     }
 
     /** Every Indonesian city, with Auto (the city nearest the TV) first. */

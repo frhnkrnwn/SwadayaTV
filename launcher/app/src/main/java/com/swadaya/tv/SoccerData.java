@@ -24,8 +24,9 @@ final class SoccerData {
     private static final String DATA_BASE =
             "https://raw.githubusercontent.com/frhnkrnwn/SwadayaTV/main/data/football/";
     private static final String UA = "Mozilla/5.0 (Linux; Android TV) SwadayaTV/3.7";
-    /** Cache dianggap segar selama 1 jam; setelah itu diambil ulang di latar. */
-    private static final long CACHE_TTL_MS = 60L * 60L * 1000L;
+    /** Cache dianggap segar selama 15 menit (sinkron dengan jadwal sinkronisasi server);
+     *  setelah itu diambil ulang di latar. */
+    private static final long CACHE_TTL_MS = 15L * 60L * 1000L;
 
     private SoccerData() {}
 
@@ -62,9 +63,21 @@ final class SoccerData {
 
     static League[] getLeagues() { return LEAGUES; }
 
+    /** Liga dengan id ini, atau liga pertama bila id-nya tidak dikenal. */
+    static League byId(int id) {
+        for (League l : LEAGUES) if (l.id == id) return l;
+        return LEAGUES[0];
+    }
+
     // ---- cache ----
 
     private static String kunci(League l) { return "v2_league_" + l.id; }
+
+    /** Data ini masih dalam masa segar (TTL cache)? */
+    static boolean segar(SoccerParse.Data d) {
+        return d != null && d.fetchedAt > 0
+                && (System.currentTimeMillis() - d.fetchedAt) < CACHE_TTL_MS;
+    }
 
     static SoccerParse.Data loadCached(Context ctx, League l) {
         if (ctx == null) return null;
@@ -155,9 +168,7 @@ final class SoccerData {
         new Thread(() -> {
             final Context appCtx = act.getApplicationContext();
             SoccerParse.Data cached = loadCached(appCtx, l);
-            long now = System.currentTimeMillis();
-            boolean cacheFresh = cached != null && cached.fetchedAt > 0
-                    && (now - cached.fetchedAt) < CACHE_TTL_MS;
+            boolean cacheFresh = segar(cached);
 
             if (cacheFresh && !paksa) {
                 Result r = new Result();
