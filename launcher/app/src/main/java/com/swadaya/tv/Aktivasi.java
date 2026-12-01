@@ -35,6 +35,12 @@ import javax.crypto.spec.SecretKeySpec;
  * a TV remote. Long tokens keep working alongside it; which one a stored value is shows by
  * its dot — long tokens have one, short codes never do.
  *
+ * <p>Since 1.2.6 there is also a <b>chosen-word code</b> ({@link #verifikasiKodePilihan}):
+ * the seller picks a memorable word and the buyer types "KATA-XXXXXX", the word plus a
+ * 6-character HMAC proof that binds it to the one TV. A bare word could never be checked
+ * offline — nothing would separate a bought word from a guessed one — so the word carries
+ * its proof with it.
+ *
  * <p>Usage: show {@link #getKodePerangkat} on the TV, store a bought token with
  * {@link #simpanToken}, and gate a Pro feature on {@code cekStatus(ctx) == Status.AKTIF}.
  */
@@ -139,7 +145,12 @@ final class Aktivasi {
         String token = prefs(ctx).getString(KEY_TOKEN, null);
         if (token == null || token.isEmpty()) return Status.BELUM_AKTIVASI;
         String kode = normalisasiKode(getKodePerangkat(ctx));
-        if (token.indexOf('.') < 0) return verifikasiKodePendek(token, kode, RahasiaAktivasi.HMAC);
+        if (token.indexOf('.') < 0) {
+            if (adalahKodePilihan(token)) {
+                return verifikasiKodePilihan(token, kode, RahasiaAktivasi.HMAC);
+            }
+            return verifikasiKodePendek(token, kode, RahasiaAktivasi.HMAC);
+        }
         return verifikasiToken(token, kode, hariIni(), KUNCI_PUBLIK_BASE64);
     }
 
@@ -266,6 +277,78 @@ final class Aktivasi {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(rahasia.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return mac.doFinal(("SWTV2|" + kodePerangkatNormal + "|0|PRO")
+                    .getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ chosen-word codes
+
+    /**
+     * A chosen-word code is "KATA-XXXXXX": a word the seller picks (3..12 letters/digits,
+     * shown upper-case) plus the first 6 Base32 characters of
+     * HMAC-SHA256(secret, "SWTV3|&lt;device code&gt;|&lt;KATA&gt;|PRO"). Permanent-only,
+     * like the short code. The seller's tools build it with {@link #buatKodePilihan}; the TV
+     * only ever checks it.
+     */
+    static String normalisasiKata(String kata) {
+        if (kata == null) return null;
+        String k = kata.toUpperCase(Locale.US).replaceAll("[^A-Z0-9]", "");
+        return k.length() >= 3 && k.length() <= 12 ? k : null;
+    }
+
+    static String buatKodePilihan(String kodePerangkat, String kata, String rahasia) {
+        String k = normalisasiKata(kata);
+        if (k == null) return null;
+        byte[] mac = hmacPilihan(normalisasiKode(kodePerangkat), k, rahasia);
+        if (mac == null) return null;
+        return k + "-" + base32Encode(mac).substring(0, 6);
+    }
+
+    /** Whether a typed or stored value has the chosen-word shape: a word, a dash, 6 Base32. */
+    static boolean adalahKodePilihan(String kode) {
+        if (kode == null) return false;
+        String bersih = kode.replaceAll("\\s", "").toUpperCase(Locale.US);
+        int strip = bersih.indexOf('-');
+        if (strip < 0 || bersih.indexOf('-', strip + 1) >= 0) return false;
+        String kata = bersih.substring(0, strip);
+        if (!kata.equals(normalisasiKata(kata))) return false;
+        String bukti = bersih.substring(strip + 1);
+        if (bukti.length() != 6) return false;
+        for (int i = 0; i < bukti.length(); i++) {
+            if (ALFABET_B32.indexOf(bukti.charAt(i)) < 0) return false;
+        }
+        return true;
+    }
+
+    /** The chosen-word check, free of Android calls like {@link #verifikasiToken}. */
+    static Status verifikasiKodePilihan(String kode, String kodePerangkat, String rahasia) {
+        try {
+            String bersih = kode.replaceAll("\\s", "").toUpperCase(Locale.US);
+            int strip = bersih.indexOf('-');
+            if (strip < 0) return Status.TOKEN_TIDAK_VALID;
+            String kata = normalisasiKata(bersih.substring(0, strip));
+            if (kata == null || bersih.length() - strip - 1 != 6) {
+                return Status.TOKEN_TIDAK_VALID;
+            }
+            String seharusnya = buatKodePilihan(kodePerangkat, kata, rahasia);
+            if (seharusnya == null) return Status.TOKEN_TIDAK_VALID;
+            boolean sama = MessageDigest.isEqual(
+                    bersih.getBytes(StandardCharsets.UTF_8),
+                    seharusnya.getBytes(StandardCharsets.UTF_8));
+            return sama ? Status.AKTIF : Status.TOKEN_TIDAK_VALID;
+        } catch (Exception e) {
+            return Status.TOKEN_TIDAK_VALID;
+        }
+    }
+
+    private static byte[] hmacPilihan(String kodePerangkatNormal, String kata, String rahasia) {
+        try {
+            if (rahasia == null || rahasia.isEmpty()) return null;
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(rahasia.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return mac.doFinal(("SWTV3|" + kodePerangkatNormal + "|" + kata + "|PRO")
                     .getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
             return null;
