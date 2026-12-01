@@ -25,25 +25,24 @@ import java.util.Calendar;
 import java.util.Locale;
 
 /**
- * Settings → Info overlay: network speed, uptime, a clock and the time since leaving home, in a
- * thin bar over other apps (like the NetSpeedTime app) and over Live TV full screen, never over
- * the home screen or the screen-saver preview (the real screen saver is drawn above it anyway).
- * Left, centre and right each show one of them, at the top or bottom of the screen. Not
- * focusable or touchable, so it can't take keys from the app underneath.
+ * Settings → Overlay info: three pills over other apps (like the NetSpeedTime app) and over
+ * Live TV full screen, never over the home screen or the screen-saver preview (the real
+ * screen saver is drawn above it anyway): network speed, uptime and a clock. Each pill has
+ * its own show switch and its own slot — left, centre or right (OverlayPills) — and the bar
+ * sits at the top or bottom of the screen. Not focusable or touchable, so it can't take keys
+ * from the app underneath.
  *
  * It only exists while it's wanted: switched on, screen on, home not in front (Live TV full
  * screen counts as an app). Then one tick a second updates the clock; speed (TrafficStats
  * deltas) every 2 s, uptime every minute. Hidden, nothing runs.
  */
 final class StatusOverlay implements LauncherSettings.Listener {
-    private static final String[] KEYS = {LauncherSettings.STATUS_LEFT, LauncherSettings.STATUS_CENTER,
-            LauncherSettings.STATUS_RIGHT};
     private static final int BG = 0x80000000;
+    /** Which slot content each pill (OverlayPills index) renders as. */
+    private static final int[] PILL_KINDS = {LauncherSettings.SLOT_SPEED, LauncherSettings.SLOT_UPTIME,
+            LauncherSettings.SLOT_CLOCK};
 
-    // Choices for Settings (TV and phone).
-    static final int[] SLOT_VALUES = {LauncherSettings.SLOT_SPEED, LauncherSettings.SLOT_UPTIME,
-            LauncherSettings.SLOT_CLOCK, LauncherSettings.SLOT_ELAPSED, LauncherSettings.SLOT_NONE};
-    static final String[] SLOT_NAMES = {"Kecepatan jaringan", "Waktu aktif", "Jam", "Waktu berlalu", "Tidak ada"};
+    // Choices for Settings (TV and phone): the whole bar at the top or bottom, and its text size.
     static final int[] POS_VALUES = {0, 1};
     static final String[] POS_NAMES = {"Atas", "Bawah"};
     static final int[] SIZE_VALUES = {10, 12, 14, 18};
@@ -60,7 +59,6 @@ final class StatusOverlay implements LauncherSettings.Listener {
     private boolean screenOn = true;
     private int ticks;
     private long lastRx = -1, lastTx, lastAt;
-    private long since; // elapsedRealtime when the bar appeared (left home, screen on); 0 = hidden
     private String speed = "↓ 0 Kb  ↑ 0 Kb";
 
     private final BroadcastReceiver screen = new BroadcastReceiver() {
@@ -106,15 +104,20 @@ final class StatusOverlay implements LauncherSettings.Listener {
 
     /** Shows or hides the bar to match the setting, the screen and what's in front. Main thread. */
     private void update() {
+        boolean[] show = new boolean[OverlayPills.COUNT];
+        int[] pos = new int[OverlayPills.COUNT];
+        for (int pill = 0; pill < OverlayPills.COUNT; pill++) {
+            show[pill] = LauncherSettings.flag(ctx, LauncherSettings.STATUS_PILL_SHOW[pill]);
+            pos[pill] = LauncherSettings.choice(ctx, LauncherSettings.STATUS_PILL_POS[pill]);
+        }
+        int[] pills = OverlayPills.resolve(show, pos);
         boolean any = false;
         for (int i = 0; i < 3; i++) {
-            kinds[i] = LauncherSettings.choice(ctx, KEYS[i]);
+            kinds[i] = pills[i] < 0 ? LauncherSettings.SLOT_NONE : PILL_KINDS[pills[i]];
             any |= kinds[i] != LauncherSettings.SLOT_NONE;
         }
         boolean want = any && screenOn && !RemoteBridge.coverNothing()
                 && LauncherSettings.flag(ctx, LauncherSettings.STATUS_BAR) && Settings.canDrawOverlays(ctx);
-        if (!want) since = 0; // elapsed time starts again next time (a settings rebuild keeps it)
-        else if (since == 0) since = SystemClock.elapsedRealtime();
         if (want && view == null) show();
         else if (!want && view != null) hide();
     }
@@ -191,7 +194,7 @@ final class StatusOverlay implements LauncherSettings.Listener {
     private void tick() {
         if (view == null) return;
         if (ticks % 2 == 0) readSpeed();
-        String uptime = null, clock = null, elapsed = null;
+        String uptime = null, clock = null;
         for (int i = 0; i < 3; i++) {
             String text;
             switch (kinds[i]) {
@@ -205,10 +208,6 @@ final class StatusOverlay implements LauncherSettings.Listener {
                 case LauncherSettings.SLOT_CLOCK:
                     if (clock == null) clock = formatClock(Calendar.getInstance());
                     text = clock;
-                    break;
-                case LauncherSettings.SLOT_ELAPSED:
-                    if (elapsed == null) elapsed = formatElapsed(SystemClock.elapsedRealtime() - since);
-                    text = elapsed;
                     break;
                 default:
                     continue;
@@ -247,13 +246,6 @@ final class StatusOverlay implements LauncherSettings.Listener {
     static String formatUptime(long elapsedMs) {
         long m = elapsedMs / 60_000, d = m / 1440, h = (m / 60) % 24, min = m % 60;
         return d > 0 ? d + "d" + h + "h" + min + "m" : h + "h" + min + "m";
-    }
-
-    /** Time since leaving home: "04:07", or "1:04:07" past an hour. */
-    static String formatElapsed(long ms) {
-        long s = Math.max(0, ms) / 1000, h = s / 3600, m = (s / 60) % 60, sec = s % 60;
-        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, sec)
-                : String.format(Locale.US, "%02d:%02d", m, sec);
     }
 
     /** Always 24-hour with seconds: "07:05:09". */
