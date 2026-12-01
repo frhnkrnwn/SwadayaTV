@@ -148,7 +148,16 @@ jobs:
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -q -m "chore(release): point release/tvhome-latest.apk at $VERSION build $BUILD"
-          git push -q origin HEAD:main
+          # Bot sinkronisasi data bisa mendorong commit ke main di tengah build ini
+          # (kejadian build 53 dan 56 hilang): rebase di atas tip terbaru lalu coba
+          # lagi, jangan sampai rilis gagal hanya karena balapan push.
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then pushed=1; break; fi
+            git fetch -q origin main
+            git rebase -q origin/main || { git rebase --abort; break; }
+          done
+          [ "$pushed" = 1 ] || { echo "Gagal mendorong commit rilis setelah 5 percobaan"; exit 1; }
 
   # That push uses GITHUB_TOKEN, and such a push never triggers another workflow — Pages included
   # (see pages.yml) — so the site would keep serving the previous APK. Deploy it here, from a

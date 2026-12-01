@@ -199,9 +199,12 @@
   .pick i { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--dim); display: grid; place-items: center; font-style: normal; }
   .pick.on i { background: var(--accent); border-color: var(--accent); }
   .pick.on i::after { content: "\2713"; color: #000; font-size: 14px; font-weight: 700; }
-  #zoneSheet { position: fixed; inset: 0; z-index: 11; background: #0d0d0f; display: flex; flex-direction: column; gap: 10px;
+  #zoneSheet, #teamSheet { position: fixed; inset: 0; z-index: 11; background: #0d0d0f; display: flex; flex-direction: column; gap: 10px;
     padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
-  #zoneList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  #zoneList, #teamList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .zone .crestBox { position: relative; display: inline-block; width: 26px; height: 26px; margin-right: 9px; vertical-align: -7px; }
+  .zone .crestBox i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: #3a3a3f; border-radius: 50%; }
+  .zone .crestBox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .zone { text-align: left; padding: 11px 14px; border-radius: 14px; }
   .zone div { font-size: 15px; }
   .zone b { font-weight: 600; margin-right: 6px; }
@@ -395,6 +398,10 @@
 <div id="zoneSheet" class="hidden">
   <form class="inline" id="zoneForm" autocomplete="off"><input id="zoneSearch" type="search" enterkeyhint="search" placeholder="Cari kecamatan, kota, atau kode pos"><button type="button" id="zoneClose">Tutup</button></form>
   <div id="zoneList"></div>
+</div>
+<div id="teamSheet" class="hidden">
+  <form class="inline" id="teamForm" autocomplete="off"><input id="teamSearch" type="search" enterkeyhint="search" placeholder="Cari tim"><button type="button" id="teamClose">Tutup</button></form>
+  <div id="teamList"></div>
 </div>
 
 <div id="appSheet" class="hidden">
@@ -1220,6 +1227,9 @@ function settingRow(r) {
   } else if (r.type === "zone") {
     const b = document.createElement("button"); b.textContent = r.text || r.value; b.onclick = openZones;
     row.appendChild(b);
+  } else if (r.type === "team") {
+    const b = document.createElement("button"); b.textContent = r.name || r.value || "Tidak ada"; b.onclick = openTeams;
+    row.appendChild(b);
   } else if (r.type === "action") {
     const b = document.createElement("button"); b.textContent = r.button || "Jalankan";
     b.onclick = async () => {
@@ -1361,6 +1371,49 @@ function renderZones() {
 $("zoneSearch").addEventListener("input", renderZones);
 $("zoneForm").onsubmit = (e) => { e.preventDefault(); $("zoneSearch").blur(); };
 $("zoneClose").onclick = () => $("zoneSheet").classList.add("hidden");
+
+// Favorite team: every team of the league picked on the TV, each with its crest — no typing.
+// The list comes from the TV's cached league snapshot; while the TV has none, it fetches one
+// and the sheet polls until the teams land.
+let teamsData = null, teamsPending = false, teamTimer = null;
+async function openTeams() {
+  buzz();
+  try { const d = await api("/api/settings/teams"); teamsData = d.teams; teamsPending = d.pending; $("teamSearch").placeholder = "Cari tim " + (d.league || ""); }
+  catch (e) { flash(e.message); return; }
+  $("teamSearch").value = "";
+  renderTeams();
+  $("teamSheet").classList.remove("hidden");
+  const on = $("teamList").querySelector(".on"); if (on) on.scrollIntoView({ block: "center" });
+  clearTimeout(teamTimer);
+  if (teamsPending) teamTimer = setTimeout(pollTeams, 3000);
+}
+async function pollTeams() {
+  if ($("teamSheet").classList.contains("hidden")) return;
+  try { const d = await api("/api/settings/teams"); teamsData = d.teams; teamsPending = d.pending; renderTeams(); }
+  catch (e) { return; }
+  if (teamsPending) teamTimer = setTimeout(pollTeams, 3000);
+}
+function renderTeams() {
+  const q = $("teamSearch").value.trim().toLowerCase(), cur = (settingValue("soccer_team") || "").toLowerCase();
+  const list = $("teamList"); list.innerHTML = "";
+  if (!q) {
+    const a = document.createElement("button"); a.className = "zone" + (!cur ? " on" : "");
+    a.innerHTML = `<div><b>Tidak ada</b></div><span>Tanpa sorotan tim favorit</span>`;
+    a.onclick = async () => { if (await saveSetting("soccer_team", "")) { $("teamSheet").classList.add("hidden"); flash("Tim favorit: tidak ada"); } };
+    list.appendChild(a);
+  }
+  (teamsData || []).filter((t) => !q || t.name.toLowerCase().includes(q)).forEach((t) => {
+    const b = document.createElement("button"); b.className = "zone" + (t.name.toLowerCase() === cur ? " on" : "");
+    const init = t.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+    b.innerHTML = `<div><span class="crestBox"><i>${esc(init)}</i>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><b>${esc(t.name)}</b></div>${t.rank ? `<span>Posisi ${t.rank}</span>` : ""}`;
+    b.onclick = async () => { if (await saveSetting("soccer_team", t.name)) { $("teamSheet").classList.add("hidden"); flash("Tim favorit: " + t.name); } };
+    list.appendChild(b);
+  });
+  if (!list.children.length) list.innerHTML = `<div class="empty">${teamsPending ? "Mengambil data liga dari TV…" : "Tidak ada tim yang cocok."}</div>`;
+}
+$("teamSearch").addEventListener("input", renderTeams);
+$("teamForm").onsubmit = (e) => { e.preventDefault(); $("teamSearch").blur(); };
+$("teamClose").onclick = () => $("teamSheet").classList.add("hidden");
 
 // ---------------------------------------------------------------- keyboard
 // In normal mode the browser shrinks the page for the on-screen keyboard and scrolls the focused

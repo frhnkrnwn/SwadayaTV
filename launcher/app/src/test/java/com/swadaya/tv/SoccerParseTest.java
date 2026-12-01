@@ -75,12 +75,12 @@ public class SoccerParseTest {
     @Test
     public void favoritDiLuarEmpatBesarTetapTampilTerpisah() {
         List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel8(), "Chelsea");
-        assertEquals(6, b.size()); // 4 besar + pemisah + baris favorit
-        assertTrue(b.get(4).pemisah);
-        assertTrue(b.get(5).favorit);
-        assertEquals("Chelsea", b.get(5).row.name);
-        assertEquals(7, b.get(5).row.rank);
-        for (int i = 0; i < 4; i++) assertFalse(b.get(i).favorit);
+        assertEquals(5, b.size()); // 3 besar + pemisah + baris favorit
+        assertTrue(b.get(3).pemisah);
+        assertTrue(b.get(4).favorit);
+        assertEquals("Chelsea", b.get(4).row.name);
+        assertEquals(7, b.get(4).row.rank);
+        for (int i = 0; i < 3; i++) assertFalse(b.get(i).favorit);
     }
 
     @Test
@@ -105,22 +105,22 @@ public class SoccerParseTest {
     @Test
     public void favoritPeringkatLimaTampilTerpisah() {
         List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel12(), "AFC Bournemouth");
-        assertEquals(6, b.size()); // 4 besar + pemisah + baris favorit
-        assertTrue(b.get(4).pemisah);
-        assertTrue(b.get(5).favorit);
-        assertEquals(5, b.get(5).row.rank);
-        for (int i = 0; i < 4; i++) assertFalse(b.get(i).favorit);
+        assertEquals(5, b.size()); // 3 besar + pemisah + baris favorit
+        assertTrue(b.get(3).pemisah);
+        assertTrue(b.get(4).favorit);
+        assertEquals(5, b.get(4).row.rank);
+        for (int i = 0; i < 3; i++) assertFalse(b.get(i).favorit);
     }
 
     @Test
     public void favoritPeringkatSebelasTampilTerpisah() {
         List<SoccerParse.Baris> b = SoccerParse.barisKlasemen(tabel12(), "Chelsea");
-        assertEquals(6, b.size()); // 4 besar + pemisah + baris favorit
-        assertTrue(b.get(4).pemisah);
-        assertTrue(b.get(5).favorit);
-        assertEquals("Chelsea", b.get(5).row.name);
-        assertEquals(11, b.get(5).row.rank);
-        for (int i = 0; i < 4; i++) assertFalse(b.get(i).favorit);
+        assertEquals(5, b.size()); // 3 besar + pemisah + baris favorit
+        assertTrue(b.get(3).pemisah);
+        assertTrue(b.get(4).favorit);
+        assertEquals("Chelsea", b.get(4).row.name);
+        assertEquals(11, b.get(4).row.rank);
+        for (int i = 0; i < 3; i++) assertFalse(b.get(i).favorit);
     }
 
     @Test

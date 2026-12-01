@@ -614,11 +614,14 @@ final class SoccerParse {
     }
 
     /**
-     * Baris yang ditampilkan kartu: 4 teratas; tim favorit di luar 4 besar tetap tampil
-     * sebagai baris terpisah ter-highlight sesudah pemisah, di posisi sebenarnya.
-     * Bila favorit berada di 4 besar, jendelanya diperlebar menjadi 5 teratas supaya
-     * posisi favorit terlihat tanpa pemisah. Total baris (termasuk pemisah) tidak
-     * pernah lebih dari 6, supaya seluruh kartu muat di maxHeight-nya tanpa terpotong.
+     * Baris yang ditampilkan kartu: 3 teratas; tim favorit di luar 3 besar itu tetap
+     * tampil sebagai baris terpisah ter-highlight sesudah pemisah, di posisi
+     * sebenarnya. Bila favorit berada di 4 besar, jendelanya diperlebar menjadi
+     * 5 teratas supaya posisi favorit terlihat tanpa pemisah. Tanpa favorit:
+     * 4 teratas. Total baris (termasuk pemisah) tidak pernah lebih dari 5, supaya
+     * seluruh kartu muat di maxHeight-nya tanpa terpotong — jendela 4 besar +
+     * pemisah + favorit (total 6) masih overflow ±10-15dp di perangkat asli pada
+     * kasus terberat (blok pertandingan penuh), terverifikasi dari foto TV 1.2.12.
      */
     static List<Baris> barisKlasemen(Data d, String fav) {
         List<Baris> out = new ArrayList<>();
@@ -626,7 +629,11 @@ final class SoccerParse {
         List<Row> urut = urutPeringkat(d);
         Row favRow = barisFavorit(d, fav);
         int idxFav = favRow == null ? -1 : urut.indexOf(favRow);
-        int n = Math.min(idxFav >= 0 && idxFav < 4 ? 5 : 4, urut.size());
+        int jendela;
+        if (idxFav < 0) jendela = 4;       // tanpa favorit: 4 teratas
+        else if (idxFav < 4) jendela = 5;  // favorit di 4 besar: 5 teratas, tanpa pemisah
+        else jendela = 3;                  // favorit di luar: 3 teratas + pemisah + favorit
+        int n = Math.min(jendela, urut.size());
         for (int i = 0; i < n; i++) {
             Row r = urut.get(i);
             out.add(new Baris(r, r == favRow, false));
