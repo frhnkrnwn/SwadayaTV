@@ -1,11 +1,7 @@
 <resources>
-    <!-- Default dock, left to right. Override without rebuilding by pushing a dock.txt
-         (one package per line) - see README.md. -->
-    <string-array name="dock_packages">
-        <item>com.netflix.ninja</item>
-        <item>com.google.android.youtube.tv</item>
-        <item>com.xiaomi.mitv.tvmanager</item>
-        <item>com.mitv.gallery</item>
-        <item>com.android.vending</item>
-    </string-array>
+    <!-- Default dock: empty on purpose, so a fresh install's home is just the wallpaper and
+         the cards; apps live one Down press away in the grid. Users fill their own dock by
+         holding OK on a tile, from the phone remote, or by pushing a dock.txt (one package
+         per line) - see README.md. -->
+    <string-array name="dock_packages" />
 </resources>
