@@ -40,6 +40,19 @@ jobs:
         working-directory: launcher
         run: chmod +x gradlew
 
+      # A published build without the short-code secret would silently never accept short
+      # activation codes; fail the release instead of shipping that. Pull requests don't
+      # publish, so they skip this and build with an empty secret (long tokens still work).
+      - name: Require the short-code secret for published builds
+        if: github.event_name == 'push'
+        env:
+          AKTIVASI_HMAC_SECRET: ${{ secrets.AKTIVASI_HMAC_SECRET }}
+        run: |
+          if [ -z "$AKTIVASI_HMAC_SECRET" ]; then
+            echo "::error::AKTIVASI_HMAC_SECRET is not set — add it under Settings → Secrets and variables → Actions, then re-run this workflow."
+            exit 1
+          fi
+
       # The build number now runs before the build: it becomes the APK's versionCode
       # (passed to Gradle in the build step), so UpdateCheck can tell two builds of one
       # version apart and every published build is offered to TVs as an update.
@@ -78,6 +91,9 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          # The short activation code's secret (Aktivasi/RahasiaAktivasi): app/build.gradle
+          # bakes it into the APK from this variable. Guarded above for published builds.
+          AKTIVASI_HMAC_SECRET: ${{ secrets.AKTIVASI_HMAC_SECRET }}
         run: APP_VERSION_CODE="${{ steps.version.outputs.code }}" ./gradlew --no-daemon assembleRelease
 
       # UpdateCheck looks for tvhome-<something>.apk in the latest release: name it that way.
