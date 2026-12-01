@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Sync football data: ESPN (primary, keyless, full tables + fixtures),
+ileague.id for Liga 1 Indonesia (ESPN has no current season there),
 TheSportsDB (fallback), football-data.org (last resort, needs API key).
 
 Output format v2 is what the app parses (see SoccerParse): table rows carry the
 team crest URL ("lg") so the home card can show the favorite team's badge.
 """
-import json, os, time, urllib.request, urllib.error
+import json, os, re, time, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
+from html.parser import HTMLParser
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "football")
 UA = {"User-Agent": "Mozilla/5.0 (Linux; Android TV) SwadayaTV", "Accept": "application/json"}
@@ -48,6 +50,16 @@ def get(url, headers=None):
         req = urllib.request.Request(url, headers=headers or UA)
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.loads(r.read().decode())
+    except Exception as e:
+        print("ERR", url, e)
+        return None
+
+
+def get_text(url):
+    try:
+        req = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read().decode("utf-8", "replace")
     except Exception as e:
         print("ERR", url, e)
         return None
@@ -245,6 +257,219 @@ def fetch_espn(code, slug):
             "table": table, "matches": matches}
 
 
+# ---------------------------------------------------------------- ileague.id (Liga 1 Indonesia primary)
+# ESPN's idn.1 has no 2026-2027 season and TheSportsDB's free key truncates the
+# table to 5 rows, so Liga 1 comes from the official league site instead: its
+# table and per-matchweek fixture pages are server-rendered HTML. Team names
+# arrive in inconsistent ALL-CAPS forms; IDN_TEAMS maps every variant the site
+# uses to the display name the app shows.
+
+IDN_TEAMS = {
+    "AREMA FC": "Arema",
+    "BALI UNITED FC": "Bali United",
+    "BHAYANGKARA LAMPUNG FC": "Bhayangkara Presisi",
+    "BHAYANGKARA PRESISI LAMPUNG FC": "Bhayangkara Presisi",
+    "BORNEO FC SAMARINDA": "Borneo Samarinda",
+    "BORNEO SAMARINDA": "Borneo Samarinda",
+    "DEWA UNITED BANTEN FC": "Dewa United Banten",
+    "DEWA UNITED FC": "Dewa United Banten",
+    "GARUDAYAKSA FC": "Garudayaksa",
+    "ISENMULANG KALTENG FC": "Isenmulang Kalteng",
+    "JAVA UNITED FC": "Java United",
+    "MADURA UNITED FC": "Madura United",
+    "PERSEBAYA SURABAYA": "Persebaya Surabaya",
+    "PERSIB BANDUNG": "Persib Bandung",
+    "PERSIB": "Persib Bandung",
+    "PERSIJA JAKARTA": "Persija Jakarta",
+    "PERSIJA": "Persija Jakarta",
+    "PERSIJAP JEPARA": "Persijap Jepara",
+    "PERSIK KEDIRI": "Persik Kediri",
+    "PERSITA": "Persita Tangerang",
+    "PERSITA TANGERANG": "Persita Tangerang",
+    "PSIM YOGYAKARTA": "PSIM Yogyakarta",
+    "PSM MAKASSAR": "PSM Makassar",
+    "PSS SLEMAN": "PSS Sleman",
+}
+
+IDN_MONTHS = {"januari": 1, "februari": 2, "maret": 3, "april": 4, "mei": 5, "juni": 6,
+              "juli": 7, "agustus": 8, "september": 9, "oktober": 10, "november": 11, "desember": 12}
+WIB = timezone(timedelta(hours=7))
+
+
+def idn_name(raw):
+    """ileague club label -> display name, or None if it is not a club label."""
+    s = re.sub(r"\s*\([^)]*\)\s*$", "", raw or "")  # drop "(-2)" deduction markers
+    s = " ".join(s.upper().split())
+    if s in IDN_TEAMS:
+        return IDN_TEAMS[s]
+    if s.endswith(" FC") and s[:-3] in IDN_TEAMS:
+        return IDN_TEAMS[s[:-3]]
+    return None
+
+
+class _TableGrab(HTMLParser):
+    """Rows of the standings table (class result-point); each cell keeps its img src."""
+
+    def __init__(self):
+        super().__init__()
+        self.in_table = 0
+        self.rows = []
+        self.row = None
+        self.cell = None
+        self.img = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "table" and "result-point" in (a.get("class") or ""):
+            self.in_table = 1
+        elif self.in_table and tag == "tr":
+            self.row = []
+        elif self.in_table and tag in ("td", "th") and self.row is not None:
+            self.cell = ""
+            self.img = None
+        elif self.in_table and tag == "img" and self.cell is not None and not self.img:
+            self.img = a.get("src")
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell += data
+
+    def handle_endtag(self, tag):
+        if tag == "table" and self.in_table:
+            self.in_table = 0
+        elif self.in_table and tag in ("td", "th") and self.row is not None and self.cell is not None:
+            self.row.append((" ".join(self.cell.split()), self.img))
+            self.cell = None
+            self.img = None
+        elif self.in_table and tag == "tr" and self.row is not None:
+            if self.row:
+                self.rows.append(self.row)
+            self.row = None
+
+
+def ileague_table(comp):
+    html = get_text("https://ileague.id/table/index/%s" % comp)
+    if not html:
+        return []
+    grab = _TableGrab()
+    grab.feed(html)
+    rows = []
+    for r in grab.rows:
+        if len(r) < 10 or not r[0][0].isdigit():
+            continue  # header or stray row
+        name = idn_name(r[1][0])
+        if name is None:
+            continue
+        logo = r[1][1] or ""
+        tid = 0
+        m = re.search(r"/(\d+)\.png", logo)
+        if m:
+            tid = int(m.group(1))
+        try:
+            rows.append({
+                "n": name, "g": "", "r": int(r[0][0]), "p": int(r[2][0]),
+                "w": int(r[3][0]), "d": int(r[4][0]), "l": int(r[5][0]),
+                "gd": int(r[8][0]), "pt": int(r[9][0]), "q": 0, "tid": tid, "lg": logo,
+            })
+        except ValueError:
+            continue
+    rows.sort(key=lambda x: x["r"])
+    return rows
+
+
+def _text_lines(html):
+    html = re.sub(r"<script.*?</script>", "", html, flags=re.S)
+    html = re.sub(r"<style.*?</style>", "", html, flags=re.S)
+    html = re.sub(r"<(div|tr|li|p|h\d|td)[^>]*>", "\n", html)
+    txt = re.sub(r"<[^>]+>", " ", html)
+    return [s for s in (" ".join(l.split()) for l in txt.split("\n")) if s]
+
+
+DATE_RE = re.compile(r"^(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu),\s*(\d{1,2})\s+(\w+)\s+(\d{4})$")
+FT_RE = re.compile(r"^FT\s+(\d+)\s*[:\-]\s*(\d+)$", re.I)
+SCORE_RE = re.compile(r"^(\d+)\s*[:\-]\s*(\d+)$")
+TIME_RE = re.compile(r"^(\d{1,2})[:.](\d{2})$")
+
+
+def ileague_matches(comp, played):
+    """Fixtures around the current round: enough matchweeks back for last-5
+    form and enough ahead to survive a break (mirrors the ESPN day window)."""
+    first = max(1, played - 6)
+    last = min(34, played + 9)
+    seen = {}
+    for mw in range(first, last + 1):
+        html = get_text("https://ileague.id/fixtures/index/%s/%d" % (comp, mw))
+        time.sleep(0.5)
+        if not html:
+            continue
+        cur = None  # (year, month, day) of the current date header
+        state = 0  # 0 = expect home team, 1 = expect middle token, 2 = expect away team
+        home = mid = None
+        for line in _text_lines(html):
+            dm = DATE_RE.match(line)
+            if dm:
+                mon = IDN_MONTHS.get(dm.group(3).lower())
+                if mon:
+                    cur = (int(dm.group(4)), mon, int(dm.group(2)))
+                state = 0
+                continue
+            if cur is None:
+                continue
+            name = idn_name(line)
+            if state == 0:
+                if name is not None:
+                    home, state = name, 1
+                continue
+            if state == 1:
+                mid, state = line, 2
+                continue
+            # state == 2: this line must be the away team, else resync.
+            if name is None:
+                state = 0
+                continue
+            away = name
+            state = 0
+            y, mo, dd = cur
+            base = datetime(y, mo, dd, tzinfo=WIB)
+            fm = FT_RE.match(mid)
+            sm = SCORE_RE.match(mid)
+            tm = TIME_RE.match(mid)
+            if fm:
+                st, hs, as_, dt = 2, fm.group(1), fm.group(2), "FT"
+                t = int(base.timestamp() * 1000)
+            elif tm:
+                st, hs, as_, dt = 0, "", "", ""
+                t = int((base + timedelta(hours=int(tm.group(1)), minutes=int(tm.group(2)))).timestamp() * 1000)
+            elif sm:
+                st, hs, as_, dt = 2, sm.group(1), sm.group(2), "FT"
+                t = int(base.timestamp() * 1000)
+            elif "tunda" in mid.lower() or "postpon" in mid.lower():
+                st, hs, as_, dt = 3, "", "", "Ditunda"
+                t = int(base.timestamp() * 1000)
+            else:
+                continue
+            mid_id = "idn-%s-%s-%s" % (base.strftime("%Y%m%d"), home, away)
+            seen[mid_id] = {"id": mid_id, "h": home, "a": away, "t": t, "s": st,
+                            "hs": hs, "as": as_, "dt": dt, "hid": 0, "aid": 0}
+    out = list(seen.values())
+    out.sort(key=lambda m: m["t"])
+    return out
+
+
+def fetch_ileague():
+    start = int(SEASON.split("-")[0])
+    comp = "BRI_SUPER_LEAGUE_%d-%02d" % (start, (start + 1) % 100)
+    table = ileague_table(comp)
+    if not table:
+        return None
+    played = max(r["p"] for r in table)
+    matches = ileague_matches(comp, played)
+    if not matches:
+        return None
+    return {"v": 2, "season": SEASON, "source": "ileague.id", "fetchedAt": int(time.time() * 1000),
+            "table": table, "matches": matches}
+
+
 # ---------------------------------------------------------------- TheSportsDB (fallback)
 
 def state_from_status(s):
@@ -362,13 +587,42 @@ def fetch_football_data(code, lid):
             "table": table, "matches": matches}
 
 
+def write_if_changed(code, d):
+    """Write the snapshot only when the payload (ignoring fetchedAt) really
+    changed, so the 15-minute cron does not produce a bot commit every run."""
+    path = os.path.join(OUT, code + ".json")
+    old = None
+    if os.path.exists(path):
+        try:
+            with open(path) as f:
+                old = json.load(f)
+        except Exception:
+            old = None
+    if old is not None:
+        a = {k: v for k, v in old.items() if k != "fetchedAt"}
+        b = {k: v for k, v in d.items() if k != "fetchedAt"}
+        if a == b:
+            print("  unchanged, keeping", path)
+            return
+    with open(path, "w") as f:
+        json.dump(d, f)
+    print("  wrote", path, "rows=", len(d["table"]), "matches=", len(d["matches"]), "source=", d["source"])
+
+
 os.makedirs(OUT, exist_ok=True)
 ONLY = {s.strip() for s in os.environ.get("SYNC_ONLY", "").split(",") if s.strip()}
 for code, slug, lid, name in LEAGUES:
     if ONLY and code not in ONLY:
         continue
     print("Fetching", code, name, flush=True)
-    d = fetch_espn(code, slug)
+    d = None
+    if code == "IDN":
+        # Liga 1: ESPN has no current season; the official league site is primary.
+        d = fetch_ileague()
+        if d is None:
+            print("  ileague.id failed, falling back to the ESPN chain")
+    if d is None:
+        d = fetch_espn(code, slug)
     if d is not None and not d["matches"]:
         # ESPN has the table but no fixtures for this league (e.g. Liga 1
         # Indonesia): borrow the fixture list from TheSportsDB if it has one.
@@ -386,7 +640,4 @@ for code, slug, lid, name in LEAGUES:
     if d is None:
         print("  all sources failed, keeping existing file")
         continue
-    path = os.path.join(OUT, code + ".json")
-    with open(path, "w") as f:
-        json.dump(d, f)
-    print("  wrote", path, "rows=", len(d["table"]), "matches=", len(d["matches"]), "source=", d["source"])
+    write_if_changed(code, d)
