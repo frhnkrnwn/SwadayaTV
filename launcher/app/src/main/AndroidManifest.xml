@@ -66,6 +66,11 @@
     <uses-permission
         android:name="android.permission.DUMP"
         tools:ignore="ProtectedPermissions" />
+    <!-- Now Playing equalizer: the audiofx Visualizer may capture the output mix only with
+         RECORD_AUDIO (MODIFY_AUDIO_SETTINGS is its prerequisite). Never requested at runtime;
+         when it hasn't been granted the card animates its bars procedurally instead. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Android 10 only reveals the Wi-Fi network name to apps holding location permission.
