@@ -194,6 +194,11 @@ final class Globe {
         return ZONES.containsKey(code);
     }
 
+    /** Teaches the globe a district zone (its adm4 → its point), from Districts' data. */
+    static void registerZone(String code, double lat, double lon) {
+        ZONES.put(code, new double[]{lat, lon});
+    }
+
     /** A dot from a feed: where, when (ms), how big (magnitude; 0 when not a quake), and a line of text. */
     static final class Spot {
         final double lat, lon;

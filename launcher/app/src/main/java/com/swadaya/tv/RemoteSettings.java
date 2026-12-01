@@ -70,9 +70,11 @@ final class RemoteSettings {
                 toggle(LauncherSettings.SHOW_PRAYER, "Kartu salat", "Lima waktu salat hari ini di layar beranda"),
                 toggle(LauncherSettings.SHOW_DAILY, "Kartu harian", "Ayat Al-Qur'an dan doa setiap hari di layar beranda"),
                 row("zone", LauncherSettings.ZONE, "Kota", z != null ? z[0] + " · " + z[2] : "Waktu salat Kemenag (Aladhan)")
-                        // "auto" with Auto (its text names the zone found), else the zone code
+                        // "auto" with Auto (its text names the zone found), else the zone's label
                         .put("value", LauncherSettings.zoneAuto(ctx) ? LauncherSettings.ZONE_AUTO : zone)
-                        .put("text", LauncherSettings.zoneAuto(ctx) ? "Otomatis (" + zone + ")" : zone),
+                        .put("text", LauncherSettings.zoneAuto(ctx)
+                                ? "Otomatis (" + (z != null ? z[2] : zone) + ")"
+                                : (z != null ? z[2] : zone)),
                 toggle(LauncherSettings.AZAN, "Azan", "Memutar azan dan menampilkan banner di setiap waktu salat, selama TV menyala"),
                 choice(LauncherSettings.PRAYER_REMINDER, "Pengingat sebelum salat",
                         "Banner di atas aplikasi apa pun, tanpa suara, selama TV menyala",
@@ -225,22 +227,37 @@ final class RemoteSettings {
         }
     }
 
-    /** The Indonesian cities, for the phone's searchable list. */
+    /**
+     * The phone's searchable zone list: the 58 legacy cities (code = city name), then every
+     * kecamatan (code = its representative adm4, "d" marks it as a district, "pos" its postal
+     * codes) so the phone can find a district by name, regency/city, or postal code. "current"
+     * is the zone in use, as a label.
+     */
     JSONObject zones() throws JSONException {
         JSONArray out = new JSONArray();
         for (String e : ctx.getResources().getStringArray(R.array.prayer_zones)) {
             String[] z = e.split("\\|", 3);
             if (z.length == 3) out.put(new JSONObject().put("state", z[0]).put("code", z[1]).put("area", z[2]));
         }
-        return new JSONObject().put("ok", true).put("current", LauncherSettings.zone(ctx))
+        for (Districts.District d : WeatherPanel.districts(ctx)) {
+            out.put(new JSONObject().put("state", d.province).put("code", d.id)
+                    .put("area", d.name + ", " + d.regency).put("pos", d.postals).put("d", 1));
+        }
+        String zone = LauncherSettings.zone(ctx);
+        return new JSONObject().put("ok", true)
+                .put("current", WeatherPanel.zoneLabel(ctx, zone))
                 .put("auto", LauncherSettings.zoneAuto(ctx)).put("zones", out);
     }
 
-    /** {state, code, areas} for a zone code, or null. */
+    /** {state, code, areas} for a zone code — a legacy city name or a district adm4 — or null. */
     static String[] zoneEntry(Context ctx, String code) {
         for (String e : ctx.getResources().getStringArray(R.array.prayer_zones)) {
             String[] z = e.split("\\|", 3);
             if (z.length == 3 && z[1].equals(code)) return z;
+        }
+        if (Districts.isAdm4(code)) {
+            Districts.District d = WeatherPanel.district(ctx, code);
+            if (d != null) return new String[] {d.province, d.id, d.name + ", " + d.regency};
         }
         return null;
     }

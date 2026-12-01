@@ -238,13 +238,17 @@ final class LauncherSettings {
         return prefs(ctx).getString(ZONE_FOUND, ctx.getString(R.string.prayer_zone));
     }
 
-    /** A city key in zones.xml (the list of Indonesian cities and their provinces). */
+    /**
+     * A zone key the app knows: a city in zones.xml, or a kecamatan's adm4 (Districts) —
+     * a zone picked from the district list is stored under that district's representative
+     * adm4, so it stays valid here.
+     */
     private static boolean knownCity(Context ctx, String key) {
         for (String e : ctx.getResources().getStringArray(R.array.prayer_zones)) {
             String[] z = e.split("\\|", 3);
             if (z.length == 3 && z[1].equals(key)) return true;
         }
-        return false;
+        return Districts.isAdm4(key) && WeatherPanel.district(ctx, key) != null;
     }
 
     /** Auto has found the TV's zone (it may not have yet: no location, or no network so far). */
@@ -296,7 +300,11 @@ final class LauncherSettings {
         Context app = ctx.getApplicationContext();
         ZoneDetect.locate(app, here -> {
             if (here == null || !zoneAuto(app)) return;
-            String found = ZoneDetect.nearest(here[0], here[1]);
+            // District-level when a kecamatan is near (about 55 km): the zone found is its
+            // adm4. Else the nearest legacy city, as before.
+            Districts.District near = Districts.nearest(
+                    WeatherPanel.districts(app), here[0], here[1], 0.5);
+            String found = near != null ? near.id : ZoneDetect.nearest(here[0], here[1]);
             if (found == null) return; // outside Indonesia: keep what was found before
             String at = String.format(Locale.ROOT, "%.3f,%.3f", here[0], here[1]);
             boolean moved = !at.equals(prefs(app).getString(WHERE, ""));

@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -270,11 +271,70 @@ final class WeatherPanel {
     // ---------------------------------------------------------------- data (also for Settings)
 
     private static List<Weather.Place> placesKept;
+    private static List<Districts.District> districtsKept;
 
-    /** The Indonesian cities in assets/places.json (BMKG adm4 codes), or none yet. */
+    /**
+     * Every Indonesian kecamatan in assets/districts.txt, parsed once. Loading also teaches
+     * Globe each district's point, so a prayer zone stored as a district adm4 resolves to
+     * coordinates there. Empty when the file is missing or unreadable.
+     */
+    static synchronized List<Districts.District> districts(Context ctx) {
+        if (districtsKept == null) {
+            districtsKept = Districts.parse(readAsset(ctx, "districts.txt"));
+            for (Districts.District d : districtsKept) Globe.registerZone(d.id, d.lat, d.lon);
+        }
+        return districtsKept;
+    }
+
+    /** The district with this adm4 (or the district containing this kelurahan id), or null. */
+    static Districts.District district(Context ctx, String adm4) {
+        return Districts.byId(districts(ctx), adm4);
+    }
+
+    /** The 58 legacy cities, as the district places that contain them (the pickers' shortlist). */
+    static List<Weather.Place> cityPlaces(Context ctx) {
+        List<Weather.Place> all = places(ctx);
+        List<Weather.Place> out = new ArrayList<>();
+        for (Weather.Place legacy : Weather.parsePlaces(readAsset(ctx, "places.json"))) {
+            Weather.Place p = Weather.place(all, legacy.id);
+            if (p != null && !out.contains(p)) out.add(p);
+        }
+        return out;
+    }
+
+    /** How a stored zone key reads: a district adm4 becomes its label; a city name stays. */
+    static String zoneLabel(Context ctx, String zone) {
+        if (Districts.isAdm4(zone)) {
+            Districts.District d = district(ctx, zone);
+            if (d != null) return d.label();
+        }
+        return zone;
+    }
+
+    /**
+     * The places the weather card can show: every kecamatan (its representative adm4 is the
+     * BMKG id), sorted by name. Falls back to the 58 cities in assets/places.json when the
+     * districts file fails to load.
+     */
     static synchronized List<Weather.Place> places(Context ctx) {
         if (placesKept == null) {
-            placesKept = Weather.parsePlaces(readAsset(ctx, "places.json"));
+            List<Districts.District> ds = districts(ctx);
+            if (ds.isEmpty()) {
+                placesKept = Weather.parsePlaces(readAsset(ctx, "places.json"));
+            } else {
+                List<Weather.Place> out = new ArrayList<>(ds.size());
+                for (Districts.District d : ds) {
+                    out.add(new Weather.Place(d.id, d.name, d.province, d.lat, d.lon,
+                            d.regency, d.postals));
+                }
+                out.sort((a, b) -> {
+                    int c = a.name.compareToIgnoreCase(b.name);
+                    if (c != 0) return c;
+                    c = a.regency.compareToIgnoreCase(b.regency);
+                    return c != 0 ? c : a.id.compareTo(b.id);
+                });
+                placesKept = out;
+            }
         }
         return placesKept;
     }
@@ -302,7 +362,7 @@ final class WeatherPanel {
         return places.isEmpty() ? null : places.get(0);
     }
 
-    /** Auto: the city nearest the TV (where the prayer zone's Auto found it), else the prayer city. */
+    /** Auto: the place nearest the TV (where the prayer zone's Auto found it), else the prayer zone's. */
     static Weather.Place autoPlace(Context ctx, List<Weather.Place> places) {
         double[] here = LauncherSettings.where(ctx);
         if (here != null) {
@@ -310,8 +370,15 @@ final class WeatherPanel {
             if (near != null) return near;
         }
         String zone = LauncherSettings.zone(ctx);
+        // A zone picked as a district is itself a place.
+        if (Districts.isAdm4(zone)) {
+            Weather.Place p = Weather.place(places, zone);
+            if (p != null) return p;
+        }
         for (Weather.Place p : places) if (p.name.equalsIgnoreCase(zone)) return p;
-        return null;
+        // A legacy city zone names no kecamatan: use the city's point, take its nearest place.
+        double[] at = Globe.zonePlace(zone);
+        return nearestPlace(places, at[0], at[1]);
     }
 
     /** The city nearest a spot, or null when every city is far away. */

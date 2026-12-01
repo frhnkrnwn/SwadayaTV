@@ -393,7 +393,7 @@
 </div>
 
 <div id="zoneSheet" class="hidden">
-  <form class="inline" id="zoneForm" autocomplete="off"><input id="zoneSearch" type="search" enterkeyhint="search" placeholder="Cari provinsi, wilayah, atau kode"><button type="button" id="zoneClose">Tutup</button></form>
+  <form class="inline" id="zoneForm" autocomplete="off"><input id="zoneSearch" type="search" enterkeyhint="search" placeholder="Cari kecamatan, kota, atau kode pos"><button type="button" id="zoneClose">Tutup</button></form>
   <div id="zoneList"></div>
 </div>
 
@@ -1314,7 +1314,7 @@ $("wallInput").onchange = async () => {
   } catch (e) { flash(e.message); }
 };
 
-// Prayer city: a searchable list of the 58 Indonesian cities.
+// Prayer zone: the 58 Indonesian cities plus every kecamatan, searchable by name or postal code.
 async function openZones() {
   buzz();
   try { const d = await api("/api/settings/zones"); zonesData = d.zones; zonesCurrent = d.current; zonesAuto = d.auto; }
@@ -1334,10 +1334,26 @@ function renderZones() {
     a.onclick = async () => { if (await saveSetting("prayer_zone", "auto")) { $("zoneSheet").classList.add("hidden"); flash("Zona salat: Otomatis"); } };
     list.appendChild(a);
   }
-  zonesData.filter((z) => !q || (z.state + " " + z.code + " " + z.area).toLowerCase().includes(q)).forEach((z) => {
+  // Districts (z.d, thousands of them) only appear once a search narrows them down: by
+  // district or regency/city name, or by postal code — digits match a code's prefix.
+  const digits = /^\d+$/.test(q);
+  const matches = (z) => {
+    if (!q) return !z.d;
+    if (z.d && digits) return (z.pos || "").split(",").some((p) => p.startsWith(q));
+    return (z.state + " " + z.code + " " + z.area).toLowerCase().includes(q);
+  };
+  let shown = 0;
+  zonesData.filter(matches).forEach((z) => {
+    if (z.d && ++shown > 120) return; // enough matches on screen; keep typing to narrow down
     const b = document.createElement("button"); b.className = "zone" + (z.code === cur ? " on" : "");
-    b.innerHTML = `<div><b>${esc(z.code)}</b>${esc(z.state)}</div><span>${esc(z.area)}</span>`;
-    b.onclick = async () => { if (await saveSetting("prayer_zone", z.code)) { $("zoneSheet").classList.add("hidden"); flash("Zona salat: " + z.code); } };
+    if (z.d) {
+      const codes = (z.pos || "").split(",").filter(Boolean);
+      const pos = codes.length ? " · Kode pos " + codes[0] + (codes.length > 1 ? "–" + codes[codes.length - 1] : "") : "";
+      b.innerHTML = `<div><b>${esc(z.area)}</b></div><span>${esc(z.state)}${esc(pos)}</span>`;
+    } else {
+      b.innerHTML = `<div><b>${esc(z.code)}</b>${esc(z.state)}</div><span>${esc(z.area)}</span>`;
+    }
+    b.onclick = async () => { if (await saveSetting("prayer_zone", z.code)) { $("zoneSheet").classList.add("hidden"); flash("Zona salat: " + (z.d ? z.area : z.code)); } };
     list.appendChild(b);
   });
   if (!list.children.length) list.innerHTML = '<div class="empty">Tidak ada zona yang cocok.</div>';

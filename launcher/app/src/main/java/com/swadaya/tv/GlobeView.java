@@ -172,6 +172,7 @@ final class GlobeView extends GLSurfaceView {
         this.ctx = ctx;
         this.feeds = feeds;
         density = ctx.getResources().getDisplayMetrics().density;
+        WeatherPanel.districts(ctx); // registers a district zone's point, if the zone is one
         double[] home = Globe.zonePlace(LauncherSettings.zone(ctx));
         homeLat = home[0];
         homeLon = home[1];
@@ -1595,7 +1596,7 @@ final class GlobeView extends GLSurfaceView {
             small.setTextSize(8 * sd);
             cell = Math.round(text.getTextSize() * 1.5f);
             icons = icons(cell);
-            zone = "Kotamu: " + LauncherSettings.zone(ctx); // the city name
+            zone = "Kotamu: " + WeatherPanel.zoneLabel(ctx, LauncherSettings.zone(ctx));
             hint.setTypeface(Fonts.outfit(ctx, 400));
             hint.setTextSize(12 * sd);
             hint.setColor(DIM);

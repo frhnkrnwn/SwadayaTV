@@ -877,9 +877,10 @@ final class SettingsScreen {
         String zone = LauncherSettings.zone(ctx);
         boolean auto = LauncherSettings.zoneAuto(ctx);
         String[] z = RemoteSettings.zoneEntry(ctx, zone);
+        String label = WeatherPanel.zoneLabel(ctx, zone);
         Row r = new Row(PICKER, "Zona");
         r.sub = z != null ? z[0] + " · " + z[2] : "Waktu salat Kemenag (Aladhan)";
-        r.value = () -> auto ? "Otomatis (" + zone + ")" : zone;
+        r.value = () -> auto ? "Otomatis (" + label + ")" : label;
         r.action = this::openZonePicker;
         out.add(r);
         out.add(toggle(LauncherSettings.AZAN, "Azan", "Memutar azan dan menampilkan banner di tiap waktu salat, selama TV menyala"));
@@ -1616,7 +1617,7 @@ final class SettingsScreen {
         List<Row> items = new ArrayList<>();
         int focus = 0;
         // Auto first: the zone from the TV's location (ZoneDetect), looked for again when picked.
-        Row a = new Row(CHECK, "Otomatis (" + zone + ")");
+        Row a = new Row(CHECK, "Otomatis (" + WeatherPanel.zoneLabel(ctx, zone) + ")");
         a.sub = "Dari lokasi TV";
         a.checked = auto;
         a.action = () -> {
@@ -1625,6 +1626,10 @@ final class SettingsScreen {
             closePicker();
         };
         items.add(a);
+        Row cari = new Row(ACTION, "Cari kecamatan / kode pos…");
+        cari.sub = "7.285 kecamatan se-Indonesia · nama kecamatan, kabupaten/kota, atau kode pos";
+        cari.action = () -> searchDistricts(true);
+        items.add(cari);
         for (String e : ctx.getResources().getStringArray(R.array.prayer_zones)) {
             String[] z = e.split("\\|", 3); // state | code | areas
             Row r = new Row(CHECK, z[2]);
@@ -1695,19 +1700,91 @@ final class SettingsScreen {
             closePicker();
         };
         items.add(a);
+        Row cari = new Row(ACTION, "Cari kecamatan / kode pos…");
+        cari.sub = "7.285 kecamatan se-Indonesia · nama kecamatan, kabupaten/kota, atau kode pos";
+        cari.action = () -> searchDistricts(false);
+        items.add(cari);
         int focus = 0;
-        for (Weather.Place p : places) {
-            Row r = new Row(CHECK, p.name);
-            r.sub = p.type() + " · " + p.id;
-            r.checked = p.id.equals(chosen);
-            if (r.checked) focus = items.size();
+        // The shortlist is the 58 legacy cities, as the districts that contain them; a chosen
+        // place outside it is pinned above, so the current choice is always visible.
+        Weather.Place current = chosen.isEmpty() ? null : Weather.place(places, chosen);
+        if (current != null) {
+            Row pin = placeRow(current, chosen);
+            pin.checked = true; // the stored id may be an older kelurahan id for this place
+            items.add(pin);
+            focus = items.size() - 1;
+        }
+        for (Weather.Place p : WeatherPanel.cityPlaces(ctx)) {
+            if (current != null && p.id.equals(current.id)) continue;
+            if (p.id.equals(chosen)) focus = items.size();
+            items.add(placeRow(p, chosen));
+        }
+        openPicker("Lokasi", items, focus);
+    }
+
+    private Row placeRow(Weather.Place p, String chosen) {
+        Row r = new Row(CHECK, p.label());
+        r.sub = placeSub(p.postals, p.province, p.id);
+        r.checked = p.id.equals(chosen);
+        r.action = () -> {
+            LauncherSettings.setWeatherPlace(ctx, p.id);
+            closePicker();
+        };
+        return r;
+    }
+
+    /** "Kode pos 11710–11750 · DKI Jakarta · 31.73.01.1001" (the postal part only when known). */
+    private static String placeSub(String postals, String province, String id) {
+        String pos = "";
+        if (postals != null && !postals.isEmpty()) {
+            String[] codes = postals.split(",");
+            pos = "Kode pos " + codes[0]
+                    + (codes.length > 1 ? "–" + codes[codes.length - 1] : "") + " · ";
+        }
+        return pos + province + " · " + id;
+    }
+
+    /**
+     * The district search both pickers share: an EditText dialog (the activation code's
+     * pattern), then the matches as a picker. A district picked here is stored under its
+     * representative adm4, as a zone or as the weather place.
+     */
+    private void searchDistricts(boolean forZone) {
+        android.widget.EditText input = new android.widget.EditText(ctx);
+        input.setHint("Nama kecamatan, kabupaten/kota, atau kode pos");
+        new android.app.AlertDialog.Builder(ctx)
+                .setTitle("Cari kecamatan / kode pos")
+                .setView(input)
+                .setPositiveButton("Cari", (d, w) -> {
+                    List<Districts.District> found = Districts.search(
+                            WeatherPanel.districts(ctx), input.getText().toString(), 50);
+                    if (found.isEmpty()) {
+                        Toast.makeText(ctx, "Tidak ada zona yang cocok.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    openPicker(forZone ? "Zona" : "Lokasi", districtRows(found, forZone), 0);
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private List<Row> districtRows(List<Districts.District> found, boolean forZone) {
+        boolean auto = LauncherSettings.zoneAuto(ctx);
+        String zone = LauncherSettings.zone(ctx);
+        String chosen = LauncherSettings.weatherPlace(ctx);
+        List<Row> items = new ArrayList<>();
+        for (Districts.District d : found) {
+            Row r = new Row(CHECK, d.label());
+            r.sub = placeSub(d.postals, d.province, d.id);
+            r.checked = forZone ? (!auto && d.id.equals(zone)) : d.id.equals(chosen);
             r.action = () -> {
-                LauncherSettings.setWeatherPlace(ctx, p.id);
+                if (forZone) LauncherSettings.setZone(ctx, d.id);
+                else LauncherSettings.setWeatherPlace(ctx, d.id);
                 closePicker();
             };
             items.add(r);
         }
-        openPicker("Lokasi", items, focus);
+        return items;
     }
 
     /**
