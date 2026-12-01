@@ -2,7 +2,9 @@ package com.swadaya.tv;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -108,6 +110,60 @@ public class AktivasiTest {
                 Aktivasi.verifikasiKodePendek(kode, PERANGKAT, "rahasia-lain"));
         assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
                 Aktivasi.verifikasiKodePendek(kode, PERANGKAT, ""));
+    }
+
+    // ------------------------------------------------------------- chosen-word codes (1.2.6)
+
+    @Test public void chosenWordCodeActivatesItsOwnDevice() {
+        String kode = Aktivasi.buatKodePilihan(PERANGKAT, "Sesuai123", RAHASIA_UJI);
+        // Fixed vector: the seller's Python generator produces this exact string for the
+        // same device, word and secret, so the two implementations cannot drift apart.
+        assertEquals("SESUAI123-7J2G2B", kode);
+        assertEquals(Aktivasi.Status.AKTIF,
+                Aktivasi.verifikasiKodePilihan(kode, PERANGKAT, RAHASIA_UJI));
+    }
+
+    @Test public void chosenWordCodeAcceptsLowercaseInput() {
+        String kode = Aktivasi.buatKodePilihan(PERANGKAT, "babeh", RAHASIA_UJI);
+        assertEquals("BABEH-BM5Y35", kode);
+        assertEquals(Aktivasi.Status.AKTIF, Aktivasi.verifikasiKodePilihan(
+                kode.toLowerCase(java.util.Locale.US), PERANGKAT, RAHASIA_UJI));
+    }
+
+    @Test public void chosenWordCodeRejectsAnotherDeviceAndWrongWord() {
+        String kode = Aktivasi.buatKodePilihan(PERANGKAT, "babeh", RAHASIA_UJI);
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePilihan(kode, "AAAAABBBBB", RAHASIA_UJI));
+        String kataLain = "PASAR" + kode.substring(kode.indexOf('-'));
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePilihan(kataLain, PERANGKAT, RAHASIA_UJI));
+    }
+
+    @Test public void chosenWordCodeRejectsTamperingWrongAndEmptySecret() {
+        String kode = Aktivasi.buatKodePilihan(PERANGKAT, "babeh", RAHASIA_UJI);
+        String diubah = kode.substring(0, kode.length() - 1)
+                + (kode.endsWith("A") ? "B" : "A");
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePilihan(diubah, PERANGKAT, RAHASIA_UJI));
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePilihan(kode, PERANGKAT, "rahasia-lain"));
+        assertEquals(Aktivasi.Status.TOKEN_TIDAK_VALID,
+                Aktivasi.verifikasiKodePilihan(kode, PERANGKAT, ""));
+    }
+
+    @Test public void chosenWordRejectsBadWords() {
+        assertNull(Aktivasi.buatKodePilihan(PERANGKAT, "ab", RAHASIA_UJI));
+        assertNull(Aktivasi.buatKodePilihan(PERANGKAT, "kata yang terlalu panjang sekali", RAHASIA_UJI));
+        assertNull(Aktivasi.buatKodePilihan(PERANGKAT, "!!!", RAHASIA_UJI));
+    }
+
+    @Test public void chosenWordShapeIsRecognisedAndShortCodeShapeIsNot() {
+        String kode = Aktivasi.buatKodePilihan(PERANGKAT, "babeh", RAHASIA_UJI);
+        assertTrue(Aktivasi.adalahKodePilihan(kode));
+        String pendek = Aktivasi.buatKodePendek(PERANGKAT, RAHASIA_UJI);
+        assertFalse(Aktivasi.adalahKodePilihan(pendek));
+        assertFalse(Aktivasi.adalahKodePilihan(
+                pendek.substring(0, 4) + "-" + pendek.substring(4)));
     }
 
     @Test public void uniqueSuffixesAreStableInRangeAndNormalized() {
