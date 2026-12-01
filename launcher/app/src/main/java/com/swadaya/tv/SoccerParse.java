@@ -42,6 +42,7 @@ final class SoccerParse {
         int points = 0;
         int qualColor = 0; // ARGB, 0 = tanpa warna
         int teamId = 0;    // id klub football-data.org (untuk logo), 0 = tidak ada
+        String logo = "";  // URL crest klub dari penyedia data, "" = tidak ada
     }
 
     static final class Match {
@@ -474,6 +475,7 @@ final class SoccerParse {
                 x.put("n", r.name); x.put("g", r.group); x.put("r", r.rank); x.put("p", r.played);
                 x.put("w", r.won); x.put("d", r.drawn); x.put("l", r.lost); x.put("gd", r.goalDiff);
                 x.put("pt", r.points); x.put("q", r.qualColor); x.put("tid", r.teamId);
+                x.put("lg", r.logo);
                 t.put(x);
             }
             o.put("table", t);
@@ -510,6 +512,7 @@ final class SoccerParse {
                 r.played = x.optInt("p", 0); r.won = x.optInt("w", 0); r.drawn = x.optInt("d", 0);
                 r.lost = x.optInt("l", 0); r.goalDiff = x.optInt("gd", 0); r.points = x.optInt("pt", 0);
                 r.qualColor = x.optInt("q", 0); r.teamId = x.optInt("tid", 0);
+                r.logo = s(x, "lg");
                 d.table.add(r);
             }
             JSONArray ms = o.optJSONArray("matches");
@@ -579,5 +582,132 @@ final class SoccerParse {
             return aSel ? Long.compare(b.utcTime, a.utcTime) : Long.compare(a.utcTime, b.utcTime);
         });
         return out;
+    }
+
+    // ---- fokus tim favorit (kartu beranda) ----
+
+    /** Satu baris tampilan klasemen di kartu: baris tim, atau pemisah "⋯" (row == null). */
+    static final class Baris {
+        final Row row;
+        final boolean favorit;
+        final boolean pemisah;
+
+        private Baris(Row row, boolean favorit, boolean pemisah) {
+            this.row = row;
+            this.favorit = favorit;
+            this.pemisah = pemisah;
+        }
+    }
+
+    /** Baris klasemen terurut peringkat (salinan; yang asli tidak diubah). */
+    static List<Row> urutPeringkat(Data d) {
+        List<Row> out = new ArrayList<>(d.table);
+        Collections.sort(out, (a, b) -> Integer.compare(a.rank == 0 ? 999 : a.rank, b.rank == 0 ? 999 : b.rank));
+        return out;
+    }
+
+    /** Baris tim favorit di tabel (pencocokan nama longgar), atau null. */
+    static Row barisFavorit(Data d, String fav) {
+        if (d == null || fav == null || fav.isEmpty()) return null;
+        for (Row r : d.table) if (samaTim(fav, r.name)) return r;
+        return null;
+    }
+
+    /**
+     * Baris yang ditampilkan kartu: 5 teratas; tim favorit di luar 5 besar tetap tampil
+     * sebagai baris terpisah ter-highlight sesudah pemisah, di posisi sebenarnya.
+     */
+    static List<Baris> barisKlasemen(Data d, String fav) {
+        List<Baris> out = new ArrayList<>();
+        if (d == null) return out;
+        List<Row> urut = urutPeringkat(d);
+        Row favRow = barisFavorit(d, fav);
+        int n = Math.min(5, urut.size());
+        for (int i = 0; i < n; i++) {
+            Row r = urut.get(i);
+            out.add(new Baris(r, r == favRow, false));
+        }
+        if (favRow != null && urut.indexOf(favRow) >= 5) {
+            out.add(new Baris(null, false, true));
+            out.add(new Baris(favRow, true, false));
+        }
+        return out;
+    }
+
+    /** Laga favorit berikutnya: yang sedang main didahulukan, lalu yang terjadwal terdekat. */
+    static Match lagaBerikutnya(Data d, String fav) {
+        if (d == null || fav == null || fav.isEmpty()) return null;
+        for (Match m : mendatang(d)) {
+            if (m.state == ST_OFF) continue;
+            if (samaTim(fav, m.home) || samaTim(fav, m.away)) return m;
+        }
+        return null;
+    }
+
+    /** Jadwal favorit sesudah laga berikutnya (terdekat dulu), maks {@code maks} laga. */
+    static List<Match> lagaSetelahnya(Data d, String fav, Match sesudah, int maks) {
+        List<Match> out = new ArrayList<>();
+        if (d == null || fav == null || fav.isEmpty() || maks <= 0) return out;
+        boolean lewat = sesudah == null;
+        for (Match m : mendatang(d)) {
+            if (!lewat) {
+                if (m == sesudah) lewat = true;
+                continue;
+            }
+            if (m.state != ST_SCHEDULED) continue;
+            if (samaTim(fav, m.home) || samaTim(fav, m.away)) {
+                out.add(m);
+                if (out.size() >= maks) break;
+            }
+        }
+        return out;
+    }
+
+    /** Hasil laga selesai terakhir tim favorit, atau null. */
+    static Match lagaTerakhir(Data d, String fav) {
+        if (d == null || fav == null || fav.isEmpty()) return null;
+        for (Match m : hasil(d)) {
+            if (samaTim(fav, m.home) || samaTim(fav, m.away)) return m;
+        }
+        return null;
+    }
+
+    /**
+     * Form 5 laga selesai terakhir tim favorit, kronologis (terlama dulu):
+     * 1 = menang, 0 = seri, -1 = kalah, dari sudut pandang tim favorit.
+     */
+    static List<Integer> formTerakhir(Data d, String fav) {
+        List<Integer> out = new ArrayList<>();
+        if (d == null || fav == null || fav.isEmpty()) return out;
+        List<Match> selesai = new ArrayList<>();
+        for (Match m : hasil(d)) {
+            if (samaTim(fav, m.home) || samaTim(fav, m.away)) selesai.add(m);
+        }
+        for (int i = Math.min(5, selesai.size()) - 1; i >= 0; i--) {
+            Match m = selesai.get(i);
+            int hs, as;
+            try {
+                hs = Integer.parseInt(m.homeScore.trim());
+                as = Integer.parseInt(m.awayScore.trim());
+            } catch (Exception e) {
+                continue; // skor tidak terbaca: laga ini tidak dihitung
+            }
+            boolean kandang = samaTim(fav, m.home);
+            int gf = kandang ? hs : as, ga = kandang ? as : hs;
+            out.add(gf > ga ? 1 : gf == ga ? 0 : -1);
+        }
+        return out;
+    }
+
+    /** "Kick-off dalam …": "3 hari 2j", "3j 49mnt", "45mnt", "sebentar lagi". "" bila sudah lewat. */
+    static String hitungMundur(long kickoffMs, long nowMs) {
+        long diff = kickoffMs - nowMs;
+        if (diff <= 0) return "";
+        long menit = diff / 60_000L;
+        if (menit < 1) return "sebentar lagi";
+        long hari = menit / 1440, jam = (menit % 1440) / 60, sisa = menit % 60;
+        if (hari > 0) return hari + " hari " + jam + "j";
+        if (jam > 0) return jam + "j " + sisa + "mnt";
+        return sisa + "mnt";
     }
 }

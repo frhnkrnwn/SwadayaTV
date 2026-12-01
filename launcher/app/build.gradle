@@ -27,7 +27,7 @@ android {
         // APP_VERSION_CODE): UpdateCheck compares codes, so a release that only adds a build —
         // same versionName — is still offered to TVs as an update. Local builds keep 9.
         versionCode Integer.parseInt(System.getenv('APP_VERSION_CODE') ?: '9')
-        versionName '1.2.10'
+        versionName '1.2.11'
         ndk { abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64' }
         // TV Home is English-only: leave out the libraries' translations.
         resourceConfigurations += ['en']
