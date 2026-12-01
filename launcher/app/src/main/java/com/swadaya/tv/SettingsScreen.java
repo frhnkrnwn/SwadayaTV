@@ -882,7 +882,6 @@ final class SettingsScreen {
     }
 
     private void usageRows(List<Row> out) {
-        out.add(toggle(LauncherSettings.SHOW_USAGE, "Kartu paling sering dipakai", "5 aplikasi teratasmu minggu ini di beranda"));
         out.add(choice(LauncherSettings.WEEK_START, "Minggu dimulai hari", "Dihitung sejak hari itu sampai hari ini",
                 new int[] {1, 7}, new String[] {"Senin", "Minggu"}));
         Row ex = new Row(PICKER, "Kecualikan");

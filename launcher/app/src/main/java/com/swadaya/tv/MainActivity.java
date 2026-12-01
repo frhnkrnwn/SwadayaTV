@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
     private static final int TOP = 0, DOCK = 1, GRID = 2, MENU = 3, NOW = 4, UP = 5, SETTINGS = 6, LIVE = 7;
     private static final float NOW_SCALE = 1.12f;
     /**
-     * The card columns' width, dp: left (Prayer, Weather) and right (System, Most used, Now
+     * The card columns' width, dp: left (Prayer, Weather) and right (System, Daily, Now
      * Playing) the same, 30 dp apart, from 64 dp in to under the Settings button (896 dp).
      */
     private static final int RIGHT_CARD_W = 401; // System and Now Playing cards, dp
@@ -144,13 +144,12 @@ public class MainActivity extends Activity {
     private FrameLayout settingsPage;
     private FrameLayout upPage;
     private PrayerPanel prayer;
-    private UsagePanel usage;
     private WeatherPanel weather;
     private SoccerPanel soccer;
     private DailyPanel daily;
     private TextView greeting, holidayCountdown;
     private WeatherEffects weatherFx;
-    /** This week (the Most used card) and all time (the grid order). */
+    /** Usage scores; all time drives the grid order. */
     private UsageScores.Scores usageScores = UsageScores.Scores.NONE;
     private final GradientDrawable glowDrawable = new GradientDrawable();
     private int glowColor = Color.TRANSPARENT;
@@ -321,16 +320,16 @@ public class MainActivity extends Activity {
         bellBadge = findViewById(R.id.bellBadge);
         bellBadge.setTypeface(Fonts.outfit(this, 600));
         LinearLayout weatherCard = findViewById(R.id.weatherPanel), sysCard = findViewById(R.id.sysPanel),
-                prayerCard = findViewById(R.id.prayerPanel), usageCard = findViewById(R.id.usagePanel),
+                prayerCard = findViewById(R.id.prayerPanel),
                 soccerCard = findViewById(R.id.soccerPanel), dailyCard = findViewById(R.id.dailyPanel),
                 nowCard = findViewById(R.id.nowPlaying);
         homeViews = new View[] {findViewById(R.id.clockBlock), findViewById(R.id.pills), findViewById(R.id.dockBand),
-                sysCard, prayerCard, usageCard, weatherCard, findViewById(R.id.peekFade), nowCard};
+                sysCard, prayerCard, dailyCard, weatherCard, findViewById(R.id.peekFade), nowCard};
         system = new SystemPanel(this, sysCard, worker);
         nowPlaying = new NowPlayingPanel(this, nowCard, worker, shown -> {
             // Playback ended while its buttons had focus: back to the dock.
             if (!shown && section == NOW && !dock.isEmpty()) moveFocus(DOCK, dockIdx);
-            showUsage(); // Now Playing takes the Most used card's spot while something plays
+            showDaily(); // Now Playing takes the Daily card's spot while something plays
         });
         prayer = new PrayerPanel(this, prayerCard, hijri, worker);
         upPage = findViewById(R.id.upPage);
@@ -343,7 +342,6 @@ public class MainActivity extends Activity {
         });
         livePage = findViewById(R.id.livePage);
         livePage.setTranslationY(-2f * screenH);
-        usage = new UsagePanel(this, usageCard);
         // The weather on the glass: over the wallpaper, under everything else.
         weatherFx = new WeatherEffects(this, wallpaper);
         FrameLayout rootView = findViewById(R.id.root);
@@ -538,18 +536,18 @@ public class MainActivity extends Activity {
                 card.post(() -> card.setLayoutParams(lp));
             }
         });
-        // Now Playing and Most used sit under the system card, same width and edges.
+        // Now Playing and the Daily card sit under the system card, same width and edges.
         card.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> placeNowPlaying());
     }
 
     /**
-     * Now Playing and the Most used card (they share one spot): under the system card, same width
+     * Now Playing and the Daily card (they share one spot): under the system card, same width
      * and edges; in its place when it's off.
      */
     private void placeNowPlaying() {
         View card = findViewById(R.id.sysPanel);
         underSystem(card, findViewById(R.id.nowPlaying));
-        underSystem(card, findViewById(R.id.usagePanel));
+        underSystem(card, findViewById(R.id.dailyPanel));
     }
 
     private void underSystem(View card, View np) {
@@ -595,14 +593,6 @@ public class MainActivity extends Activity {
             UsageScores.Scores scores = UsageScores.read(this);
             main.post(() -> applyApps(all, dockPkgs, scores));
         });
-    }
-
-    /** Dock then grid, in the order the cards and the grid show them. */
-    private List<AppEntry> allForUsage() {
-        List<AppEntry> all = new ArrayList<>(dock.size() + apps.size());
-        all.addAll(dock);
-        all.addAll(apps);
-        return all;
     }
 
     /**
@@ -691,7 +681,6 @@ public class MainActivity extends Activity {
         gridIdx = clamp(gridIdx, apps.size());
         if (section == GRID && apps.isEmpty()) section = DOCK;
         if (section == DOCK && dock.isEmpty()) section = TOP;
-        usage.render(allForUsage(), usageScores.week);
         if (!appsLoaded) {
             appsLoaded = true;
             restoreFocus(); // needs the app list; first load only
@@ -752,9 +741,6 @@ public class MainActivity extends Activity {
             adapter.notifyDataSetChanged();
             if (section == GRID) grid.post(() -> scrollGridToRow(gridIdx / cols, false));
         }
-        List<AppEntry> all = new ArrayList<>(dock);
-        all.addAll(apps);
-        usage.render(all, usageScores.week);
     }
 
     private void onTileReady(AppEntry e) {
@@ -1825,7 +1811,6 @@ public class MainActivity extends Activity {
                 prayer.refresh();
                 applyCardSettings();
                 break;
-            case LauncherSettings.SHOW_USAGE:
             case LauncherSettings.SHOW_SYSTEM:
             case LauncherSettings.SHOW_NOW:
             case LauncherSettings.SHOW_SOCCER:
@@ -1864,21 +1849,20 @@ public class MainActivity extends Activity {
 
     /**
      * Shows or hides the home cards. Each column stacks what's left from the top: Weather moves
-     * up when the prayer card is off; Now Playing and Most used (one spot, Now Playing while
+     * up when the prayer card is off; Now Playing and the Daily card (one spot, Now Playing while
      * something plays) move up when the System card is off.
      */
     private void applyCardSettings() {
         View prayerCard = findViewById(R.id.prayerPanel), weatherCard = findViewById(R.id.weatherPanel),
-                soccerCard = findViewById(R.id.soccerPanel), dailyCard = findViewById(R.id.dailyPanel);
+                soccerCard = findViewById(R.id.soccerPanel);
         boolean showPrayer = LauncherSettings.flag(this, LauncherSettings.SHOW_PRAYER);
         prayerCard.setVisibility(showPrayer ? View.VISIBLE : View.GONE);
         weatherCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_WEATHER) ? View.VISIBLE : View.GONE);
         soccerCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER) ? View.VISIBLE : View.GONE);
-        dailyCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_DAILY) ? View.VISIBLE : View.GONE);
         ViewGroup.MarginLayoutParams wlp = (ViewGroup.MarginLayoutParams) weatherCard.getLayoutParams();
         wlp.topMargin = showPrayer ? px(10) : 0;
         weatherCard.setLayoutParams(wlp);
-        showUsage();
+        showDaily();
         findViewById(R.id.sysPanel).setVisibility(showSystem() ? View.VISIBLE : View.GONE);
         setSystemVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS);
         if (!LauncherSettings.flag(this, LauncherSettings.SHOW_NOW)) nowPlaying.disable();
@@ -1886,10 +1870,10 @@ public class MainActivity extends Activity {
         placeNowPlaying();
     }
 
-    /** The Most used card: switched on, and Now Playing isn't in its spot. */
-    private void showUsage() {
-        boolean on = LauncherSettings.flag(this, LauncherSettings.SHOW_USAGE) && !nowPlaying.isShown();
-        findViewById(R.id.usagePanel).setVisibility(on ? View.VISIBLE : View.GONE);
+    /** The Daily card: switched on, and Now Playing isn't in its spot. */
+    private void showDaily() {
+        boolean on = LauncherSettings.flag(this, LauncherSettings.SHOW_DAILY) && !nowPlaying.isShown();
+        findViewById(R.id.dailyPanel).setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
     private boolean showSystem() {
