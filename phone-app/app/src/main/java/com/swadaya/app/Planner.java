@@ -54,6 +54,17 @@ final class Planner {
         return out;
     }
 
+    /** The items whose package the user picked one by one on the Analisa screen. */
+    List<Item> itemsForPkgs(Set<String> selectedPkgs) {
+        List<Item> out = new ArrayList<>();
+        for (Item i : items) {
+            if (selectedPkgs.contains(i.pkg)) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
     /** Packages never switched off, whatever a list says. */
     private static final String[] PROTECTED = {
             "android",
