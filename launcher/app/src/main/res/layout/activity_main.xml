@@ -9,6 +9,24 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Live wallpaper: a looping video under everything; the photo layer above it doubles as
+         its poster while it loads and as the fade screen between two videos. -->
+    <TextureView
+        android:id="@+id/wallpaperVideo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <!-- The wallpaper dim for the video (an ImageView takes a colour filter; a video takes a scrim). -->
+    <View
+        android:id="@+id/wallpaperVideoDim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/wallpaper"
         android:layout_width="match_parent"

@@ -25,5 +25,6 @@ for f in site.css site.js og.jpg sitemap.xml robots.txt; do
 done
 cp -r "$ROOT/docs" "$ROOT/release" "$OUT"/
 [ -d "$ROOT/tv" ] && cp -r "$ROOT/tv" "$OUT"/
+[ -d "$ROOT/live" ] && cp -r "$ROOT/live" "$OUT"/
 
 echo "collected $(find "$OUT" -type f | wc -l | tr -d ' ') files into $OUT"

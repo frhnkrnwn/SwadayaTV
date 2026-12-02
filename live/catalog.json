@@ -1,0 +1,204 @@
+{
+ "versi": 1,
+ "video": [
+  {
+   "id": "kabut-danau-pagi",
+   "judul": "Kabut Pagi di Danau",
+   "file": "kabut-danau-pagi.mp4",
+   "thumb": "kabut-danau-pagi.jpg",
+   "ukuran": 2059586,
+   "kondisi": [
+    "cerah",
+    "berawan"
+   ],
+   "fase": [
+    "pagi"
+   ],
+   "kredit": "Alabama Extension — CC0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Morning_Fog_on_Lake_BRoll_10s.webm"
+  },
+  {
+   "id": "laut-siang",
+   "judul": "Ombak Laut Tenang",
+   "file": "laut-siang.mp4",
+   "thumb": "laut-siang.jpg",
+   "ukuran": 2888093,
+   "kondisi": [
+    "cerah"
+   ],
+   "fase": [
+    "siang"
+   ],
+   "kredit": "Mostafameraji — CC0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Ocean_surface_waves.ogv"
+  },
+  {
+   "id": "hujan-kaca-siang",
+   "judul": "Hujan di Kaca Jendela",
+   "file": "hujan-kaca-siang.mp4",
+   "thumb": "hujan-kaca-siang.jpg",
+   "ukuran": 1480597,
+   "kondisi": [
+    "hujan"
+   ],
+   "fase": [
+    "siang"
+   ],
+   "kredit": "Frank Vincentz — CC BY-SA 3.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Radevormwald_-_Raindrops_on_a_window_01_(oT)_ies.ogv"
+  },
+  {
+   "id": "kota-hujan-malam",
+   "judul": "Kota di Malam Hujan",
+   "file": "kota-hujan-malam.mp4",
+   "thumb": "kota-hujan-malam.jpg",
+   "ukuran": 2049402,
+   "kondisi": [
+    "hujan",
+    "berawan"
+   ],
+   "fase": [
+    "malam"
+   ],
+   "kredit": "slavikfi (Vjatseslav Robtsenkov) — CC0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Raindrops_against_the_window_in_the_night_city,_Las_Palmas.webm"
+  },
+  {
+   "id": "aurora-malam",
+   "judul": "Aurora di Langit Malam",
+   "file": "aurora-malam.mp4",
+   "thumb": "aurora-malam.jpg",
+   "ukuran": 1551890,
+   "kondisi": [
+    "cerah"
+   ],
+   "fase": [
+    "malam"
+   ],
+   "kredit": "saif hameed — CC BY 3.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Northern_lights_near_Vancouver.webm"
+  },
+  {
+   "id": "petir-malam",
+   "judul": "Badai Petir Malam Hari",
+   "file": "petir-malam.mp4",
+   "thumb": "petir-malam.jpg",
+   "ukuran": 1770070,
+   "kondisi": [
+    "petir"
+   ],
+   "fase": [
+    "malam"
+   ],
+   "kredit": "sterwing — CC BY 3.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Lightning_Storm_in_Rolla.webm"
+  },
+  {
+   "id": "senja-laut",
+   "judul": "Senja di Atas Laut",
+   "file": "senja-laut.mp4",
+   "thumb": "senja-laut.jpg",
+   "ukuran": 1115404,
+   "kondisi": [
+    "cerah"
+   ],
+   "fase": [
+    "sore"
+   ],
+   "kredit": "Igor da Bari — CC BY 4.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Sunset_at_the_sea_of_Azov.webm"
+  },
+  {
+   "id": "kartun-padang-hijau",
+   "judul": "Padang Hijau Kartun",
+   "file": "kartun-padang-hijau.mp4",
+   "thumb": "kartun-padang-hijau.jpg",
+   "ukuran": 1297351,
+   "kondisi": [
+    "cerah"
+   ],
+   "fase": [
+    "siang"
+   ],
+   "kredit": "Blender Studio (film HERO) — CC BY 4.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:HERO_-_Blender_Open_Movie-full_movie.webm"
+  },
+  {
+   "id": "kartun-pegunungan",
+   "judul": "Pegunungan Kartun",
+   "file": "kartun-pegunungan.mp4",
+   "thumb": "kartun-pegunungan.jpg",
+   "ukuran": 1167512,
+   "kondisi": [
+    "berawan",
+    "mendung"
+   ],
+   "fase": [
+    "siang"
+   ],
+   "kredit": "Blender Studio (film Spring) — CC BY 4.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Spring_-_Blender_Open_Movie.webm"
+  },
+  {
+   "id": "kartun-awan-emas",
+   "judul": "Awan Emas di Puncak",
+   "file": "kartun-awan-emas.mp4",
+   "thumb": "kartun-awan-emas.jpg",
+   "ukuran": 1284174,
+   "kondisi": [
+    "berawan"
+   ],
+   "fase": [
+    "pagi",
+    "sore"
+   ],
+   "kredit": "Blender Studio (film Spring) — CC BY 4.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Spring_-_Blender_Open_Movie.webm"
+  },
+  {
+   "id": "kartun-hutan-kabut",
+   "judul": "Hutan Berkabut Kartun",
+   "file": "kartun-hutan-kabut.mp4",
+   "thumb": "kartun-hutan-kabut.jpg",
+   "ukuran": 1262495,
+   "kondisi": [
+    "mendung"
+   ],
+   "fase": [
+    "malam"
+   ],
+   "kredit": "Blender Studio (film Spring) — CC BY 4.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Spring_-_Blender_Open_Movie.webm"
+  },
+  {
+   "id": "kartun-laut-awan",
+   "judul": "Laut Awan Senja",
+   "file": "kartun-laut-awan.mp4",
+   "thumb": "kartun-laut-awan.jpg",
+   "ukuran": 1254510,
+   "kondisi": [
+    "mendung"
+   ],
+   "fase": [
+    "sore"
+   ],
+   "kredit": "Blender Studio (film Spring) — CC BY 4.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Spring_-_Blender_Open_Movie.webm"
+  },
+  {
+   "id": "kartun-kafe",
+   "judul": "Kafe Senja Kartun",
+   "file": "kartun-kafe.mp4",
+   "thumb": "kartun-kafe.jpg",
+   "ukuran": 1548758,
+   "kondisi": [
+    "berawan"
+   ],
+   "fase": [
+    "malam"
+   ],
+   "kredit": "Blender Studio (film Coffee Run) — CC BY 4.0",
+   "sumber": "https://commons.wikimedia.org/wiki/File:Coffee_Run_-_Blender_Open_Movie-full_movie.webm"
+  }
+ ]
+}
