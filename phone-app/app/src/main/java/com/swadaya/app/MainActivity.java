@@ -47,8 +47,19 @@ public class MainActivity extends Activity {
     private Tv tv;
     private Catalog catalog;
     private Planner plan;
-    private final Set<String> selectedGroups = new LinkedHashSet<>();
-    private boolean selectionSeeded;
+    private final Set<String> selectedPkgs = new LinkedHashSet<>();
+    private final Set<String> seenPkgs = new LinkedHashSet<>();
+    private final List<GroupUi> groupUis = new ArrayList<>();
+    private boolean syncingChecks;
+
+    /** The Analisa widgets of one category card, so a single tap can refresh counts and ticks. */
+    private static final class GroupUi {
+        Catalog.Group group;
+        List<Planner.Item> items;
+        CheckBox groupCheck;
+        TextView desc;
+        final List<CheckBox> itemChecks = new ArrayList<>();
+    }
 
     private TextView tvStatus, btnReconnect;
     private TextView step0, step1, step2, step3;
@@ -136,10 +147,6 @@ public class MainActivity extends Activity {
                 Catalog c = Catalog.load(this);
                 ui.post(() -> {
                     catalog = c;
-                    if (!selectionSeeded) {
-                        selectedGroups.addAll(c.groupIds());
-                        selectionSeeded = true;
-                    }
                     // A quick connection can land on Analisa before the lists are ready.
                     if (currentStep == STEP_PLAN && tv.connected() && plan == null) {
                         analyse();
@@ -336,50 +343,123 @@ public class MainActivity extends Activity {
         }
         deviceInfo.setText(tv.model + " · " + (tv.brand.isEmpty() ? "Android TV" : tv.brand)
                 + " · Android " + tv.androidVersion);
-        int count = plan.itemsIn(selectedGroups).size();
-        planSummary.setText(count == 0
-                ? "Tidak ada yang perlu dimatikan. TV ini sudah bersih, atau semua yang dikenal sudah nonaktif."
-                : count + " aplikasi akan dinonaktifkan. Tidak ada yang di-uninstall, dan semuanya bisa dipulihkan.");
+
+        // Pilihan per aplikasi: yang baru pertama kali muncul langsung terpilih (bawaan sama
+        // seperti dulu, semua kategori tercentang); pilihan lama untuk aplikasi yang masih ada
+        // dipertahankan; aplikasi yang sudah tidak ada di rencana dibuang dari pilihan.
+        Set<String> current = new LinkedHashSet<>();
+        for (Planner.Item i : plan.items) {
+            current.add(i.pkg);
+        }
+        selectedPkgs.retainAll(current);
+        for (String pkg : current) {
+            if (seenPkgs.add(pkg)) {
+                selectedPkgs.add(pkg);
+            }
+        }
 
         groupList.removeAllViews();
+        groupUis.clear();
         for (Catalog.Group g : catalog.groups) {
             final List<Planner.Item> items = plan.byGroup.get(g.id);
             if (items == null || items.isEmpty()) {
                 continue;
             }
-            View row = getLayoutInflater().inflate(R.layout.row_group, groupList, false);
-            CheckBox check = row.findViewById(R.id.check);
-            TextView name = row.findViewById(R.id.name);
-            TextView desc = row.findViewById(R.id.desc);
+            final GroupUi gui = new GroupUi();
+            gui.group = g;
+            gui.items = items;
+            View card = getLayoutInflater().inflate(R.layout.row_group_card, groupList, false);
+            gui.groupCheck = card.findViewById(R.id.check);
+            TextView name = card.findViewById(R.id.name);
+            gui.desc = card.findViewById(R.id.desc);
             name.setText(g.name);
-            desc.setText(items.size() + " aplikasi · " + g.desc);
-            check.setChecked(selectedGroups.contains(g.id));
-            check.setOnCheckedChangeListener((b, checked) -> {
-                if (checked) {
-                    selectedGroups.add(g.id);
-                } else {
-                    selectedGroups.remove(g.id);
-                }
-                int n = 0;
-                for (Planner.Item i : plan.items) {
-                    if (selectedGroups.contains(i.group)) {
-                        n++;
+            gui.groupCheck.setOnClickListener(v -> {
+                boolean all = true;
+                for (Planner.Item i : gui.items) {
+                    if (!selectedPkgs.contains(i.pkg)) {
+                        all = false;
+                        break;
                     }
                 }
-                planSummary.setText(n + " aplikasi akan dinonaktifkan. Tidak ada yang di-uninstall, dan semuanya bisa dipulihkan.");
+                for (Planner.Item i : gui.items) {
+                    if (all) {
+                        selectedPkgs.remove(i.pkg);
+                    } else {
+                        selectedPkgs.add(i.pkg);
+                    }
+                }
+                syncGroupUi(gui);
+                updateSummary();
             });
-            row.setOnClickListener(v -> check.setChecked(!check.isChecked()));
-            groupList.addView(row);
+            card.findViewById(R.id.header).setOnClickListener(v -> gui.groupCheck.performClick());
+
+            LinearLayout apps = card.findViewById(R.id.apps);
+            for (final Planner.Item item : items) {
+                View row = getLayoutInflater().inflate(R.layout.row_app, apps, false);
+                ((TextView) row.findViewById(R.id.name)).setText(item.name);
+                ((TextView) row.findViewById(R.id.pkg)).setText(item.pkg);
+                CheckBox itemCheck = row.findViewById(R.id.check);
+                gui.itemChecks.add(itemCheck);
+                itemCheck.setOnCheckedChangeListener((b, checked) -> {
+                    if (syncingChecks) {
+                        return;
+                    }
+                    if (checked) {
+                        selectedPkgs.add(item.pkg);
+                    } else {
+                        selectedPkgs.remove(item.pkg);
+                    }
+                    syncGroupUi(gui);
+                    updateSummary();
+                });
+                row.setOnClickListener(v -> itemCheck.performClick());
+                apps.addView(row);
+            }
+            groupUis.add(gui);
+            groupList.addView(card);
+            syncGroupUi(gui);
         }
+        updateSummary();
 
         keptList.removeAllViews();
         for (Planner.Kept k : plan.kept) {
             View row = getLayoutInflater().inflate(R.layout.row_item, keptList, false);
-            ((TextView) row.findViewById(R.id.name)).setText(k.name + " — " + k.why);
-            ((TextView) row.findViewById(R.id.pkg)).setText(k.pkg);
+            ((TextView) row.findViewById(R.id.name)).setText(k.name);
+            ((TextView) row.findViewById(R.id.pkg)).setText(k.pkg + " · " + k.why);
             keptList.addView(row);
         }
         keptTitle.setText("Dibiarkan (tidak disentuh) · " + plan.kept.size());
+    }
+
+    /** Refresh one category card (group tick, per-app ticks, "x dari y dipilih") from the model. */
+    private void syncGroupUi(GroupUi gui) {
+        int selected = 0;
+        for (Planner.Item i : gui.items) {
+            if (selectedPkgs.contains(i.pkg)) {
+                selected++;
+            }
+        }
+        syncingChecks = true;
+        gui.groupCheck.setChecked(selected == gui.items.size());
+        for (int idx = 0; idx < gui.items.size(); idx++) {
+            gui.itemChecks.get(idx).setChecked(selectedPkgs.contains(gui.items.get(idx).pkg));
+        }
+        syncingChecks = false;
+        gui.desc.setText(selected + " dari " + gui.items.size() + " aplikasi dipilih · " + gui.group.desc);
+    }
+
+    private void updateSummary() {
+        if (plan == null) {
+            return;
+        }
+        int count = plan.itemsForPkgs(selectedPkgs).size();
+        if (plan.items.isEmpty()) {
+            planSummary.setText("Tidak ada yang perlu dimatikan. TV ini sudah bersih, atau semua yang dikenal sudah nonaktif.");
+        } else if (count == 0) {
+            planSummary.setText("Tidak ada aplikasi yang dipilih. Centang minimal satu aplikasi untuk dinonaktifkan.");
+        } else {
+            planSummary.setText(count + " aplikasi akan dinonaktifkan. Tidak ada yang di-uninstall, dan semuanya bisa dipulihkan.");
+        }
     }
 
     // ---------------------------------------------------------------- clean
@@ -390,13 +470,13 @@ public class MainActivity extends Activity {
             btnCleanNow.setEnabled(false);
             return;
         }
-        List<Planner.Item> items = plan.itemsIn(selectedGroups);
+        List<Planner.Item> items = plan.itemsForPkgs(selectedPkgs);
         btnCleanNow.setEnabled(!items.isEmpty());
         StringBuilder sb = new StringBuilder();
         sb.append(items.size()).append(" aplikasi akan dinonaktifkan untuk user 0 di ")
                 .append(tv.model).append(".\n\n");
         if (items.isEmpty()) {
-            sb.append("Tidak ada yang dipilih. Kembali ke Analisa dan pilih minimal satu kategori.");
+            sb.append("Tidak ada yang dipilih. Kembali ke Analisa dan pilih minimal satu aplikasi.");
         } else {
             sb.append("Yang tetap hidup: Wi-Fi, Play Store, Settings, keyboard, dan input TV. ")
                     .append("Home bawaan hanya ikut dimatikan kalau SwadayaTV (atau launcher lain) ")
@@ -410,7 +490,7 @@ public class MainActivity extends Activity {
         if (plan == null) {
             return;
         }
-        List<Planner.Item> items = plan.itemsIn(selectedGroups);
+        List<Planner.Item> items = plan.itemsForPkgs(selectedPkgs);
         if (items.isEmpty()) {
             toast("Tidak ada yang dipilih.");
             return;
