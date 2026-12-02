@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -200,5 +201,164 @@ public class SoccerParseTest {
         SoccerParse.Data back = SoccerParse.fromJson(SoccerParse.toJson(d));
         assertNotNull(back);
         assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/363.png", back.table.get(6).logo);
+    }
+
+    // ---- skor live: keputusan jendela + penggabungan polling ----
+
+    private static final String KICKOFF_ISO = "2026-11-29T17:30Z";
+
+    /** JSON scoreboard ESPN minimal untuk satu laga Chelsea vs Everton. */
+    private static String papanEspn(String id, String state, String name, String shortDetail,
+                                    String clock, String hs, String as) {
+        return "{\"events\":[{\"id\":\"" + id + "\",\"date\":\"" + KICKOFF_ISO + "\","
+                + "\"status\":{\"displayClock\":\"" + clock + "\",\"type\":{\"state\":\"" + state
+                + "\",\"name\":\"" + name + "\",\"shortDetail\":\"" + shortDetail
+                + "\",\"completed\":" + "post".equals(state) + "}},"
+                + "\"competitions\":[{\"competitors\":["
+                + "{\"homeAway\":\"home\",\"team\":{\"displayName\":\"Chelsea\"},\"score\":\"" + hs + "\"},"
+                + "{\"homeAway\":\"away\",\"team\":{\"displayName\":\"Everton\"},\"score\":\"" + as + "\"}"
+                + "]}]}]}";
+    }
+
+    private static SoccerParse.Data papan(String json) throws Exception {
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.parseEspnScoreboard(json, d);
+        return d;
+    }
+
+    @Test
+    public void jendelaLiveDariStatusLiveSinkron() {
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.Match m = match("Chelsea", "Everton", NOW - JAM, SoccerParse.ST_LIVE, "1", "0");
+        d.matches.add(m);
+        assertSame(m, SoccerParse.lagaLive(d, "Chelsea", NOW));
+        assertTrue(SoccerParse.jendelaLive(d, "Chelsea", NOW));
+    }
+
+    @Test
+    public void jendelaLiveDariKickoffLewatBelumSelesai() {
+        SoccerParse.Data d = new SoccerParse.Data();
+        d.matches.add(match("Chelsea", "Everton", NOW - 30 * 60_000L, SoccerParse.ST_SCHEDULED, "", ""));
+        assertNotNull(SoccerParse.lagaLive(d, "Chelsea", NOW));
+    }
+
+    @Test
+    public void jendelaLiveTertutupDiLuarRentang() {
+        // belum kick-off
+        SoccerParse.Data d = new SoccerParse.Data();
+        d.matches.add(match("Chelsea", "Everton", NOW + JAM, SoccerParse.ST_SCHEDULED, "", ""));
+        assertNull(SoccerParse.lagaLive(d, "Chelsea", NOW));
+        // kick-off sudah 5 jam lalu tapi belum tercatat selesai: di luar jendela 3,5 jam
+        SoccerParse.Data d2 = new SoccerParse.Data();
+        d2.matches.add(match("Chelsea", "Everton", NOW - 5 * JAM, SoccerParse.ST_SCHEDULED, "", ""));
+        assertNull(SoccerParse.lagaLive(d2, "Chelsea", NOW));
+        // status live basi (kick-off 5 jam lalu) juga tertutup
+        SoccerParse.Data d3 = new SoccerParse.Data();
+        d3.matches.add(match("Chelsea", "Everton", NOW - 5 * JAM, SoccerParse.ST_LIVE, "1", "0"));
+        assertNull(SoccerParse.lagaLive(d3, "Chelsea", NOW));
+        // sudah selesai dan ditunda sama-sama tertutup
+        SoccerParse.Data d4 = new SoccerParse.Data();
+        d4.matches.add(match("Chelsea", "Everton", NOW - JAM, SoccerParse.ST_FINISHED, "2", "1"));
+        d4.matches.add(match("Arsenal", "Chelsea", NOW - 30 * 60_000L, SoccerParse.ST_OFF, "", ""));
+        assertNull(SoccerParse.lagaLive(d4, "Chelsea", NOW));
+        // laga live tim lain tidak membuka jendela; tanpa favorit juga tidak
+        SoccerParse.Data d5 = new SoccerParse.Data();
+        d5.matches.add(match("Arsenal", "Everton", NOW - JAM, SoccerParse.ST_LIVE, "0", "0"));
+        assertNull(SoccerParse.lagaLive(d5, "Chelsea", NOW));
+        assertNull(SoccerParse.lagaLive(d5, "", NOW));
+    }
+
+    @Test
+    public void gabungSkorLiveMemperbaruiFavoritSaja() throws Exception {
+        long t0 = SoccerParse.parseIso(KICKOFF_ISO);
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.Match fav = match("Chelsea", "Everton", t0, SoccerParse.ST_SCHEDULED, "", "");
+        fav.id = "401";
+        SoccerParse.Match lain = match("Arsenal", "Liverpool", t0, SoccerParse.ST_SCHEDULED, "", "");
+        lain.id = "402";
+        d.matches.add(fav);
+        d.matches.add(lain);
+
+        SoccerParse.Data papan = papan(papanEspn("401", "in", "STATUS_IN_PROGRESS", "67'", "67'", "2", "1"));
+        assertTrue(SoccerParse.gabungSkorLive(d, papan, fav));
+        assertEquals(SoccerParse.ST_LIVE, fav.state);
+        assertEquals("2", fav.homeScore);
+        assertEquals("1", fav.awayScore);
+        assertEquals("67'", fav.detail);
+        // laga lain tidak disentuh
+        assertEquals(SoccerParse.ST_SCHEDULED, lain.state);
+        assertEquals("", lain.homeScore);
+    }
+
+    @Test
+    public void gabungSkorLiveTanpaPerubahanFalse() throws Exception {
+        long t0 = SoccerParse.parseIso(KICKOFF_ISO);
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.Match fav = match("Chelsea", "Everton", t0, SoccerParse.ST_LIVE, "2", "1");
+        fav.id = "401";
+        fav.detail = "67'";
+        d.matches.add(fav);
+        SoccerParse.Data papan = papan(papanEspn("401", "in", "STATUS_IN_PROGRESS", "67'", "67'", "2", "1"));
+        assertFalse(SoccerParse.gabungSkorLive(d, papan, fav));
+    }
+
+    @Test
+    public void gabungSkorLiveCocokNamaBilaIdBeda() throws Exception {
+        long t0 = SoccerParse.parseIso(KICKOFF_ISO);
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.Match fav = match("Chelsea", "Everton", t0, SoccerParse.ST_SCHEDULED, "", "");
+        fav.id = "704123"; // id versi football-data, beda dari id event ESPN
+        d.matches.add(fav);
+        SoccerParse.Data papan = papan(papanEspn("401", "in", "STATUS_IN_PROGRESS", "12'", "12'", "1", "0"));
+        assertTrue(SoccerParse.gabungSkorLive(d, papan, fav));
+        assertEquals(SoccerParse.ST_LIVE, fav.state);
+        assertEquals("1", fav.homeScore);
+    }
+
+    @Test
+    public void gabungSkorLiveLagaTidakAdaDiPapan() throws Exception {
+        long t0 = SoccerParse.parseIso(KICKOFF_ISO);
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.Match fav = match("Chelsea", "Everton", t0, SoccerParse.ST_SCHEDULED, "", "");
+        fav.id = "401";
+        d.matches.add(fav);
+        // papan berisi laga lain (tim berbeda)
+        String json = papanEspn("555", "in", "STATUS_IN_PROGRESS", "30'", "30'", "0", "0")
+                .replace("Chelsea", "Arsenal").replace("Everton", "Liverpool");
+        assertFalse(SoccerParse.gabungSkorLive(d, papan(json), fav));
+        assertEquals(SoccerParse.ST_SCHEDULED, fav.state);
+    }
+
+    @Test
+    public void gabungSkorLiveEntriTerjadwalTidakMenimpa() throws Exception {
+        long t0 = SoccerParse.parseIso(KICKOFF_ISO);
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.Match fav = match("Chelsea", "Everton", t0, SoccerParse.ST_SCHEDULED, "", "");
+        fav.id = "401";
+        d.matches.add(fav);
+        SoccerParse.Data papan = papan(papanEspn("401", "pre", "STATUS_SCHEDULED", "", "", "0", "0"));
+        assertFalse(SoccerParse.gabungSkorLive(d, papan, fav));
+        assertEquals(SoccerParse.ST_SCHEDULED, fav.state);
+    }
+
+    @Test
+    public void lagaSelesaiMenutupJendelaLive() throws Exception {
+        long t0 = SoccerParse.parseIso(KICKOFF_ISO);
+        long saatMain = t0 + 2 * JAM; // dua jam setelah kick-off: masih di jendela
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.Match fav = match("Chelsea", "Everton", t0, SoccerParse.ST_SCHEDULED, "", "");
+        fav.id = "401";
+        d.matches.add(fav);
+        assertNotNull(SoccerParse.lagaLive(d, "Chelsea", saatMain));
+
+        SoccerParse.Data papan = papan(papanEspn("401", "post", "STATUS_FULLTIME", "FT", "", "2", "1"));
+        assertTrue(SoccerParse.gabungSkorLive(d, papan, fav));
+        assertEquals(SoccerParse.ST_FINISHED, fav.state);
+        assertEquals("2", fav.homeScore);
+        assertEquals("1", fav.awayScore);
+        assertEquals("FT", fav.detail);
+        // mode live berhenti: jendela tertutup
+        assertNull(SoccerParse.lagaLive(d, "Chelsea", saatMain));
+        assertFalse(SoccerParse.jendelaLive(d, "Chelsea", saatMain));
     }
 }

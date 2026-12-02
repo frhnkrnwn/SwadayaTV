@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -34,6 +36,14 @@ final class SoccerPanel {
     private String crestDimuat = "";   // URL crest yang bitmap-nya sudah ada
     private Bitmap crestBitmap;
 
+    // Skor live: polling scoreboard ESPN tiap 30 detik, hanya selama laga favorit
+    // berada di jendela live (SoccerParse.lagaLive). Di luar itu tidak ada polling.
+    private static final long LIVE_POLL_MS = 30_000L;
+    private final Handler liveHandler = new Handler(Looper.getMainLooper());
+    private SoccerParse.Data dataTampil;   // dataset yang sedang dirender (target gabung live)
+    private String galatTampil = "";
+    private int generasi = 0;              // naik tiap muat(); membatalkan siklus poll basi
+
     SoccerPanel(Context ctx, LinearLayout root) {
         this.ctx = ctx;
         this.root = root;
@@ -56,6 +66,9 @@ final class SoccerPanel {
     }
 
     private void muat(boolean paksa) {
+        generasi++;
+        hentikanLive();
+        dataTampil = null;
         root.removeAllViews();
         int id = LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE);
         league = SoccerData.LEAGUES[0];
@@ -75,6 +88,8 @@ final class SoccerPanel {
     }
 
     private void render(SoccerData.Result r) {
+        dataTampil = r.data;
+        galatTampil = r.error == null ? "" : r.error;
         root.removeAllViews();
         root.addView(judulKartu());
         if (r.data == null || r.data.isEmpty()) {
@@ -109,6 +124,78 @@ final class SoccerPanel {
             err.setPadding(0, px(5), 0, 0);
             root.addView(err);
         }
+        jadwalkanLive();
+    }
+
+    // ---------------------------------------------------------------- skor live
+
+    /** Jadwalkan satu siklus polling 30 detik ke depan bila laga favorit sedang
+     *  di jendela live dan liganya ter-cover scoreboard ESPN. Selain itu: diam. */
+    private void jadwalkanLive() {
+        hentikanLive();
+        if (dataTampil == null || !SoccerData.bisaPollingLive(league)) return;
+        String fav = LauncherSettings.soccerTeam(ctx);
+        if (SoccerParse.lagaLive(dataTampil, fav, System.currentTimeMillis()) == null) return;
+        liveHandler.postDelayed(tickLive, LIVE_POLL_MS);
+    }
+
+    private void hentikanLive() {
+        liveHandler.removeCallbacks(tickLive);
+    }
+
+    private final Runnable tickLive = new Runnable() {
+        @Override public void run() {
+            final int gen = generasi;
+            final SoccerParse.Data data = dataTampil;
+            final SoccerData.League liga = league;
+            if (data == null || liga == null) return;
+            final String fav = LauncherSettings.soccerTeam(ctx);
+            final SoccerParse.Match target =
+                    SoccerParse.lagaLive(data, fav, System.currentTimeMillis());
+            if (target == null) return; // jendela live sudah tertutup
+            new Thread(() -> {
+                final SoccerParse.Data papan = SoccerData.ambilPapanLive(liga, target);
+                ((Activity) ctx).runOnUiThread(() -> {
+                    if (gen != generasi) return; // sudah ada muat/render yang lebih baru
+                    if (papan == null) { // gagal ambil (luring dsb.): diam, coba lagi nanti
+                        jadwalkanLive();
+                        return;
+                    }
+                    boolean berubah = SoccerParse.gabungSkorLive(data, papan, target);
+                    boolean selesai = target.state == SoccerParse.ST_FINISHED;
+                    if (berubah) {
+                        SoccerData.Result r2 = new SoccerData.Result();
+                        r2.data = data;
+                        r2.error = galatTampil;
+                        render(r2); // render() menjadwalkan siklus berikutnya bila masih live
+                        if (selesai) segarkanSetelahSelesai(data, target);
+                    } else if (!selesai) {
+                        jadwalkanLive();
+                    }
+                    // selesai tanpa perubahan (FT memang sudah dari data sinkron): berhenti.
+                });
+            }, "soccer-live").start();
+        }
+    };
+
+    /**
+     * Laga baru saja berakhir: berhenti polling (render di atas sudah tidak
+     * menjadwalkan lagi) dan segarkan data sinkron sekali secara paksa. Skor akhir
+     * hasil polling dipertahankan bila data sinkron belum mengejar (server baru
+     * sinkron tiap 15 menit), supaya kartu tidak mundur ke keadaan sebelum laga.
+     */
+    private void segarkanSetelahSelesai(final SoccerParse.Data dataFt, final SoccerParse.Match target) {
+        final int gen = generasi;
+        SoccerData.fetchAsync((Activity) ctx, league, (l, r) -> {
+            if (gen != generasi) return;
+            if (r.data != null && r.data != dataFt) {
+                SoccerParse.Match versiBaru = SoccerParse.cariLaga(r.data, target);
+                if (versiBaru != null && versiBaru.state != SoccerParse.ST_FINISHED) {
+                    SoccerParse.gabungSkorLive(r.data, dataFt, versiBaru);
+                }
+            }
+            render(r);
+        }, true);
     }
 
     // ---------------------------------------------------------------- pertandingan favorit
@@ -136,6 +223,7 @@ final class SoccerPanel {
         String hitung;
         if (next.state == SoccerParse.ST_LIVE) {
             hitung = "Sedang main" + (next.detail.isEmpty() ? "" : " \u00b7 " + next.detail);
+            if (next.hasScore()) hitung += " \u00b7 " + next.homeScore + " - " + next.awayScore;
         } else if (next.state == SoccerParse.ST_OFF) {
             hitung = next.detail.isEmpty() ? "Ditunda" : next.detail;
         } else {
