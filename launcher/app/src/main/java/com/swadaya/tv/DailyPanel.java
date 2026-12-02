@@ -61,9 +61,9 @@ final class DailyPanel {
         try {
             JSONArray quran = load("daily_quran.json");
             JSONArray dua = load("daily_dua.json");
-            int day = LocalDate.now().getDayOfYear();
+            long day = LocalDate.now().toEpochDay();
             if (quran.length() > 0) {
-                JSONObject v = quran.getJSONObject(day % quran.length());
+                JSONObject v = quran.getJSONObject((int) Math.floorMod(day, quran.length()));
                 arabic.setText(v.optString("arabic"));
                 translation.setText(v.optString("translation"));
                 source.setText(v.optString("surah"));
@@ -77,9 +77,9 @@ final class DailyPanel {
         // Doa: show in a separate TextView appended lazily
         try {
             JSONArray dua = load("daily_dua.json");
-            int day = LocalDate.now().getDayOfYear();
+            long day = LocalDate.now().toEpochDay();
             if (dua.length() > 0) {
-                JSONObject d = dua.getJSONObject(day % dua.length());
+                JSONObject d = dua.getJSONObject((int) Math.floorMod(day, dua.length()));
                 // reuse translation? We'll append doa to translation with newline
                 String cur = translation.getText().toString();
                 translation.setText(cur + "\n\n" + d.optString("arabic") + "\n" + d.optString("translation")
