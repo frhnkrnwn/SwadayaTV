@@ -34,11 +34,14 @@ final class SoccerData {
         final int id;          // id liga (kunci pilihan tersimpan; nama berkas data = code)
         final String name;
         final String code;
+        /** Slug scoreboard ESPN untuk polling skor live; "" = tidak ada (fallback data sinkron). */
+        final String espn;
 
-        League(int id, String name, String code) {
+        League(int id, String name, String code, String espn) {
             this.id = id;
             this.name = name;
             this.code = code;
+            this.espn = espn;
         }
     }
 
@@ -52,13 +55,15 @@ final class SoccerData {
     }
 
     static final League[] LEAGUES = {
-        new League(47, "Premier League", "EPL"),
-        new League(87, "LaLiga", "LL"),
-        new League(55, "Serie A", "SA"),
-        new League(54, "Bundesliga", "BL"),
-        new League(53, "Ligue 1", "L1"),
-        new League(8983, "Liga 1 Indonesia", "IDN"),
-        new League(42, "Champions League", "UCL")
+        new League(47, "Premier League", "EPL", "eng.1"),
+        new League(87, "LaLiga", "LL", "esp.1"),
+        new League(55, "Serie A", "SA", "ita.1"),
+        new League(54, "Bundesliga", "BL", "ger.1"),
+        new League(53, "Ligue 1", "L1", "fra.1"),
+        // Liga 1 sumber datanya ileague.id; ESPN tidak menyediakan musim berjalannya,
+        // jadi liga ini tanpa polling live (tetap data sinkron 15 menit).
+        new League(8983, "Liga 1 Indonesia", "IDN", ""),
+        new League(42, "Champions League", "UCL", "uefa.champions")
     };
 
     static League[] getLeagues() { return LEAGUES; }
@@ -130,6 +135,48 @@ final class SoccerData {
     private static void tambahGalat(StringBuilder err, String s) {
         if (err.length() > 0) err.append("; ");
         err.append(s);
+    }
+
+    // ---- skor live (polling scoreboard ESPN selama laga favorit berjalan) ----
+
+    /** Endpoint scoreboard yang sama dengan yang dipakai scripts/sync-football.py. */
+    private static final String SCOREBOARD_BASE =
+            "https://site.api.espn.com/apis/site/v2/sports/soccer/";
+
+    /** Liga ini bisa dipolling live dari scoreboard ESPN? (Liga 1 tidak: sumbernya ileague.id.) */
+    static boolean bisaPollingLive(League l) {
+        return l != null && l.espn != null && !l.espn.isEmpty();
+    }
+
+    private static String tanggalEspn(long ms) {
+        SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return f.format(new Date(ms));
+    }
+
+    /**
+     * Ambil papan skor ESPN untuk hari kick-off laga target (dan sehari sebelumnya,
+     * karena ESPN mengelompokkan pertandingan menurut tanggal AS) lalu parse ke Data
+     * sementara dengan parser ESPN yang sudah ada. Blok; panggil dari thread latar.
+     * Null bila liga tidak ter-cover, gagal ambil, atau tidak ada laga yang terbaca —
+     * pemanggil cukup diam dan mencoba lagi di siklus berikutnya.
+     */
+    static SoccerParse.Data ambilPapanLive(League l, SoccerParse.Match target) {
+        if (!bisaPollingLive(l) || target == null || target.utcTime <= 0) return null;
+        SoccerParse.Data tmp = new SoccerParse.Data();
+        StringBuilder err = new StringBuilder();
+        long[] hari = {target.utcTime, target.utcTime - 24L * 3600_000L};
+        for (long h : hari) {
+            String json = get(SCOREBOARD_BASE + l.espn + "/scoreboard?dates="
+                    + tanggalEspn(h) + "&limit=200", err, l.name + " live");
+            if (json == null) continue;
+            try {
+                SoccerParse.parseEspnScoreboard(json, tmp);
+            } catch (Exception e) {
+                Log.w(TAG, "parse papan live " + l.code + " gagal: " + e);
+            }
+        }
+        return tmp.matches.isEmpty() ? null : tmp;
     }
 
     /** Ambil data (blok; panggil dari thread latar). Dibaca dari snapshot yang dibuat GitHub Action. */
