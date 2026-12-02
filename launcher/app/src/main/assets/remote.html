@@ -1546,7 +1546,7 @@ function renderTeams() {
   (teamsData || []).filter((t) => !q || t.name.toLowerCase().includes(q)).forEach((t) => {
     const b = document.createElement("button"); b.className = "zone" + (t.name.toLowerCase() === cur ? " on" : "");
     const init = t.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-    b.innerHTML = `<div><span class="crestBox"><i>${esc(init)}</i>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><b>${esc(t.name)}</b></div>${t.rank ? `<span>Posisi ${t.rank}</span>` : ""}`;
+    b.innerHTML = `<div><span class="crestBox"><i>${esc(init)}</i>${t.logo ? `<img src="/api/crest?u=${encodeURIComponent(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><b>${esc(t.name)}</b></div>${t.rank ? `<span>Posisi ${t.rank}</span>` : ""}`;
     b.onclick = async () => { if (await saveSetting("soccer_team", t.name)) { $("teamSheet").classList.add("hidden"); flash("Tim favorit: " + t.name); } };
     list.appendChild(b);
   });

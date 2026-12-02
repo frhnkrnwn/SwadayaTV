@@ -267,8 +267,10 @@ final class RemoteSettings {
 
     /**
      * The phone's favorite-team list: every team of the league currently picked on the TV,
-     * from the TV's cached snapshot, with crest URLs the phone loads itself. No snapshot
-     * yet: a fetch starts on the TV and "pending" tells the phone to ask again.
+     * from the TV's cached snapshot, with the providers' crest URLs — the phone loads the
+     * images themselves through the TV (RemoteApi's /api/crest), never from the providers
+     * directly. No snapshot yet: a fetch starts on the TV and "pending" tells the phone to
+     * ask again.
      */
     JSONObject teams() throws JSONException {
         SoccerData.League league = SoccerData.byId(LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE));
