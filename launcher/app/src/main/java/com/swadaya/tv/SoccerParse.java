@@ -710,6 +710,77 @@ final class SoccerParse {
         return out;
     }
 
+    // ---- skor live (polling scoreboard selama laga favorit berjalan) ----
+
+    /** Rentang setelah kick-off di mana laga masih mungkin berjalan (termasuk jeda,
+     *  tambahan waktu, dan adu penalti): 3,5 jam. */
+    static final long JENDELA_LIVE_MS = 3L * 3600_000L + 1800_000L;
+
+    /**
+     * Laga tim favorit yang sedang berada di jendela live: menurut data sinkron
+     * statusnya live, atau kick-off-nya sudah lewat tapi belum tercatat selesai.
+     * Null bila tidak ada — di luar jendela ini tidak ada polling live sama sekali.
+     * Status live dari data sinkron yang kick-off-nya sudah jauh lewat dianggap basi
+     * (laganya pasti sudah selesai; sinkron berikutnya yang membetulkan).
+     */
+    static Match lagaLive(Data d, String fav, long now) {
+        if (d == null || fav == null || fav.isEmpty()) return null;
+        Match hasil = null;
+        for (Match m : d.matches) {
+            if (!samaTim(fav, m.home) && !samaTim(fav, m.away)) continue;
+            boolean kandidat;
+            if (m.state == ST_LIVE) {
+                kandidat = m.utcTime <= 0 || now <= m.utcTime + JENDELA_LIVE_MS;
+            } else if (m.state == ST_SCHEDULED) {
+                kandidat = m.utcTime > 0 && m.utcTime <= now && now <= m.utcTime + JENDELA_LIVE_MS;
+            } else {
+                kandidat = false;
+            }
+            if (kandidat && (hasil == null || m.utcTime < hasil.utcTime)) hasil = m;
+        }
+        return hasil;
+    }
+
+    /** Ada laga favorit di jendela live saat ini? */
+    static boolean jendelaLive(Data d, String fav, long now) {
+        return lagaLive(d, fav, now) != null;
+    }
+
+    /** Laga di {@code d} yang sama dengan {@code acuan}: id dulu, lalu nama tim + waktu dekat. */
+    static Match cariLaga(Data d, Match acuan) {
+        if (d == null || acuan == null) return null;
+        if (!acuan.id.isEmpty()) {
+            for (Match m : d.matches) if (acuan.id.equals(m.id)) return m;
+        }
+        for (Match m : d.matches) {
+            if (!samaTim(acuan.home, m.home) || !samaTim(acuan.away, m.away)) continue;
+            if (acuan.utcTime <= 0 || m.utcTime <= 0
+                    || Math.abs(acuan.utcTime - m.utcTime) <= JENDELA_LIVE_MS) return m;
+        }
+        return null;
+    }
+
+    /**
+     * Salin keadaan laga dari papan skor live ({@code sumber}, hasil parse scoreboard
+     * ESPN) ke laga {@code target} di dataset yang ditampilkan: status, skor, dan
+     * detail menit. Laga lain tidak disentuh. Mengembalikan true bila ada yang berubah.
+     * Entri papan yang masih terjadwal tidak pernah menimpa (kick-off bisa saja mundur).
+     */
+    static boolean gabungSkorLive(Data tujuan, Data sumber, Match target) {
+        if (tujuan == null || sumber == null || target == null) return false;
+        Match dari = cariLaga(sumber, target);
+        if (dari == null || dari.state == ST_SCHEDULED) return false;
+        if (dari.state == target.state && dari.homeScore.equals(target.homeScore)
+                && dari.awayScore.equals(target.awayScore) && dari.detail.equals(target.detail)) {
+            return false;
+        }
+        target.state = dari.state;
+        target.homeScore = dari.homeScore;
+        target.awayScore = dari.awayScore;
+        target.detail = dari.detail;
+        return true;
+    }
+
     /** "Kick-off dalam …": "3 hari 2j", "3j 49mnt", "45mnt", "sebentar lagi". "" bila sudah lewat. */
     static String hitungMundur(long kickoffMs, long nowMs) {
         long diff = kickoffMs - nowMs;
