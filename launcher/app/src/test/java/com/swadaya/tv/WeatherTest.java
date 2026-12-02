@@ -127,6 +127,22 @@ public class WeatherTest {
         assertEquals("Berbahaya", Weather.US_SHORT[Weather.pm25Band(300)]);
     }
 
+    @Test
+    public void gaugeBottomLineJoinsDetailAndSource() {
+        // With a detail, the source's time is dropped: the joined line must fit the gauge.
+        assertEquals("Kabut 0.59 · COPERNICUS", Weather.subLine("Kabut 0.59", "COPERNICUS · 22:00"));
+        assertEquals("PM2.5 137 · COPERNICUS", Weather.subLine("PM2.5 137", "COPERNICUS · 22:00"));
+        // A source without a time joins whole.
+        assertEquals("PM2.5 137 · COPERNICUS", Weather.subLine("PM2.5 137", "COPERNICUS"));
+        // No detail: the source stands whole, time and all.
+        assertEquals("COPERNICUS · 22:00", Weather.subLine("", "COPERNICUS · 22:00"));
+        assertEquals("COPERNICUS", Weather.subLine("", "COPERNICUS"));
+        // No source: the detail stands alone; both empty (or null) is an empty line.
+        assertEquals("Kabut 0.59", Weather.subLine("Kabut 0.59", ""));
+        assertEquals("", Weather.subLine("", ""));
+        assertEquals("", Weather.subLine(null, null));
+    }
+
     private static String resource(String name) throws Exception {
         try (InputStream in = WeatherTest.class.getClassLoader().getResourceAsStream(name)) {
             if (in == null) throw new IllegalStateException("missing test resource: " + name);

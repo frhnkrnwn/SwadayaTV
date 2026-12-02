@@ -565,27 +565,23 @@ final class WeatherPanel {
     }
 
     /**
-     * An air reading: "AQI 74" with its band beside it in the band's colour, a detail line, then
-     * source · time.
+     * An air reading on three lines: the value ("AQI 74"), its band alone under it in the
+     * band's colour, then the detail and the source joined on one line (Weather.subLine).
+     * The band used to sit beside the value, where a long one ("TIDAK SEHAT") was cut off;
+     * on its own line it fits whole. Still three lines, so the gauge's height is unchanged.
      */
     private final class Gauge {
-        final TextView value, band, detail, label;
+        final TextView value, band, sub;
 
         Gauge(LinearLayout col) {
-            LinearLayout top = new LinearLayout(ctx); // baseline-aligned: the band sits on the number's line
             value = value();
-            top.addView(value);
-            // Beside the number, as the other small labels are; a long one ("VERY UNHEALTHY") ends in "…".
-            band = small("", DIM, 8.5f, 0.06f);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            blp.setMarginStart(px(5));
-            top.addView(band, blp);
-            col.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            col.addView(value, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
-            detail = small("", DIM, 8.5f, 0.02f);
-            col.addView(detail, top(5));
-            label = small("", DIM, 8.5f, 0.06f);
-            col.addView(label, top(5));
+            band = small("", DIM, 8.5f, 0.06f);
+            col.addView(band, top(5));
+            // A point smaller than the other captions: the joined line is the card's longest.
+            sub = small("", DIM, 8f, 0f);
+            col.addView(sub, top(5));
         }
 
         void set(String v, String bandName, int bandColor, String d, int detailColor, String l, boolean old) {
@@ -593,17 +589,15 @@ final class WeatherPanel {
             value.setTextColor(old ? DIM : TEXT);
             setText(band, bandName.toUpperCase(Locale.ROOT));
             band.setTextColor(old ? DIM : bandColor);
-            setText(detail, d);
-            detail.setTextColor(old ? DIM : detailColor);
-            setText(label, l);
+            setText(sub, Weather.subLine(d, l));
+            sub.setTextColor(old ? DIM : detailColor);
         }
 
         void none(String v, String l) {
             setText(value, v);
             value.setTextColor(DIM);
             setText(band, "");
-            setText(detail, "");
-            setText(label, l);
+            setText(sub, Weather.subLine("", l));
         }
     }
 }

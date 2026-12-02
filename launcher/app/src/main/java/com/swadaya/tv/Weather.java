@@ -422,4 +422,19 @@ final class Weather {
     static int usAqiColor(int aqi) {
         return US_COLORS[band(aqi, US_TOP)];
     }
+
+    /**
+     * A gauge's bottom line on the weather card: its detail and its source joined
+     * ("Kabut 0.59 · COPERNICUS"). The gauge column is too narrow for the source's time
+     * as well, so when a detail takes the line only the source's name is kept; with no
+     * detail the source stands whole ("COPERNICUS · 22:00"). Either part may be empty.
+     */
+    static String subLine(String detail, String source) {
+        String d = detail == null ? "" : detail;
+        String s = source == null ? "" : source;
+        if (d.isEmpty()) return s;
+        if (s.isEmpty()) return d;
+        int cut = s.indexOf(" · ");
+        return d + " · " + (cut < 0 ? s : s.substring(0, cut));
+    }
 }
