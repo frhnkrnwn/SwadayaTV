@@ -970,8 +970,8 @@ final class SettingsScreen {
         out.add(choice(LauncherSettings.WALL_DIM, "Redup wallpaper", "Seberapa gelap wallpaper di belakang kartu",
                 new int[] {0, 1, 2, 3}, new String[] {"Nonaktif", "Rendah", "Sedang", "Tinggi"}));
         Row w = new Row(PICKER, "Wallpaper");
-        w.sub = "Foto harian Bing, foto bawaan, atau fotomu sendiri";
-        String name = wallpaperName(LauncherSettings.wallpaper(ctx));
+        w.sub = "Foto harian Bing, foto bawaan, video, atau fotomu sendiri";
+        String name = wallpaperName(ctx, LauncherSettings.wallpaper(ctx));
         w.value = () -> name;
         w.action = this::openWallpaperPicker;
         out.add(w);
@@ -994,9 +994,17 @@ final class SettingsScreen {
     }
 
     /** The name the wallpaper row shows (also the phone remote's). */
-    static String wallpaperName(String choice) {
+    static String wallpaperName(Context ctx, String choice) {
         if (Wallpapers.CUSTOM.equals(choice)) return "Fotomu sendiri";
         if (Wallpapers.BING.equals(choice)) return "Bing harian";
+        if (LiveWallpapers.AUTO.equals(choice)) return "Ikut cuaca";
+        String liveId = LiveWallpapers.liveId(choice);
+        if (liveId != null) {
+            LiveWallpapers.Entry e = LiveWallpapers.entry(LiveWallpapers.katalogCache(ctx), liveId);
+            return e != null ? e.title : "Video";
+        }
+        String videoFile = LiveWallpapers.fileName(choice);
+        if (videoFile != null) return baseName(videoFile);
         if (choice.startsWith(Wallpapers.FILE)) return baseName(choice.substring(Wallpapers.FILE.length()));
         Wallpapers.Photo p = Wallpapers.photo(choice);
         return p != null ? p.name : "Tidak ada";
@@ -1996,6 +2004,25 @@ final class SettingsScreen {
     private final Map<String, Bitmap> thumbs = new HashMap<>();
     private final Set<String> failed = new HashSet<>();
     private boolean fetchingWallpapers;
+    /** Catalogue videos being downloaded from the picker: choice id → percent (-1: unknown). */
+    private final Map<String, Integer> liveProgress = new HashMap<>();
+
+    /** "Hujan · siang/malam": when the Ikut cuaca mode would pick this video. */
+    private static String tagsLabel(LiveWallpapers.Entry e) {
+        StringBuilder sb = new StringBuilder();
+        for (String k : e.kondisi) {
+            if (sb.length() > 0) sb.append('/');
+            sb.append(k.substring(0, 1).toUpperCase(Locale.ROOT)).append(k.substring(1));
+        }
+        if (!e.fase.isEmpty()) {
+            if (sb.length() > 0) sb.append(" · ");
+            for (int i = 0; i < e.fase.size(); i++) {
+                if (i > 0) sb.append('/');
+                sb.append(e.fase.get(i));
+            }
+        }
+        return sb.toString();
+    }
 
     /**
      * None, the built-ins (thumbnail, credit) and the pushed picture if any. Opening it downloads
@@ -2031,6 +2058,13 @@ final class SettingsScreen {
         bing.id = Wallpapers.BING;
         bing.action = () -> pickWallpaper(Wallpapers.BING);
         items.add(bing);
+        Row auto = new Row(CHECK, "Ikut cuaca");
+        auto.sub = "Video berganti mengikuti cuaca dan waktu";
+        auto.thumbSlot = true;
+        auto.checked = LiveWallpapers.AUTO.equals(current);
+        auto.id = LiveWallpapers.AUTO;
+        auto.action = () -> pickWallpaper(LiveWallpapers.AUTO);
+        items.add(auto);
         for (Wallpapers.Photo p : Wallpapers.BUILT_IN) {
             Row r = new Row(CHECK, p.name);
             boolean cached = Wallpapers.isCached(ctx, p.id);
@@ -2041,6 +2075,27 @@ final class SettingsScreen {
             r.checked = p.id.equals(current);
             r.id = p.id;
             r.action = () -> pickWallpaper(p.id);
+            items.add(r);
+        }
+        for (LiveWallpapers.Entry e : LiveWallpapers.katalogCache(ctx)) {
+            String id = LiveWallpapers.LIVE + e.id;
+            Row r = new Row(CHECK, e.title);
+            boolean cached = LiveWallpapers.isCached(ctx, e);
+            Integer prog = liveProgress.get(id);
+            if (prog != null) {
+                r.sub = prog >= 0 ? "Mengunduh… " + prog + "%" : "Mengunduh…";
+            } else if (failed.contains(id)) {
+                r.sub = "Tidak bisa mengunduh. Periksa koneksi internet";
+            } else {
+                long bytes = cached ? LiveWallpapers.videoFile(ctx, e).length() : e.size;
+                r.sub = "Video · " + String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
+                        + " · " + tagsLabel(e);
+            }
+            r.thumbSlot = true;
+            r.thumb = thumbs.get(id);
+            r.checked = id.equals(current);
+            r.id = id;
+            r.action = () -> pickWallpaper(id);
             items.add(r);
         }
         List<File> mine = Wallpapers.userPictures();
@@ -2058,6 +2113,23 @@ final class SettingsScreen {
         if (mine.isEmpty()) {
             Row r = new Row(INFO, "Tambahkan fotomu");
             r.sub = "Di remote HP: File → Wallpaper → unggah foto. Foto tampil di sini.";
+            items.add(r);
+        }
+        List<File> myVideos = LiveWallpapers.userVideos();
+        for (File f : myVideos) {
+            String id = LiveWallpapers.LIVE_FILE + f.getName();
+            Row r = new Row(CHECK, baseName(f.getName()));
+            r.sub = "Videomu · folder Wallpaper · "
+                    + String.format(Locale.US, "%.1f MB", f.length() / 1048576.0);
+            r.thumbSlot = true;
+            r.checked = id.equals(current);
+            r.id = id;
+            r.action = () -> pickWallpaper(id);
+            items.add(r);
+        }
+        if (myVideos.isEmpty()) {
+            Row r = new Row(INFO, "Tambahkan videomu");
+            r.sub = "Taruh berkas MP4 di folder Wallpaper lewat remote HP: File → Wallpaper. Video tampil di sini.";
             items.add(r);
         }
         File custom = Wallpapers.custom(ctx);
@@ -2079,18 +2151,67 @@ final class SettingsScreen {
      *  explains and the saved wallpaper stays. One already set stays set — only choosing
      *  it is gated, so nobody's home screen changes under them at an update. */
     private void pickWallpaper(String id) {
-        boolean own = Wallpapers.CUSTOM.equals(id) || id.startsWith(Wallpapers.FILE);
+        boolean own = Wallpapers.CUSTOM.equals(id) || id.startsWith(Wallpapers.FILE)
+                || LiveWallpapers.isOwn(id);
         if (own && Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
             host.previewWallpaper(null);
-            showProDialog("Foto sendiri adalah fitur Pro",
-                    "Aktifkan SwadayaTV untuk memakai foto sendiri sebagai wallpaper. "
-                            + "Foto harian Bing dan foto bawaan tetap gratis.");
+            if (LiveWallpapers.isOwn(id)) {
+                showProDialog("Video sendiri adalah fitur Pro",
+                        "Aktifkan SwadayaTV untuk memakai video sendiri sebagai wallpaper. "
+                                + "Video koleksi SwadayaTV dan foto bawaan tetap gratis.");
+            } else {
+                showProDialog("Foto sendiri adalah fitur Pro",
+                        "Aktifkan SwadayaTV untuk memakai foto sendiri sebagai wallpaper. "
+                                + "Foto harian Bing dan foto bawaan tetap gratis.");
+            }
             refreshWallpaperRows();
             return;
+        }
+        // A catalogue video that isn't on the TV yet downloads first (its row shows the
+        // progress); it is set when it lands, while this list is still open.
+        String liveId = LiveWallpapers.liveId(id);
+        if (liveId != null) {
+            LiveWallpapers.Entry e = LiveWallpapers.entry(LiveWallpapers.katalogCache(ctx), liveId);
+            if (e != null && !LiveWallpapers.isCached(ctx, e)) {
+                unduhLiveWallpaper(e, id);
+                return;
+            }
         }
         LauncherSettings.setWallpaper(ctx, id);
         host.previewWallpaper(null);
         refreshWallpaperRows();
+    }
+
+    /** Downloads a catalogue video from the picker, its row showing how far along it is. */
+    private void unduhLiveWallpaper(LiveWallpapers.Entry e, String id) {
+        if (liveProgress.containsKey(id)) return;
+        failed.remove(id);
+        liveProgress.put(id, -1);
+        refreshWallpaperRows();
+        new Thread(() -> {
+            boolean ok = LiveWallpapers.downloadVideo(ctx, e, pct -> main.post(() -> {
+                if (liveProgress.containsKey(id)) {
+                    liveProgress.put(id, pct);
+                    refreshWallpaperRows();
+                }
+            }));
+            if (ok) LiveWallpapers.fetchThumb(ctx, e);
+            main.post(() -> {
+                liveProgress.remove(id);
+                if (!ok) {
+                    failed.add(id);
+                    refreshWallpaperRows();
+                    return;
+                }
+                File tf = LiveWallpapers.thumbFile(ctx, e);
+                if (tf != null && tf.isFile()) {
+                    Bitmap t = thumbnail(tf);
+                    if (t != null) thumbs.put(id, t);
+                }
+                if (inWallpaperList()) pickWallpaper(id); // cached now: this sets it
+                else refreshWallpaperRows();
+            });
+        }, "live-picker-download").start();
     }
 
     private boolean inWallpaperList() {
@@ -2143,6 +2264,22 @@ final class SettingsScreen {
                     if (t != null) thumbs.put(id, t);
                     refreshWallpaperRows();
                 });
+            }
+            // The live catalogue: refresh it (a few KB), then make each video's thumbnail.
+            if (!LiveWallpapers.katalogCache(ctx).isEmpty() || LiveWallpapers.fetchCatalog(ctx)) {
+                for (LiveWallpapers.Entry e : LiveWallpapers.katalogCache(ctx)) {
+                    String id = LiveWallpapers.LIVE + e.id;
+                    Bitmap t = null;
+                    if (LiveWallpapers.fetchThumb(ctx, e)) {
+                        File tf = LiveWallpapers.thumbFile(ctx, e);
+                        if (tf != null && !thumbs.containsKey(id)) t = thumbnail(tf);
+                    }
+                    Bitmap thumb = t;
+                    main.post(() -> {
+                        if (thumb != null) thumbs.put(id, thumb);
+                        refreshWallpaperRows();
+                    });
+                }
             }
             main.post(() -> fetchingWallpapers = false);
         }, "wallpaper-thumbs").start();

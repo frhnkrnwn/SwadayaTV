@@ -25,7 +25,8 @@ final class LauncherSettings {
             USAGE_EXCLUDED = "usage_excluded", WALL_DIM = "wallpaper_dim",
             ALERT_UPDATE = "alert_update", ALERT_PLAY = "alert_play", ALERT_HDMI = "alert_hdmi", ALERT_BT = "alert_bluetooth",
             ALERT_MEMORY = "alert_memory", MEMORY_LEVEL = "memory_level", NET_BANNER = "net_banner",
-            REMOTE = "remote_on", WALLPAPER = "wallpaper", WEEK_START = "week_start",
+            REMOTE = "remote_on", WALLPAPER = "wallpaper", WALLPAPER_PHOTO = "wallpaper_photo",
+            WEEK_START = "week_start",
             AZAN = "azan", AZAN_TEST = "azan_test",
             PRAYER_REMINDER = "prayer_reminder",
             STATUS_BAR = "status_bar", STATUS_POS = "status_position", STATUS_SIZE = "status_size",
@@ -326,15 +327,35 @@ final class LauncherSettings {
         // A built-in that was replaced in an update falls back to the default.
         if (w != null && (w.equals(Wallpapers.NONE) || w.equals(Wallpapers.CUSTOM) || w.equals(Wallpapers.BING)
                 || Wallpapers.photo(w) != null
-                || (w.startsWith(Wallpapers.FILE) && Wallpapers.file(ctx, w) != null))) {
+                || (w.startsWith(Wallpapers.FILE) && Wallpapers.file(ctx, w) != null)
+                || LiveWallpapers.AUTO.equals(w)
+                || (w.startsWith(LiveWallpapers.LIVE) && LiveWallpapers.dikenal(ctx, w))
+                || (w.startsWith(LiveWallpapers.LIVE_FILE) && LiveWallpapers.file(ctx, w) != null))) {
             return w; // a picture deleted from the Wallpapers folder falls back too
         }
         return Wallpapers.custom(ctx) != null ? Wallpapers.CUSTOM : Wallpapers.DEFAULT;
     }
 
     static void setWallpaper(Context ctx, String id) {
-        prefs(ctx).edit().putString(WALLPAPER, id).apply();
+        android.content.SharedPreferences.Editor edit = prefs(ctx).edit().putString(WALLPAPER, id);
+        // The last photo choice is kept apart: it is what home falls back to while a video is
+        // still downloading, and what a video that can't play gives way to.
+        if (!LiveWallpapers.isVideo(id)) edit.putString(WALLPAPER_PHOTO, id);
+        edit.apply();
         changed(WALLPAPER);
+    }
+
+    /** The last photo wallpaper chosen (never a video), validated like {@link #wallpaper}. */
+    static String wallpaperPhoto(Context ctx) {
+        String w = prefs(ctx).getString(WALLPAPER_PHOTO, null);
+        if (w != null && (w.equals(Wallpapers.NONE) || w.equals(Wallpapers.CUSTOM) || w.equals(Wallpapers.BING)
+                || Wallpapers.photo(w) != null
+                || (w.startsWith(Wallpapers.FILE) && Wallpapers.file(ctx, w) != null))) {
+            return w;
+        }
+        String cur = wallpaper(ctx);
+        if (!LiveWallpapers.isVideo(cur)) return cur;
+        return Wallpapers.custom(ctx) != null ? Wallpapers.CUSTOM : Wallpapers.DEFAULT;
     }
 
     static boolean use24h(Context ctx) {
