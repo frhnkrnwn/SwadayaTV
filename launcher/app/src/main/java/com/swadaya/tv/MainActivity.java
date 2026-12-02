@@ -15,11 +15,14 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.PorterDuff;
 import android.graphics.RectF;
+import android.graphics.SurfaceTexture;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.media.MediaPlayer;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
@@ -39,6 +42,8 @@ import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.Surface;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
@@ -229,6 +234,16 @@ public class MainActivity extends Activity {
     // Settings → Wallpaper list: the focused wallpaper, shown but not saved (null: the saved one).
     private String wallpaperPreview;
     private int wallpaperGen;
+    // Live wallpaper: the player on the TextureView under the photo layer. videoWanted is the
+    // identity being aimed at (the choice itself, or "liveauto#<id>" in Ikut cuaca mode),
+    // videoShown the one actually loaded; a failed identity is not retried this session.
+    private TextureView videoView;
+    private View videoDim;
+    private MediaPlayer videoPlayer;
+    private boolean videoSurfaceReady, videoPrepared, videoFetching;
+    private String videoWanted, videoShown;
+    private File videoWantedFile;
+    private final Set<String> videoGagal = new HashSet<>();
     private ConnectivityManager.NetworkCallback netCallback;
 
     private final Runnable reloadApps = this::loadApps;
@@ -305,6 +320,32 @@ public class MainActivity extends Activity {
 
         page = findViewById(R.id.page);
         wallpaper = findViewById(R.id.wallpaper);
+        videoView = findViewById(R.id.wallpaperVideo);
+        videoDim = findViewById(R.id.wallpaperVideoDim);
+        videoView.setOpaque(false); // the poster (photo layer) shows through until the first frame
+        videoView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override
+            public void onSurfaceTextureAvailable(SurfaceTexture surface, int w, int h) {
+                videoSurfaceReady = true;
+                if (videoWantedFile != null) mulaiPlayer();
+            }
+
+            @Override
+            public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int w, int h) {}
+
+            @Override
+            public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+                // Home went away: the surface is gone, so the player goes too. Coming back
+                // re-runs loadWallpaper (onResume) and starts it again.
+                videoSurfaceReady = false;
+                videoShown = null;
+                lepasPlayer();
+                return true;
+            }
+
+            @Override
+            public void onSurfaceTextureUpdated(SurfaceTexture surface) {}
+        });
         highlight = findViewById(R.id.highlight);
         hijri = findViewById(R.id.hijri);
         clock = findViewById(R.id.clock);
@@ -2068,6 +2109,11 @@ public class MainActivity extends Activity {
             lastWallpaperDay = day;
             loadWallpaper();
         }
+        // "Ikut cuaca" re-picks on the minute: the fase turns here, and the weather the card
+        // just refreshed (weather.refresh above) lands here too. An unchanged pick is a no-op.
+        if (wallpaperPreview == null && LiveWallpapers.AUTO.equals(LauncherSettings.wallpaper(this))) {
+            loadWallpaper();
+        }
     }
 
     /** Greeting near the clock, based on the time of day. */
@@ -2141,16 +2187,27 @@ public class MainActivity extends Activity {
     private void applyWallpaperDim() {
         int a = LauncherSettings.DIM_ALPHA[Math.max(0, Math.min(3, LauncherSettings.choice(this, LauncherSettings.WALL_DIM)))];
         wallpaper.setColorFilter(Color.argb(a, 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
+        if (videoDim != null) videoDim.setBackgroundColor(Color.argb(a, 0, 0, 0));
         weatherFx.wallpaperChanged();
     }
 
-    /**
-     * The wallpaper chosen in Settings: a built-in photo (downloaded once, then cached), the
-     * picture pushed over ADB, or none. A built-in that isn't cached yet is fetched in the
-     * background and shown when it lands; until then home stays black.
-     */
+    /** The wallpaper chosen in Settings: a photo (below) or a live video (further below). */
     private void loadWallpaper() {
         String choice = wallpaperPreview != null ? wallpaperPreview : LauncherSettings.wallpaper(this);
+        if (LiveWallpapers.isVideo(choice)) {
+            loadVideoWallpaper(choice);
+            return;
+        }
+        stopVideo();
+        loadPhotoWallpaper(choice);
+    }
+
+    /**
+     * A photo wallpaper: a built-in photo (downloaded once, then cached), the picture pushed
+     * over ADB, or none. A built-in that isn't cached yet is fetched in the background and
+     * shown when it lands; until then home stays black.
+     */
+    private void loadPhotoWallpaper(String choice) {
         File found = Wallpapers.file(this, choice);
         // Bing "photo of the day": refresh at most once a day (and no more than once a minute
         // when it keeps failing, e.g. offline); a new day's picture then swaps in via the stamp.
@@ -2212,6 +2269,241 @@ public class MainActivity extends Activity {
                 wallpaper.setVisibility(View.VISIBLE);
             });
         });
+    }
+
+    // ---------------------------------------------------------------- live wallpaper
+
+    /**
+     * A video wallpaper: a catalogue video picked by hand, one of your own files, or "Ikut
+     * cuaca" — the catalogue video whose tags match the weather on the card (BMKG's code, read
+     * from the panel: no fetch of its own) and the time of day. A video that isn't cached yet
+     * downloads in the background while the fallback photo shows; one that can't play gives
+     * the screen back to that photo for good (this session).
+     */
+    private void loadVideoWallpaper(String choice) {
+        LiveWallpapers.Entry entry = null;
+        String identity = choice;
+        List<LiveWallpapers.Entry> katalog = null;
+        String kondisi = null, fase = null;
+        int benih = 0;
+        if (LiveWallpapers.AUTO.equals(choice)) {
+            katalog = LiveWallpapers.katalogCache(this);
+            if (katalog.isEmpty()) {
+                fetchLiveCatalog();
+                if (wallpaperPreview == null) tampilCadangan();
+                return;
+            }
+            kondisi = LiveWallpapers.kondisiUntukKode(weather != null ? weather.kodeCuaca() : -1);
+            fase = LiveWallpapers.faseUntukJam(Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+            benih = (int) java.time.LocalDate.now().toEpochDay();
+            entry = LiveWallpapers.pilih(katalog, kondisi, fase, benih);
+            if (entry == null) return; // nothing fits: keep whatever is on screen
+            identity = LiveWallpapers.AUTO + "#" + entry.id;
+        } else if (LiveWallpapers.liveId(choice) != null) {
+            entry = LiveWallpapers.entry(LiveWallpapers.katalogCache(this), LiveWallpapers.liveId(choice));
+            if (entry == null) { // catalogue never fetched (or the video left it): learn it first
+                fetchLiveCatalog();
+                if (wallpaperPreview == null) tampilCadangan();
+                return;
+            }
+        }
+        File f = entry != null
+                ? (LiveWallpapers.isCached(this, entry) ? LiveWallpapers.videoFile(this, entry) : null)
+                : LiveWallpapers.file(this, choice);
+        if (f == null) {
+            if (entry != null) unduhVideo(entry, identity);
+            if (wallpaperPreview == null) tampilCadangan();
+            return;
+        }
+        if (videoGagal.contains(identity)) { // here, with the file present, it failed to play
+            if (wallpaperPreview == null) tampilCadangan();
+            return;
+        }
+        if (katalog != null) prefetchBerikutnya(katalog, kondisi, fase, benih);
+        putarVideo(f, identity, entry != null ? LiveWallpapers.thumbFile(this, entry) : null);
+    }
+
+    /** The photo home falls back to while a video downloads, and when one can't play. */
+    private void tampilCadangan() {
+        stopVideo();
+        loadPhotoWallpaper(LauncherSettings.wallpaperPhoto(this));
+    }
+
+    private void fetchLiveCatalog() {
+        if (videoFetching) return;
+        videoFetching = true;
+        new Thread(() -> {
+            LiveWallpapers.fetchCatalog(this);
+            main.post(() -> {
+                videoFetching = false;
+                loadWallpaper();
+            });
+        }, "live-catalog").start();
+    }
+
+    /** Downloads a picked catalogue video, then shows it; the fallback photo stays up meanwhile. */
+    private void unduhVideo(LiveWallpapers.Entry entry, String identity) {
+        if (videoFetching) return;
+        videoFetching = true;
+        new Thread(() -> {
+            boolean ok = LiveWallpapers.downloadVideo(this, entry, null);
+            if (ok) LiveWallpapers.fetchThumb(this, entry);
+            main.post(() -> {
+                videoFetching = false;
+                if (ok) {
+                    videoGagal.remove(identity); // a fresh copy may well play
+                    loadWallpaper();
+                }
+            });
+        }, "live-download").start();
+    }
+
+    /**
+     * Downloads the next fase's auto pick in the background (same one-download-at-a-time gate),
+     * so when the fase turns the switch doesn't wait for the network.
+     */
+    private void prefetchBerikutnya(List<LiveWallpapers.Entry> katalog, String kondisi,
+                                    String fase, int benih) {
+        LiveWallpapers.Entry next = LiveWallpapers.pilih(katalog, kondisi,
+                LiveWallpapers.faseBerikut(fase), benih);
+        if (next == null || LiveWallpapers.isCached(this, next) || videoFetching) return;
+        videoFetching = true;
+        new Thread(() -> {
+            LiveWallpapers.downloadVideo(this, next, null);
+            main.post(() -> videoFetching = false);
+        }, "live-prefetch").start();
+    }
+
+    /**
+     * Puts a video under home: muted, looping, centre-cropped. The photo layer shows the
+     * video's own still (or whatever photo is up) until the first frame, then the video fades
+     * in over it — the same fade carries a switch between two videos.
+     */
+    private void putarVideo(File f, String identity, File poster) {
+        if (identity.equals(videoShown) && videoPlayer != null) {
+            sinkronPutar();
+            return;
+        }
+        videoWanted = identity;
+        videoWantedFile = f;
+        if (poster != null && poster.isFile()) tampilPoster(poster);
+        applyWallpaperDim(); // the scrim over the video follows the same setting
+        videoDim.setVisibility(View.VISIBLE);
+        videoView.setVisibility(View.VISIBLE);
+        wallpaperStamp = -1; // coming back to a photo later must really reload it
+        if (videoSurfaceReady) mulaiPlayer();
+    }
+
+    /** The video's still on the photo layer, as the screen the video fades in over. */
+    private void tampilPoster(File poster) {
+        Bitmap bmp = BitmapFactory.decodeFile(poster.getPath());
+        if (bmp == null) return;
+        wallpaper.setImageBitmap(bmp);
+        applyWallpaperDim();
+        wallpaper.setVisibility(View.VISIBLE);
+        findViewById(R.id.peekFade).setBackgroundResource(R.drawable.peek_fade_soft);
+    }
+
+    private void mulaiPlayer() {
+        File f = videoWantedFile;
+        String identity = videoWanted;
+        if (f == null || identity == null || !videoSurfaceReady) return;
+        lepasPlayer();
+        MediaPlayer mp = new MediaPlayer();
+        videoPlayer = mp;
+        try {
+            mp.setSurface(new Surface(videoView.getSurfaceTexture()));
+            mp.setDataSource(f.getPath());
+            mp.setLooping(true);
+            mp.setVolume(0f, 0f); // a wallpaper never makes a sound
+            mp.setOnPreparedListener(p -> {
+                if (p != videoPlayer || !identity.equals(videoWanted)) return;
+                videoPrepared = true;
+                videoShown = identity;
+                aturSkalaVideo(p);
+                videoView.setAlpha(0f);
+                if (live) p.start();
+                videoView.animate().alpha(1f).setDuration(400).withEndAction(() -> {
+                    if (identity.equals(videoShown) && identity.equals(videoWanted)) {
+                        wallpaper.setVisibility(View.GONE);
+                    }
+                }).start();
+            });
+            mp.setOnVideoSizeChangedListener((p, w, h) -> aturSkalaVideo(p));
+            mp.setOnErrorListener((p, what, extra) -> {
+                videoGagal(identity, f);
+                return true;
+            });
+            mp.prepareAsync();
+        } catch (Exception e) {
+            videoGagal(identity, f);
+        }
+    }
+
+    /** Centre-crop: the video fills the screen, its overflow cut evenly on both sides. */
+    private void aturSkalaVideo(MediaPlayer p) {
+        int vw = p.getVideoWidth(), vh = p.getVideoHeight();
+        if (vw <= 0 || vh <= 0 || screenW <= 0 || screenH <= 0) return;
+        float videoAspect = (float) vw / vh, viewAspect = (float) screenW / screenH;
+        Matrix m = new Matrix();
+        if (videoAspect > viewAspect) {
+            m.setScale(videoAspect / viewAspect, 1f, screenW / 2f, screenH / 2f);
+        } else {
+            m.setScale(1f, viewAspect / videoAspect, screenW / 2f, screenH / 2f);
+        }
+        videoView.setTransform(m);
+    }
+
+    /** A video that won't play: not retried this session; the photo takes the screen back. */
+    private void videoGagal(String identity, File f) {
+        videoGagal.add(identity);
+        lepasPlayer();
+        videoShown = null;
+        videoWanted = null;
+        videoWantedFile = null;
+        videoView.animate().cancel();
+        videoView.setVisibility(View.GONE);
+        videoDim.setVisibility(View.GONE);
+        // A catalogue file that can't play is corrupt: drop it, so picking it again downloads a
+        // fresh copy. Your own files are never deleted.
+        if (f != null && f.getPath().startsWith(LiveWallpapers.dir(this).getPath())) f.delete();
+        if (wallpaperPreview == null) tampilCadangan();
+    }
+
+    /** Plays the video while home is live, pauses it the moment home isn't. */
+    private void sinkronPutar() {
+        if (videoPlayer == null || !videoPrepared) return;
+        try {
+            if (live) {
+                if (!videoPlayer.isPlaying()) videoPlayer.start();
+            } else if (videoPlayer.isPlaying()) {
+                videoPlayer.pause();
+            }
+        } catch (IllegalStateException ignored) {
+            // the player was released under us (surface gone): the next load starts it again
+        }
+    }
+
+    private void stopVideo() {
+        videoWanted = null;
+        videoWantedFile = null;
+        videoShown = null;
+        lepasPlayer();
+        if (videoView != null) {
+            videoView.animate().cancel();
+            videoView.setVisibility(View.GONE);
+            videoDim.setVisibility(View.GONE);
+        }
+    }
+
+    private void lepasPlayer() {
+        if (videoPlayer != null) {
+            try {
+                videoPlayer.release();
+            } catch (Exception ignored) {}
+            videoPlayer = null;
+        }
+        videoPrepared = false;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -2389,6 +2681,7 @@ public class MainActivity extends Activity {
             system.onPause();
             nowPlaying.stop();
         }
+        sinkronPutar(); // the live wallpaper only moves while home is live
     }
 
     @Override
@@ -2461,6 +2754,7 @@ public class MainActivity extends Activity {
         LauncherSettings.removeListener(settingsChanged);
         Alerts.get().removeListener(alertsChanged);
         unregisterReceiver(packageReceiver);
+        lepasPlayer();
         worker.shutdownNow();
         super.onDestroy();
     }

@@ -65,9 +65,9 @@ final class RemoteSettings {
                 teamRow(),
                 choice(LauncherSettings.WALL_DIM, "Kegelapan wallpaper", "Seberapa gelap wallpaper di belakang kartu",
                         new int[] {0, 1, 2, 3}, new String[] {"Nonaktif", "Rendah", "Sedang", "Tinggi"}),
-                row("wallpaper", LauncherSettings.WALLPAPER, "Wallpaper", "Foto harian Bing, foto bawaan, atau foto kamu sendiri")
+                row("wallpaper", LauncherSettings.WALLPAPER, "Wallpaper", "Foto harian Bing, foto bawaan, video, atau foto kamu sendiri")
                         .put("value", LauncherSettings.wallpaper(ctx))
-                        .put("name", SettingsScreen.wallpaperName(LauncherSettings.wallpaper(ctx))),
+                        .put("name", SettingsScreen.wallpaperName(ctx, LauncherSettings.wallpaper(ctx))),
                 toggle(LauncherSettings.WEATHER_FX, "Efek cuaca", "Hujan, petir, dan kabut tipis, sesuai cuaca di luar")));
         String zone = LauncherSettings.zone(ctx);
         String[] z = zoneEntry(ctx, zone);
@@ -212,10 +212,12 @@ final class RemoteSettings {
                 for (int i = 0; i < items.length(); i++) {
                     if (items.getJSONObject(i).getString("id").equals(v)) {
                         String id = (String) v;
-                        // A photo of your own is Pro, from the phone just as on the TV.
-                        if ((Wallpapers.CUSTOM.equals(id) || id.startsWith(Wallpapers.FILE))
+                        // A photo or video of your own is Pro, from the phone just as on the TV.
+                        if ((Wallpapers.CUSTOM.equals(id) || id.startsWith(Wallpapers.FILE)
+                                || LiveWallpapers.isOwn(id))
                                 && Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
-                            return "Wallpaper foto sendiri adalah fitur Pro: "
+                            return "Wallpaper " + (LiveWallpapers.isOwn(id) ? "video" : "foto")
+                                    + " sendiri adalah fitur Pro: "
                                     + "aktifkan TV dulu (Settings → About → Aktivasi).";
                         }
                         LauncherSettings.setWallpaper(ctx, id);
@@ -326,15 +328,31 @@ final class RemoteSettings {
         String cap = Bing.caption(ctx);
         items.put(wallpaper(Wallpapers.BING, "Foto harian Bing",
                 bing != null && !cap.isEmpty() ? cap : "Foto baru setiap hari", bing));
+        items.put(wallpaper(LiveWallpapers.AUTO, "Ikut cuaca",
+                "Video berganti mengikuti cuaca dan waktu", null));
         for (Wallpapers.Photo p : Wallpapers.BUILT_IN) {
             File f = Wallpapers.file(ctx, p.id);
             if (f == null) pending = true;
             items.put(wallpaper(p.id, p.name, f != null ? p.credit : "Mengunduh…", f));
         }
+        List<LiveWallpapers.Entry> katalog = LiveWallpapers.katalogCache(ctx);
+        if (katalog.isEmpty()) pending = true; // fetched in the background; ask again
+        for (LiveWallpapers.Entry e : katalog) {
+            File tf = LiveWallpapers.thumbFile(ctx, e);
+            items.put(wallpaper(LiveWallpapers.LIVE + e.id, e.title,
+                    LiveWallpapers.isCached(ctx, e) ? "Video · koleksi SwadayaTV"
+                            : "Video · diunduh TV saat dipilih",
+                    tf != null && tf.isFile() ? tf : null));
+        }
         for (File f : Wallpapers.userPictures()) {
             String name = f.getName();
             items.put(wallpaper(Wallpapers.FILE + name, SettingsScreen.baseName(name),
                     String.format(Locale.US, "Gambar kamu · %.1f MB", f.length() / 1048576.0), f));
+        }
+        for (File f : LiveWallpapers.userVideos()) {
+            String name = f.getName();
+            items.put(wallpaper(LiveWallpapers.LIVE_FILE + name, SettingsScreen.baseName(name),
+                    String.format(Locale.US, "Video kamu · %.1f MB", f.length() / 1048576.0), null));
         }
         File custom = Wallpapers.custom(ctx);
         if (custom != null) items.put(wallpaper(Wallpapers.CUSTOM, "Gambar kamu", "Dikirim lewat ADB", custom));
@@ -360,6 +378,10 @@ final class RemoteSettings {
             try {
                 if (Bing.due(ctx)) Bing.refresh(ctx);
                 for (Wallpapers.Photo p : Wallpapers.BUILT_IN) Wallpapers.fetch(ctx, p.id);
+                if (LiveWallpapers.katalogCache(ctx).isEmpty()) LiveWallpapers.fetchCatalog(ctx);
+                for (LiveWallpapers.Entry e : LiveWallpapers.katalogCache(ctx)) {
+                    LiveWallpapers.fetchThumb(ctx, e);
+                }
             } finally {
                 fetching.set(false);
             }
@@ -368,7 +390,17 @@ final class RemoteSettings {
 
     /** A JPEG about 360 px wide, or null if that wallpaper has no picture (yet). Blocking. */
     byte[] thumb(String id) {
-        File f = id == null ? null : Wallpapers.file(ctx, id);
+        File f = null;
+        if (id != null) {
+            String liveId = LiveWallpapers.liveId(id);
+            if (liveId != null) { // a catalogue video's picture is its hosted thumbnail
+                LiveWallpapers.Entry e = LiveWallpapers.entry(LiveWallpapers.katalogCache(ctx), liveId);
+                f = e != null ? LiveWallpapers.thumbFile(ctx, e) : null;
+                if (f != null && !f.isFile()) f = null;
+            } else {
+                f = Wallpapers.file(ctx, id);
+            }
+        }
         if (f == null) return null;
         String key = f.getPath() + "@" + f.lastModified();
         synchronized (thumbs) {

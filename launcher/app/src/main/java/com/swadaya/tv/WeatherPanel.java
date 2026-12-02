@@ -69,6 +69,7 @@ final class WeatherPanel {
     private final WeatherEffects effects; // the home screen's rain, lightning and haze, or null
     private boolean fetching;
     private long lastAttempt;
+    private int kodeCuaca = -1; // WMO code of the reading on the card (the live wallpaper reads it)
     private final WeatherFileCache<Weather.Day> forecastCache = new WeatherFileCache<>();
     private final WeatherFileCache<Weather.Now> nowCache = new WeatherFileCache<>();
     private final WeatherFileCache<Weather.Air> airCache = new WeatherFileCache<>();
@@ -157,6 +158,14 @@ final class WeatherPanel {
         refresh();
     }
 
+    /**
+     * BMKG's WMO weather code of the reading the card shows now, or -1 when there is none or it
+     * is too old to trust. Read by the live wallpaper's "Ikut cuaca" mode: no fetch of its own.
+     */
+    int kodeCuaca() {
+        return kodeCuaca;
+    }
+
     /** Network came back: retry soon after a failure. */
     void onNetworkAvailable() {
         if (!fetching && System.currentTimeMillis() - lastAttempt > 60_000) {
@@ -230,10 +239,11 @@ final class WeatherPanel {
             aqi.none("AQI –", "COPERNICUS");
         }
 
+        kodeCuaca = cur == null || nowOld ? -1 : cur.code;
         if (effects != null) {
             // The weather now (an old reading counts as none): rain, lightning, and haze when the air is unhealthy.
             boolean on = LauncherSettings.flag(ctx, LauncherSettings.WEATHER_FX);
-            int code = cur == null || nowOld ? -1 : cur.code;
+            int code = kodeCuaca;
             effects.setWeather(on ? Weather.rainEffect(code) : Weather.FX_NONE, on && Weather.thunder(code),
                     on && air != null && air.aqi > 100);
         }
