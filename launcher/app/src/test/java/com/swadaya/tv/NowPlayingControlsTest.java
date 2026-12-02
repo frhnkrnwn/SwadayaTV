@@ -97,4 +97,70 @@ public class NowPlayingControlsTest {
         assertEquals(NowPlayingControls.REPEAT_NONE,
                 NowPlayingControls.nextRepeat(NowPlayingControls.REPEAT_GROUP));
     }
+
+    @Test
+    public void positionAdvancesWhilePlaying() {
+        // Reported 10 s at t=1000; two seconds of playback later it stands at 12 s.
+        assertEquals(12_000,
+                NowPlayingControls.positionAt(10_000, 1_000, 1f, true, 3_000, 60_000));
+    }
+
+    @Test
+    public void positionScalesWithPlaybackSpeed() {
+        assertEquals(14_000,
+                NowPlayingControls.positionAt(10_000, 1_000, 2f, true, 3_000, 60_000));
+        assertEquals(11_000,
+                NowPlayingControls.positionAt(10_000, 1_000, 0.5f, true, 3_000, 60_000));
+        // Speed 0 (some sessions report it while buffering) never moves the position.
+        assertEquals(10_000,
+                NowPlayingControls.positionAt(10_000, 1_000, 0f, true, 9_000, 60_000));
+    }
+
+    @Test
+    public void positionFrozenWhenNotPlaying() {
+        // Paused or ended: the reported position is the final one, however late it is drawn.
+        assertEquals(10_000,
+                NowPlayingControls.positionAt(10_000, 1_000, 1f, false, 99_000, 60_000));
+    }
+
+    @Test
+    public void positionNeedsAReportTimeToAdvance() {
+        // No report time (0), or a clock reading from before the report: never advance.
+        assertEquals(10_000,
+                NowPlayingControls.positionAt(10_000, 0, 1f, true, 99_000, 60_000));
+        assertEquals(10_000,
+                NowPlayingControls.positionAt(10_000, 5_000, 1f, true, 3_000, 60_000));
+    }
+
+    @Test
+    public void positionClampsToTheTrack() {
+        // Playback running past the end pins to the duration, not beyond it.
+        assertEquals(60_000,
+                NowPlayingControls.positionAt(59_000, 1_000, 1f, true, 9_000, 60_000));
+        // An unknown position (-1) shows as the start.
+        assertEquals(0, NowPlayingControls.positionAt(-1, 1_000, 1f, false, 3_000, 60_000));
+        // Unknown duration (live streams report 0): no top clamp.
+        assertEquals(3_600_000,
+                NowPlayingControls.positionAt(3_599_000, 1_000, 1f, true, 2_000, 0));
+    }
+
+    @Test
+    public void fractionOfKnownAndUnknownDurations() {
+        assertEquals(0f, NowPlayingControls.fraction(0, 60_000), 0.001f);
+        assertEquals(0.5f, NowPlayingControls.fraction(30_000, 60_000), 0.001f);
+        assertEquals(1f, NowPlayingControls.fraction(60_000, 60_000), 0.001f);
+        assertEquals(1f, NowPlayingControls.fraction(90_000, 60_000), 0.001f);
+        assertEquals(0f, NowPlayingControls.fraction(30_000, 0), 0.001f);
+        assertEquals(0f, NowPlayingControls.fraction(30_000, -1), 0.001f);
+    }
+
+    @Test
+    public void clockWritesPositionsAsMss() {
+        assertEquals("0:00", NowPlayingControls.clock(0));
+        assertEquals("0:59", NowPlayingControls.clock(59_000));
+        assertEquals("1:01", NowPlayingControls.clock(61_000));
+        assertEquals("10:00", NowPlayingControls.clock(600_000));
+        assertEquals("1:00:00", NowPlayingControls.clock(3_600_000));
+        assertEquals("1:01:01", NowPlayingControls.clock(3_661_000));
+    }
 }
