@@ -4,7 +4,7 @@ Every feature in detail: what it shows, how to use it, and how it gets its data.
 
 ## Overview
 
-- **Dock:** Netflix · YouTube · TV Manager · Gallery · Play Store by default (change it from the TV or phone, see [Change the dock](#change-the-dock)). The focused app's name appears large above the dock, with a glow in a colour taken from its banner.
+- **Dock:** empty by default — the row is yours from the first app you add (change it from the TV or phone, see [Change the dock](#change-the-dock)). The focused app's name appears large above the dock, with a glow in a colour taken from its banner.
 - **Top bar** (round icon buttons):
   - **Bell** shows notifications (see below).
   - **Inputs** opens a dropdown with HDMI 1–3, AV and Live TV. It switches through the TV input framework.
@@ -30,7 +30,7 @@ The top left shows the big clock with the date and Hijri date stacked beside it,
 
 - **Fetching:** the whole month is fetched once from `api.aladhan.com/v1/calendar/{year}/{month}?latitude=…&longitude=…&method=20` (Kemenag's method) and cached on the TV. It's fetched again only when the city or month changes. If there's no network, it retries when the network comes back, at most once a minute. The display updates on the clock's minute tick.
 - **Azan:** at each of the five prayer times the launcher plays the azan (`res/raw/azan.mp3`, bundled in the APK) and slides in a banner like "Azan Maghrib · 19:01" over any app, like the Wi-Fi banner. Apps that support it (Netflix, YouTube) pause and resume afterwards. It only plays while the screen is on and within 2 minutes of the time, and not until the clock is set after a power cut. Switch it off in **Settings → Prayer times → Azan**; **Play azan now** plays it straight away to check the volume. A silent reminder banner ("Maghrib in 5 min · 19:01") also comes before each prayer; set how early (Off, 5, 10, 15 or 30 min) in **Settings → Prayer times → Reminder before prayer**. To use another recording, replace `azan.mp3` and rebuild.
-- **City:** **Auto** by default, shown as "Auto (Jakarta)": the Indonesian city the TV is in, from its network location (Google's, from nearby Wi-Fi networks). It's matched offline to the nearest of the 58 cities in `places.json`, so no online service is asked; near a city border it can pick the neighbour, where the times differ by a minute or two. It's looked up when the launcher starts and, if it wasn't found yet, when the network comes back. With no location (location off, no answer, or outside Indonesia) it stays on the last city found, else `prayer_zone` in strings.xml (Jakarta). Or pick one of the 58 cities in **Settings → Prayer times → Zone**; Auto is the first row. The card switches straight away and fetches that city's month.
+- **Zone:** **Auto** by default: the Indonesian district (kecamatan) the TV is in, from its network location (Google's, from nearby Wi-Fi networks), matched offline to the nearest district point, so no online service is asked. It's looked up when the launcher starts and, if it wasn't found yet, when the network comes back. With no location (location off, no answer, or outside Indonesia) it stays on the last zone found, else Jakarta. Or pick your own district in **Settings → Prayer times → Zone**: all 7,285 kecamatan are built in (`assets/districts.txt`, each with its representative coordinates), searchable by district name, regency/city name or postal code — on the TV and in the phone remote. The card switches straight away and fetches that zone's month.
 
 ## Notifications (bell)
 
@@ -64,10 +64,10 @@ Device and memory alerts, and a new TV Home version, also slide in a short banne
 
 ## Info overlay over apps
 
-A thin bar over every other app: **network speed** (`↓ 1.2 Mb  ↑ 34 Kb`), **uptime** (`23h6m`, or `2d1h55m`), a **clock** with seconds (`15:05:36`, always 24-hour) and **elapsed time** since you left the home screen (`04:07`, or `1:04:07` past an hour; it starts again when you go back home or the screen turns off). Turn it on in **Settings → Info overlay → Show over apps**; it's off by default.
+A thin bar over every other app, made of three independent **pills**: **network speed** (`↓ 1.2 Mb  ↑ 34 Kb`), **uptime** (`0h26m`, or `2d1h55m`) and a **clock** (always 24-hour). Turn the bar on in **Settings → Info overlay → Show over apps**; it's off by default.
 
+- **Each pill has its own switch and its own position** (left, centre or right): turning a pill on or off, or moving it, swaps places with the pill that was there. (An older "elapsed time since you left home" pill was removed in 1.2.7.)
 - **Never on the home screen** (which has its own clock and System card), and not while the screen is off. It comes back as soon as an app is in front.
-- **Options:** what the left, centre and right show (any of the four, or nothing), top or bottom of the screen, text size (Tiny 10 / Small 12 / Medium 14 / Large 18), and a dark see-through background. The phone remote's Settings tab has the same options.
 - **Speed** is all traffic in and out of the TV (`TrafficStats`), in decimal bits per second, updated every 2 s.
 - **Cost:** it ticks once a second only while it's showing. On the home screen, with the screen off or switched off, nothing runs.
 - It can't be focused or touched, so it never takes a key press from the app underneath.
@@ -96,6 +96,8 @@ Some TVs, like this Mi TV, can't open their screen-saver page from another app, 
 <img src="screensaver-globe.jpg" width="100%" alt="Globe screen saver: the Earth with day and night, the prayer lines, Makkah and your city, live map edits and earthquakes, the space stations and Hubble, a legend and the latest edit and earthquake">
 
 The Earth as it really sits in space right now, filling 90 % of the screen's height, with what's happening on it live.
+
+**Why a globe at all?** Because none of what it shows is flat. The day–night terminator is a real circle sweeping the planet as the Earth turns, and the Maghrib and Fajr lines are the same geometry, drawn from the sun's true position. Qibla is a great-circle bearing, the stations fly real orbits, and the live feeds happen everywhere at once — pressed onto a flat map, all of it distorts. The globe is the one honest shape for it: the Earth as it is at this moment.
 
 - **True to the moment:** the Earth is turned to its real rotation (sidereal time), its axis tilted 23.44° against its orbit (towards the sun in June, away in December), ecliptic north up, and lit by the sun where it really stands. The viewpoint circles it once every 2 minutes, westward, so the land passes west to east. Or, with **Turning: Real time** (Settings → Screen saver), the viewpoint stays still and the Earth turns at its own speed, once a day (about a quarter of a degree a minute), with the stars standing still behind it. There the Sun stands still too, so against burn-in the viewpoint wanders slowly (±20° north and south over about 1½ hours, ±8° sideways over 4 hours), carrying the lit half and the sun glint across about a tenth of the screen; sideways it's slower than the Earth's own turning, so the Earth never looks to turn backwards. It starts facing your prayer zone either way.
 - **The sky:** instead of plain black, the Sun where it really stands (in line with the light on the globe, so it hides behind the Earth when you face the night side), the Moon where it really is and in tonight's phase (full, new, crescent or quarter as seen from the Earth, its lit side towards the Sun, its dark side faintly there; it can even cover the Sun in an eclipse), the real stars to magnitude 6.5 (the naked-eye limit) and the 109 Messier galaxies, nebulae and clusters, placed from their catalogued positions and turning with the camera's inertial view. Dim, and nothing white, for burn-in: the Sun is a warm amber disc, the Moon grey. The catalogues aren't in the app: the first time the Globe runs with Sky on, the TV downloads HYG and OpenNGC (about 17 MB, once), keeps just those 9,029 objects (a 0.3 MB file) and draws the stars from then on, offline too. The Sun and the Moon need no download: they're worked out on the TV (the Moon with the Astronomical Almanac's series, within about 0.2°).
@@ -157,20 +159,33 @@ The VPN forwards traffic directly on the TV using zdtun; there is **no remote VP
 
 **Licenses:** the forwarding library is dynamically linked under LGPL-3.0-or-later; its pinned, unmodified source and notices are in `launcher/app/src/main/cpp/zdtun/`. It isn't in the APK: each release carries it as `netengine-<cpu>-<lib>.so` files, with the licence texts and source notice beside them. The IP-to-country ranges are open data (PDDL), downloaded once; country points are Natural Earth (public domain).
 
+**Always on.** The **Always on** switch in Settings → Net traffic makes capture start again by itself after the TV reboots, so the monitor survives restarts without anyone opening Settings.
+
+### Private DNS
+
+At the end of the same Settings section, **Private DNS** picks the TV's encrypted DNS for every app: **Automatic** (Android's opportunistic mode), **Off**, or one of 12 providers — Google, Cloudflare (plus its Family and Anti-Malware variants), Quad9, AdGuard (plus Unfiltered and Family), Mullvad (plus Adblock), Control D and CleanBrowsing Family. Technically it writes Android's own `private_dns_mode` / `private_dns_specifier` settings (DNS-over-TLS), the same place Android Settings writes, so it applies system-wide, survives reboots, and the home screen's System card reads the state back ("Otomatis · TLS"). Changing it needs `WRITE_SECURE_SETTINGS` from the setup. The phone remote's Settings tab offers the same picker. Note: strict (hostname) mode plus an always-on VPN can break DNS entirely on some boxes — if name resolution dies after switching, go back to Automatic.
+
 ## Activation (Pro)
 
 SwadayaTV is free, and the launcher itself is never locked. Two features are Pro: the Net traffic monitor above, and using a photo of your own as the wallpaper. Without a licence they explain instead of starting; with one, they work exactly as described.
 
-Activation is fully offline. **Settings → About → Aktivasi** shows this TV's device code (derived from its Android ID) and the activation status. An activation code is a signed token made for that one device code: enter it under **Masukkan kode aktivasi** and the TV checks it itself, against a public key built into the app — no account, no server, nothing is sent anywhere. A code is either permanent or carries an expiry date; an expired code simply turns Pro off again, and **Remove activation code** forgets the code on the TV. A factory reset changes the device code, so keep the code you were given somewhere safe: it belongs to the device code it was made for.
+Activation is fully offline. **Settings → About → Aktivasi** shows this TV's device code (derived from its Android ID) and the activation status. Enter a code under **Masukkan kode aktivasi** and the TV checks it itself — no account, no server, nothing is sent anywhere. Three forms exist, all made for that one device code:
+
+- **The long token:** a signed (ECDSA) token checked against a public key built into the app. Either permanent or carrying an expiry date.
+- **The short code (since 1.2.2):** 8 characters, shown `XXXX-XXXX` — the first characters of an HMAC-SHA256 over the device code, easy to type with the TV remote. Permanent only.
+- **The word code (since 1.2.6):** a word you choose yourself (3–12 letters/digits, e.g. `AYAM12345`) plus a 6-character proof suffix from the same HMAC, so the TV can still verify it offline while the code stays memorable. Permanent only, and bound to that one TV.
+
+An expired code simply turns Pro off again, and **Remove activation code** forgets the code on the TV. A factory reset changes the device code, so keep the code you were given somewhere safe: it belongs to the device code it was made for.
 
 **Paying.** The same screen shows this TV's price and a **Cara bayar (QRIS)** row: Rp5.000 plus a unique suffix (Rp5.001–5.999) derived from the device code, and the developer's QRIS (DANA Bisnis) drawn by the app itself. The wording presents it as support: the app stays free, and paying is how viewers support its developer. The buyer scans it with any e-wallet or banking app, pays that exact amount, sends the device code and payment proof to the developer on WhatsApp (0822-5893-4843), and receives the token to enter. The suffix is how a payment in the seller's history is matched to one TV — the seller's generator prints the expected amount for any device code (`jumlah` command). A custom wallpaper already set before activation existed stays set — only choosing or uploading one is gated.
 
 ## Now Playing
 
-Under the System card, in the Most used card's place (which comes back when playback stops), whenever an app has a media session (RadioStream, Spotify, music apps):
+Under the System card, whenever an app has a media session (RadioStream, Spotify, music apps). The card is only there while something plays; when playback stops it hides again:
 - **Shows:** cover art, title, artist, the app and its state (Playing / Paused).
 - **Progress:** a progress bar with time when the track has a length; **LIVE** for streams.
-- **Buttons:** **Play/Pause**, **Stop** and **Open app**. Press **Up** from the dock to reach them, Left/Right to move between them, Up again for the top bar.
+- **Buttons:** **Previous**, **Play/Pause**, **Next**, **Stop** and **Open app** (since 1.2.15 the card is a full music control centre: transport goes through the session's own controls, with remote key events as a fallback). Press **Up** from the dock to reach them, Left/Right to move between them, Up again for the top bar.
+- **Equaliser:** a 12-bar EQ beside the art, moving with the music. With the Visualizer's permission (RECORD_AUDIO) it draws the real sound; without it, a procedural animation keeps the rhythm.
 - **How it reads the session:** this low-RAM TV refuses the permission apps normally use to read other apps' media sessions (notification-listener access). So:
   - **Detecting playback:** every 4 s the card asks Android whether any audio is playing, which is nearly free. Only if something is playing does it read `dumpsys media_session` (the `DUMP` permission, granted by `build-and-install.sh`). That gives the app, title, artist, state and elapsed time.
   - **USB debugging on:** once a session is found, a small helper (`MediaHelper`) starts as the shell user over the launcher's loopback ADB connection and reports the session every 2 s, with cover art, track length and position. It costs about 23 MB and stops when playback ends.
@@ -220,12 +235,12 @@ The gear at the end of the top bar opens the launcher's Settings: categories on 
 |---|---|
 | Home screen | Clock Auto / 12-hour / 24-hour, apps per row (5, 6 or 7: the dock and the app list), System card, Now Playing card (the Weather card is under Weather), wallpaper dim (Off/Low/Medium/High), wallpaper (Bing daily photo, seven built-in photos, your pictures or none), weather effects on/off (they work with the Weather card off too). A hidden card's column closes up. |
 | Prayer times | Prayer card on/off, zone (Auto from the TV's location, or a picker), azan on/off, reminder before prayer (Off / 5 / 10 / 15 / 30 min), play azan now |
-| Weather | Weather card on/off and the city (Auto, or any of the 58 Indonesian cities) |
-| Most used | Most used card on/off, week starts on (Monday / Sunday), leave out (app picker) |
+| Weather | Weather card on/off and the place (Auto, or any of the 7,285 districts) |
+| Most used | Week starts on (Monday / Sunday), leave out (app picker) — feeds the usage order of the grid |
 | Screen saver | On/off, which one (OK cycles Prayer time, Live log, Globe and the TV's others), Start now (preview); with Globe chosen, a switch for each of its layers (clouds, wind and countries start off) |
-| Net traffic | Start / Stop capture with its status (a spinner with "Starting…" / "Stopping…" while it changes), Clear history (any time; while capturing, the list starts again from now), two notes, and the latest connections (see [Internet connection monitor](#net-traffic-internet-connection-monitor)) |
+| Net traffic | Start / Stop capture with its status (a spinner with "Starting…" / "Stopping…" while it changes), Always on (capture restarts by itself after a reboot), Clear history (any time; while capturing, the list starts again from now), two notes, the latest connections (see [Internet connection monitor](#net-traffic-internet-connection-monitor)), and **Private DNS** (see below) |
 | Notifications | TV Home updates, Play Store updates, new HDMI devices, Bluetooth, connection status, low memory (each on/off), low-memory level 80/85/90 % |
-| Info overlay | Show over apps on/off (off by default), what the left, centre and right show (network speed / uptime / clock / elapsed time / nothing), position (top / bottom), text size (small / medium / large), background on/off |
+| Info overlay | Show over apps on/off (off by default), and for each pill (network speed / uptime / clock) its own switch and position (left / centre / right) |
 | Phone remote | Remote on/off (the banner and bell keep working when it's off), its address, forget all paired phones (press OK twice), and each paired phone with when it was last used and its own Forget (OK twice) |
 | Button Mapper | The buttons with new actions, Add a button (press it), Add the Back button, long-press time (Short / Medium / Long), double-press time (Fast / Medium / Slow); see [Button Mapper](#button-mapper) |
 | Running apps | Apps hidden from the running-apps screen; OK shows one again |
@@ -266,13 +281,13 @@ New in 1.16. **Settings → Button Mapper** gives the remote's buttons new actio
 Under the prayer card (its title has a ring sun, apart from the prayer card's solid one): today's weather and two air-quality readings for your place.
 
 ```
-☀ WEATHER · KLANG                    ⚠ Thunderstorms warning until 20:00
-⛈ 24–32°C FEELS 35°C        API 75 MODERATE        AQI 153 UNHEALT…
-☀ MORNING ⛈ AFTERNOON ☀ NIGHT  ↑ Rising · +2 in 3 h   PM2.5 39 · Haze 0.78
-BMKG · 17:20                 COPERNICUS · 17:00     COPERNICUS · 17:00
+☀ WEATHER · CENGKARENG               Partly cloudy
+☁ 28–28°C FEELS 33°C        PM2.5 137              AQI 117
+☀ MORNING ☁ AFTERNOON ☁ NIGHT  VERY UNHEALTHY        SENSITIVE
+BMKG · 22:54                 Haze 0.59 · COPERNICUS  PM2.5 137 · COPERNICUS
 ```
 
-The band word sits beside the number; a long one that doesn't fit ends in "…".
+Each air-quality gauge is three lines: the value on the first line, the band name alone on its own line — written out in full, in the band's colour — and the detail plus source on the last line. Since 1.2.18 the band is never squeezed beside the number, so a long band like "SGT TIDAK SEHAT" is never cut off into "TIDA…" again. The gauge keeps exactly the same height as before, so the cards below it never move.
 
 | Part | What it shows | From | Fetched |
 |---|---|---|---|
@@ -284,7 +299,7 @@ The band word sits beside the number; a long one that doesn't fit ends in "…".
 
 
 - **AQI and PM2.5.** Copernicus gives both for the city: the US AQI with its band, and the fine-particle concentration beside it, so a hazy day is readable at a glance.
-- **Where:** Settings → Weather. **Location** is Auto by default: the Indonesian city nearest the TV (from the same location the prayer city is found from; the bundled list in `places.json` carries each city's coordinates, so nothing is asked online). With no location, or a city picked by hand, it's the prayer city. Pick any of the 58 cities in the list. The TV's location is kept only on the TV, rounded to about 100 m.
+- **Where:** Settings → Weather. **Location** is Auto by default: the Indonesian district nearest the TV (from the same location the prayer zone is found from; the bundled district list carries each kecamatan's coordinates, so nothing is asked online). With no location, or a place picked by hand, it's the prayer zone. Any of the 7,285 districts can be picked, by name or postal code. The TV's location is kept only on the TV, rounded to about 100 m.
 - **The forecast text** is BMKG's own English description (`weather_desc_en`: "Partly Cloudy", "Light Rain"); the Indonesian description is used when the English one is missing.
 - **Offline:** everything is kept in `files/weather/` and shown from there straight away. A reading over 3 hours old turns grey, and a part that has never loaded shows "–".
 - **BMKG has no public warnings feed in this API:** the card shows the forecast and air quality; BMKG's early warnings aren't shown yet.
@@ -296,16 +311,31 @@ The band word sits beside the number; a long one that doesn't fit ends in "…".
   - **It plays, then settles:** for 45 seconds after home comes back to the front, or the weather gets worse, then everything stops where it is and the screen is still, so a home screen left on uses no CPU for it. It runs at about 30 frames a second while it plays. When the rain stops, the glass clears over 2–3 seconds.
 - **Credits:** Weather: BMKG (api.bmkg.go.id) · Feels like: BMKG's temperature and humidity (heat index) · Air quality: Copernicus Atmosphere Monitoring Service, via Open-Meteo (CC BY 4.0).
 
-## Most used apps
+## Football card
 
-- **The card:** under the System card (Now Playing takes its spot while something plays), it shows your top 5 apps this week, each with its time and a bar, plus the total. The week starts on Monday, or Sunday if you pick it in **Settings → Most used → Week starts on**, and counts up to today; it starts again from zero on that day each week.
-- **The grid:** most used first by **all-time** use (since the launcher started counting), every app included, even the ones left out of the card. Apps never used stay A–Z after them. The phone remote's app list uses the same order. The card and the grid refresh every time you come back to the home screen.
+Under the Weather card: your favourite team's next match, its recent form, its last result and the league table — with your team highlighted at its real position (top three, a separator, then your team's row when it sits outside the top places; the full table position and points are always shown).
+
+- **Your team:** pick it in **Settings → Home screen → Football card**, or from the phone remote's Settings tab — the picker shows every team **with its crest**, for all seven leagues: Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Champions (UCL) and Liga 1 Indonesia.
+- **Data:** a server-side sync refreshes every league's fixtures and standings **every 15 minutes** (ESPN first, TheSportsDB as fallback, football-data.org as last resort; Liga 1 comes from the official ileague.id), and the TV caches the same data for 15 minutes. OK on the card refreshes it; holding OK opens the related Settings.
+- **Live score (since 1.2.17):** while your favourite is playing, the card polls ESPN's scoreboard for that league **every 30 seconds** and merges the live score and minute into the card — the delay target is under a minute. Polling starts when the synced data says the match is live (or its kick-off has passed) and stops at full time, keeping the final score until the next sync. Liga 1 has no ESPN board, so it follows the 15-minute sync.
+
+## Daily verse and prayer
+
+The Daily card (Harian) shows one Qur'an verse and one daily prayer, chosen fresh every day:
+
+- **The stock (since 1.2.18):** **2,494 verses** and **145 prayers**, bundled in the APK (`daily_quran.json`, `daily_dua.json`) — no network needed. Verses are the **Tanzil Uthmani** Arabic text (CC BY 3.0) with the **complete Kemenag Indonesian translation**, never summarised or cut; prayers come from Hisnul Muslim (Indonesian edition) and other daily-dua collections, each entry reviewed so only the prayer text itself is kept.
+- **Only what fits:** from the full 6,236 verses, the card keeps the ones whose complete Arabic *and* complete translation fit the card whole — 2,489 verses from 111 surahs (three surahs have no verse short enough, so they are left out rather than truncated). The five original verses and prayers are kept verbatim at the head of the stock.
+- **Rotation:** the entry is picked by the **epoch day** (`LocalDate.toEpochDay()` modulo the stock size), so the whole stock cycles instead of only the first 365 entries: a verse repeats after about **6.8 years**, a prayer after 145 days.
+
+Usage counting no longer has a card of its own (the weekly Most used card was removed in 1.2.4); it now only orders the app grid and the phone remote's app list.
+
+- **The grid:** most used first by **all-time** use (since the launcher started counting), every app included, even the ones left out of the count. Apps never used stay A–Z after them. The phone remote's app list uses the same order. The grid refreshes every time you come back to the home screen.
 - **How time is counted, per day:**
   - **Visible time.** This counts watching HDMI or tuner through Live TV, which Android barely counts as "foreground".
   - **Background playback (e.g. RadioStream audio)**, but only on days the app was also on screen. On this TV a group of always-on services, such as an overlay app, MiLink and Live TV's service, log identical whole-day service times that aren't real use.
   - **On Android 8 and 9** (e.g. an older Mi Box), Android only reports foreground time, so that's what counts. Background playback isn't counted there.
-- **Excluded apps:** Live TV (`com.mediatek.wwtv.tvcenter`) is left out of the ranking. It's only the screen for HDMI, AV and the antenna, so its time is input-watching time, not app use. It isn't on the card or in its total. Leaving an app out only affects the card: the grid still ranks it by its use. To leave out more apps, tick them in **Settings → Most used → Leave out** (`usage_excluded` in apps.xml is only the default).
-- **Usage access:** turn it on in **Settings → About → Usage access**, which opens Android's own toggle; `scripts/build-and-install.sh` grants it too (`adb shell appops set com.swadaya.tv GET_USAGE_STATS allow`). Without it the card says where to turn it on and the grid stays A–Z.
+- **Excluded apps:** Live TV (`com.mediatek.wwtv.tvcenter`) is left out of the ranking. It's only the screen for HDMI, AV and the antenna, so its time is input-watching time, not app use. To leave out more apps, tick them in **Settings → Most used → Leave out** (`usage_excluded` in apps.xml is only the default).
+- **Usage access:** turn it on in **Settings → About → Usage access**, which opens Android's own toggle; `scripts/build-and-install.sh` grants it too (`adb shell appops set com.swadaya.tv GET_USAGE_STATS allow`). Without it the grid stays A–Z.
 - **History:** the launcher keeps its own copy of each day's times for the last 7 days (`files/usage-history.json`), which always includes the week's first day whichever day it starts, because this TV has no clock battery: after a power cut it boots thinking it's 1974 until internet time fixes the clock, and that jump pushes Android's own usage history out of the week. The copy is only saved while the clock is right, and each day counts whichever is larger, the copy or Android's figure. Standby doesn't affect any of this; only a real power-off does.
 - **All-time total (grid order):** when a day leaves the 7-day copy, its times are added to `files/usage-alltime.json`. The grid ranks by that total plus the days still in the copy, so it survives reboots and power cuts. It starts from zero: only use the launcher itself counted.
 
@@ -322,7 +352,7 @@ The card sits under the pills, starting at the Inputs pill. It shows:
 - **USB debugging:** shows amber **ON :5555** while network ADB is open, and green **OFF** once you switch it off. It updates the moment the setting changes.
 - **CPU:** this firmware blocks apps from reading true CPU load, and the TV has no temperature sensor service. `/proc/stat`, `/proc/loadavg` and the thermal zone are all denied by SELinux, and the thermal HAL is absent. So the card shows the cores' current clock instead. The `ondemand` governor raises it under load. For real CPU % use `adb shell dumpsys cpuinfo`.
 - **Refresh:** CPU, RAM and uptime refresh every 2 s, only while the home screen is on screen; the card stops sampling when the app grid or another app is open. Storage refreshes every 30 s. Network and USB values only change on events.
-- **Code:** the card lives in `launcher/app/src/main/java/my/rafhan/app/tvhome/SystemPanel.java`.
+- **Code:** the card lives in `launcher/app/src/main/java/com/swadaya/tv/SystemPanel.java`.
 
 ## Phone remote
 
@@ -366,6 +396,8 @@ Open **http://\<TV IP\>:8486** on your phone, on the same Wi-Fi (Settings → Ph
 | Remote | Keyboard, Delete, Enter (only shown while USB debugging is on) | Type into any text field on the TV, e.g. YouTube or Netflix search (letters, numbers, symbols) |
 | Remote | Back, Home | Everywhere, through the launcher's accessibility service |
 | Remote | Screenshot (only shown while USB debugging is on) | Captures whatever is on the TV and shows it on the phone; **Save** downloads the PNG, or press and hold it to save to Photos. DRM video (Netflix, etc.) comes out black |
+| Remote | **Live screen** (since 1.2.14) | Watch the TV screen from the phone: a 960 px-wide JPEG refreshed about every 2 seconds (`/api/screenshot`). DRM apps come out black |
+| Remote | **Voice commands** (since 1.2.16) | The microphone button uses the browser's speech recognition in Indonesian. A final result starting with "buka …" or "jalankan …" opens the matching app (one match opens it, several ask which); anything else is dictated into the keyboard box and mirrored to the TV like typing |
 | Remote | Play/Pause | Whatever is playing (Netflix, YouTube, RadioStream…) |
 | Remote | Vol −, Mute, Vol + | Everywhere; shows the TV's volume bar, and the new volume number (or *Muted*) on the phone for a moment |
 | TV | **Now Playing**: app, title and state, with Play/Pause, Stop and Open app | Everywhere |
@@ -380,7 +412,7 @@ Open **http://\<TV IP\>:8486** on your phone, on the same Wi-Fi (Settings → Ph
 | Apps | Dock, then all apps most-used first. Tap to open; **hold** (or right-click) for Open, Add to/Remove from dock, Force close and Disable | Disable needs **USB debugging on** |
 | Apps | **Disabled from this phone**: Enable brings an app back. **Free up cache (all apps)** clears every app's cache | **USB debugging on** |
 | Files | Browse internal storage and USB drives. Upload from the phone (with progress), download to the phone, open a video, photo or song on the TV | Everywhere |
-| Settings | The TV's Settings from the phone: clock, cards, wallpaper dim, **wallpaper** (thumbnails, or upload a photo and set it in one go), prayer **zone** (searchable), azan, reminder, **Play azan now**, Most used week and Leave out, notifications. Changes show on the TV straight away | Everywhere |
+| Settings | The TV's Settings from the phone: clock, cards, wallpaper dim, **wallpaper** (thumbnails, or upload a photo and set it in one go), prayer **zone** (searchable by district or postal code), azan, reminder, **Play azan now**, **football team with crests**, Private DNS, Most used week and Leave out, notifications. Changes show on the TV straight away | Everywhere |
 
 **How it works:**
 - **No ADB, so USB debugging can be switched off.**
@@ -464,7 +496,9 @@ The dock holds **one row of apps** (5 by default; **Settings → Home screen →
 
 ## Change the wallpaper
 
-**Settings → Home screen → Wallpaper** offers **Bing wallpaper of the day**, seven built-in photos (lakes, landscapes, forest, night sky and a galaxy), **Your picture** (if you pushed one) and **None**. Bing and the built-in photos are free; **Your picture** — uploading one with **Wallpaper from phone**, or choosing one here or from the phone remote — is a Pro feature (see [Activation (Pro)](#activation-pro)).
+**Settings → Home screen → Wallpaper** offers **Bing wallpaper of the day**, seven built-in photos (lakes, landscapes, forest, night sky and a galaxy), **Your picture** (if you pushed one) and **None**, plus live video wallpapers (below). Bing and the built-in photos are free; **Your picture** — uploading one with **Wallpaper from phone**, or choosing one here or from the phone remote — is a Pro feature (see [Activation (Pro)](#activation-pro)).
+
+**Live (video) wallpapers** sit in the same list. A catalogue of ambient videos — real scenes and cartoon landscapes, all freely licensed from Wikimedia Commons, with each credit kept in the catalogue — is hosted with this site; the TV downloads the one you pick once (H.264, 720p, about 1–3 MB) and plays it locally behind the home screen, muted and looped, and only while the home screen is showing. **Follow the weather** instead picks the video for you, from the BMKG condition the Weather card already loads and the hour — bright morning, rainy night — re-checked every minute, quietly prefetching the next phase. Your own MP4/WebM files in the Wallpapers folder appear as **Your videos** and are Pro, like your own pictures. If a video can't play (offline, damaged, unsupported), the last good photo wallpaper comes back instead of a black screen.
 
 - **Bing wallpaper of the day** changes by itself every day. It pulls Bing's daily photo from `bing.com`'s public feed (`HPImageArchive.aspx`), keeping the last 7 days cached (~0.3 MB each) and showing today's; the picker sub-line names the place. Only scenic pictures are kept — any whose caption names people, or where a face is detected (Android's built-in `FaceDetector`), is skipped, so there are no people or faces. Bing's day follows its market, which is the TV's language: for en-US the new photo appears at 07:00 UTC (14:00 in Indonesia), and the launcher checks again only when that next photo is due. Offline it keeps showing the last one.
 
