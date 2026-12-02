@@ -651,22 +651,20 @@ final class NowPlayingPanel {
     private void updateProgress() {
         Info i = info;
         if (i == null) return;
-        long pos = i.pos;
-        if (i.state == PlaybackState.STATE_PLAYING && i.updated > 0) {
-            pos += (long) ((SystemClock.elapsedRealtime() - i.updated) * i.speed);
-        }
-        pos = Math.max(0, pos);
+        // The position math itself is pure and unit-tested in NowPlayingControls; this only draws.
+        long pos = NowPlayingControls.positionAt(i.pos, i.updated, i.speed,
+                i.state == PlaybackState.STATE_PLAYING, SystemClock.elapsedRealtime(), i.duration);
         if (i.duration > 0) {
-            pos = Math.min(i.duration, pos);
             bar.setVisibility(View.VISIBLE);
-            bar.set(pos / (float) i.duration);
-            setText(time, clock(pos) + " / " + clock(i.duration));
+            bar.set(NowPlayingControls.fraction(pos, i.duration));
+            setText(time, NowPlayingControls.clock(pos) + " / "
+                    + NowPlayingControls.clock(i.duration));
             time.setTextColor(DIM);
         } else {
             // The helper reports length 0 for live streams; dumpsys doesn't expose the length at all.
             bar.setVisibility(View.GONE);
             boolean live = helper != null;
-            setText(time, live ? "\u25CF LIVE" : clock(pos));
+            setText(time, live ? "\u25CF LIVE" : NowPlayingControls.clock(pos));
             // Red, the broadcast "on air" colour (green already means OK/on in the System card).
             time.setTextColor(live ? LIVE : DIM);
         }
@@ -850,11 +848,6 @@ final class NowPlayingPanel {
             case PlaybackState.STATE_CONNECTING: return "Memuat";
             default: return "Sedang diputar";
         }
-    }
-
-    private static String clock(long ms) {
-        long s = ms / 1000, h = s / 3600, m = (s / 60) % 60;
-        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, s % 60) : String.format(Locale.US, "%d:%02d", m, s % 60);
     }
 
     private static void setText(TextView v, String s) {

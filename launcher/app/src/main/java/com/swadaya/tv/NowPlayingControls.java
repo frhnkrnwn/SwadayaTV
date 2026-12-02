@@ -1,14 +1,17 @@
 package com.swadaya.tv;
 
+import java.util.Locale;
+
 /**
- * Pure logic for the Now Playing card's transport row: which buttons the active media session
- * supports, whether shuffle/repeat are on, and which mode a press should ask for next.
+ * Pure logic for the Now Playing card: which transport buttons the active media session
+ * supports, whether shuffle/repeat are on, which mode a press should ask for next, and where
+ * the progress bar stands (the position math and its m:ss writing).
  *
- * Deliberately session-generic: everything derives from the active session's declared actions
- * and its reported shuffle/repeat modes, never from which app owns the session. No Android
- * types, so the JVM tests can pin the rules; the numbers are the framework's PlaybackState
- * action bits and repeat/shuffle mode values, which reach the card as plain ints (the media
- * helper's JSON, or the dumpsys fallback's parsed state line).
+ * Deliberately session-generic: everything derives from the active session's declared actions,
+ * its reported shuffle/repeat modes and its reported position, never from which app owns the
+ * session. No Android types, so the JVM tests can pin the rules; the numbers are the framework's
+ * PlaybackState action bits and repeat/shuffle mode values, which reach the card as plain ints
+ * (the media helper's JSON, or the dumpsys fallback's parsed state line).
  */
 final class NowPlayingControls {
     // PlaybackState action bits (framework values).
@@ -75,5 +78,43 @@ final class NowPlayingControls {
             default:
                 return REPEAT_NONE;
         }
+    }
+
+    /**
+     * The position to show right now, in ms: the session's reported position, advanced by the
+     * time since it was reported (scaled by the playback speed) while the session plays, then
+     * clamped to the track — never negative, never past a known duration. A session that has
+     * not reported when its position was taken ({@code updated} 0, or a clock reading from
+     * before the report) never advances; an unknown position (sessions may report -1) shows
+     * as 0; an unknown duration (live streams report 0) never clamps the top.
+     *
+     * @param pos      PlaybackState.getPosition() of the shown session
+     * @param updated  PlaybackState.getLastPositionUpdateTime(), on the elapsedRealtime clock
+     * @param speed    PlaybackState.getPlaybackSpeed()
+     * @param playing  whether the session is in STATE_PLAYING
+     * @param now      the current elapsedRealtime reading
+     * @param duration the track length from the metadata, 0 when unknown
+     */
+    static long positionAt(long pos, long updated, float speed, boolean playing, long now,
+            long duration) {
+        long p = pos;
+        if (playing && updated > 0 && now > updated) p += (long) ((now - updated) * speed);
+        if (p < 0) p = 0;
+        if (duration > 0 && p > duration) p = duration;
+        return p;
+    }
+
+    /** Bar fill for a position: 0..1 of a known duration, 0 when the length is unknown. */
+    static float fraction(long pos, long duration) {
+        if (duration <= 0) return 0f;
+        float f = pos / (float) duration;
+        return f < 0f ? 0f : Math.min(1f, f);
+    }
+
+    /** "m:ss" under an hour, "h:mm:ss" above it: how the card writes positions and durations. */
+    static String clock(long ms) {
+        long s = Math.max(0, ms) / 1000, h = s / 3600, m = (s / 60) % 60;
+        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, s % 60)
+                : String.format(Locale.US, "%d:%02d", m, s % 60);
     }
 }
