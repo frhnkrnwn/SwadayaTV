@@ -190,6 +190,15 @@ final class RemoteApi {
                 else Http.send(out, 200, "image/png", png, "max-age=3600");
                 return;
             }
+            case "/api/crest": {
+                // Team crests, served by the TV from its own crest cache: some phones can't
+                // reach the data providers' image hosts at all, while the TV already has the
+                // files. Like the banner, the pairing cookie authenticates the <img>.
+                byte[] img = crest(query.get("u"));
+                if (img == null) Http.json(out, 404, Http.err("Logo tidak ada."));
+                else Http.send(out, 200, crestType(img), img, "max-age=86400");
+                return;
+            }
             case "/api/inputs":
                 Http.json(out, 200, inputsJson());
                 return;
@@ -533,6 +542,37 @@ final class RemoteApi {
             banners.put(e.cacheKey, bytes);
         }
         return bytes;
+    }
+
+    /**
+     * The crest bytes for one provider logo URL, from the same disk cache the TV's football
+     * card uses ({@link Crests#berkasCache}); a miss downloads through {@link Crests#ambil}
+     * first, which fills that cache. Blocking, like {@link #banner}. Only URLs on the data
+     * providers' own hosts pass ({@link Crests#urlLogoSah}) — anything else is a 404, never
+     * a fetched page, so this route can't be used as an open proxy.
+     */
+    private byte[] crest(String url) {
+        if (!Crests.urlLogoSah(url)) return null;
+        java.io.File f = Crests.berkasCache(ctx, url);
+        if (!f.isFile()) {
+            Bitmap b = Crests.ambil(ctx, url);
+            if (b == null) return null;
+            b.recycle(); // only the cached file matters here, not the bitmap
+        }
+        try {
+            return java.nio.file.Files.readAllBytes(f.toPath());
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** The cached crest files keep the provider's own format; name it from the magic bytes. */
+    private static String crestType(byte[] b) {
+        if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
+        if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return "image/webp";
+        if (b.length >= 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "image/gif";
+        return "image/png";
     }
 
     private Object[] open(String pkg) {

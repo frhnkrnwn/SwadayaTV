@@ -12,6 +12,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Locale;
 
 /**
  * Logo (crest) klub dari URL penyedia data, dengan cache di disk yang dipakai bersama
@@ -22,6 +23,31 @@ final class Crests {
     private Crests() {}
 
     private static final int[] WARNA_LENCANA = {0xFF7A1F1F, 0xFF1F4D7A, 0xFF1F7A4D, 0xFF6B4E12, 0xFF4A2A6B, 0xFF14586B};
+
+    /** Host yang memang menyajikan logo di data bola (kolom lg/badge data/football). */
+    private static final String[] HOST_LOGO = {
+            "a.espncdn.com", "crests.football-data.org", "r2.thesportsdb.com",
+            "images.fotmob.com", "assets.ileague.id"};
+
+    /**
+     * URL logo sah untuk diambilkan TV bagi remote HP hanya bila https dan host-nya persis
+     * salah satu penyedia data bola di atas — di luar itu ditolak, supaya endpoint logo di
+     * RemoteApi tidak menjadi proksi terbuka ke alamat mana pun.
+     */
+    static boolean urlLogoSah(String url) {
+        if (url == null || url.isEmpty()) return false;
+        try {
+            URL u = new URL(url);
+            if (!"https".equals(u.getProtocol())) return false;
+            String host = u.getHost();
+            if (host == null || host.isEmpty()) return false;
+            host = host.toLowerCase(Locale.ROOT);
+            for (String h : HOST_LOGO) if (h.equals(host)) return true;
+            return false;
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
     /** Berkas cache untuk satu URL logo (nama sama seperti yang selalu dipakai kartu bola). */
     static File berkasCache(Context ctx, String url) {
