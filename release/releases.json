@@ -1,6 +1,18 @@
 [
   {
     "versionName": "1.2.21",
+    "versionCode": 69,
+    "build": 69,
+    "tag": "v1.2.21-build69",
+    "releaseDate": "2026-12-03",
+    "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
+    "apkName": "tvhome-latest.apk",
+    "apkSize": 913107,
+    "apkSha256": "b60521f517d39950a615a934cdeb2347b5774dcbf077f3d62e9a32f683cfc4b5",
+    "changelog": "Pratinjau video sendiri di pemilih wallpaper TV: baris Videomu sekarang menampilkan gambar cuplikan video, bukan slot kosong. Melengkapi perbaikan thumbnail remote web di 1.2.20."
+  },
+  {
+    "versionName": "1.2.21",
     "versionCode": 68,
     "build": 68,
     "tag": "v1.2.21-build68",
