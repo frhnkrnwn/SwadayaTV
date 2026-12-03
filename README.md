@@ -25,6 +25,10 @@ SwadayaTV is a fast, minimal home screen for **Android TV and Google TV** (Andro
 
 ## Demo
 
+[Watch: a tour of the launcher](docs/demo-tour-540p.mp4)
+
+Recorded on the TV (about 90 seconds, no sound): the home screen with a live wallpaper playing, focus moving across the cards, the all-apps grid, the running-apps screen, Settings, the wallpaper picker with thumbnails for your own videos, and the prayer city list.
+
 [Watch: live wallpaper on the home screen](docs/live-wallpaper-demo.mp4)
 
 Recorded on the TV (11 seconds, no sound): the home screen with a live sunset-over-the-sea wallpaper playing behind the clock, prayer times, weather, football and system cards.
