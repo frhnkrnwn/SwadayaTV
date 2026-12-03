@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -354,7 +355,7 @@ final class RemoteSettings {
         for (File f : LiveWallpapers.userVideos()) {
             String name = f.getName();
             items.put(wallpaper(LiveWallpapers.LIVE_FILE + name, SettingsScreen.baseName(name),
-                    String.format(Locale.US, "Video kamu · %.1f MB", f.length() / 1048576.0), null));
+                    String.format(Locale.US, "Video kamu · %.1f MB", f.length() / 1048576.0), f));
         }
         File custom = Wallpapers.custom(ctx);
         if (custom != null) items.put(wallpaper(Wallpapers.CUSTOM, "Gambar kamu", "Dikirim lewat ADB", custom));
@@ -393,12 +394,16 @@ final class RemoteSettings {
     /** A JPEG about 360 px wide, or null if that wallpaper has no picture (yet). Blocking. */
     byte[] thumb(String id) {
         File f = null;
+        boolean video = false;
         if (id != null) {
             String liveId = LiveWallpapers.liveId(id);
             if (liveId != null) { // a catalogue video's picture is its hosted thumbnail
                 LiveWallpapers.Entry e = LiveWallpapers.entry(LiveWallpapers.katalogCache(ctx), liveId);
                 f = e != null ? LiveWallpapers.thumbFile(ctx, e) : null;
                 if (f != null && !f.isFile()) f = null;
+            } else if (LiveWallpapers.fileName(id) != null) { // your own video: one of its frames
+                f = LiveWallpapers.file(ctx, id);
+                video = f != null;
             } else {
                 f = Wallpapers.file(ctx, id);
             }
@@ -409,15 +414,21 @@ final class RemoteSettings {
             byte[] hit = thumbs.get(key);
             if (hit != null) return hit;
         }
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(f.getPath(), o);
-        if (o.outWidth <= 0) return null;
-        o.inSampleSize = 1;
-        while (o.outWidth / (o.inSampleSize * 2) >= THUMB_W) o.inSampleSize *= 2;
-        o.inJustDecodeBounds = false;
-        Bitmap b = BitmapFactory.decodeFile(f.getPath(), o);
-        if (b == null) return null;
+        Bitmap b;
+        if (video) {
+            b = frameOf(f);
+            if (b == null) return null;
+        } else {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getPath(), o);
+            if (o.outWidth <= 0) return null;
+            o.inSampleSize = 1;
+            while (o.outWidth / (o.inSampleSize * 2) >= THUMB_W) o.inSampleSize *= 2;
+            o.inJustDecodeBounds = false;
+            b = BitmapFactory.decodeFile(f.getPath(), o);
+            if (b == null) return null;
+        }
         if (b.getWidth() > THUMB_W) {
             Bitmap s = Bitmap.createScaledBitmap(b, THUMB_W, Math.max(1, b.getHeight() * THUMB_W / b.getWidth()), true);
             b.recycle();
@@ -431,6 +442,25 @@ final class RemoteSettings {
             thumbs.put(key, jpg);
         }
         return jpg;
+    }
+
+    /** One frame from a video file, or null when it cannot be read as a video. Never throws. */
+    private static Bitmap frameOf(File f) {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(f.getPath());
+            Bitmap b = r.getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (b == null) b = r.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (b == null) b = r.getFrameAtTime();
+            return b;
+        } catch (RuntimeException e) {
+            return null;
+        } finally {
+            try {
+                r.release();
+            } catch (Exception ignored) { // release() declares IOException on newer platforms
+            }
+        }
     }
 
     // ---------------------------------------------------------------- helpers
