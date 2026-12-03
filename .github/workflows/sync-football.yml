@@ -2,7 +2,7 @@ name: Sync football data
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   # Validate a change to the sync itself. Data commits don't match these paths, so no loop.
   push:
@@ -12,6 +12,12 @@ on:
 
 permissions:
   contents: write
+
+# One sync at a time: at a 5-minute cadence a slow run must not overlap the
+# next one and race it to push. Queued runs wait; nothing is cancelled.
+concurrency:
+  group: sync-football
+  cancel-in-progress: false
 
 jobs:
   sync:
