@@ -1,0 +1,1 @@
+Pratinjau video sendiri di pemilih wallpaper TV: baris Videomu sekarang menampilkan gambar cuplikan video, bukan slot kosong. Melengkapi perbaikan thumbnail remote web di 1.2.20.
