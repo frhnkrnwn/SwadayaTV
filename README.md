@@ -1,3 +1,6 @@
+
+
+
 # SwadayaTV
 
 SwadayaTV is a fast, minimal home screen for **Android TV and Google TV** (Android 8.0 or newer), with prayer times, a live system card, Now Playing, a running-apps screen, a phone remote and a live globe screen saver. It was built on a Xiaomi Mi TV, which was also [debloated](docs/xiaomi-debloat.md).
@@ -25,7 +28,7 @@ SwadayaTV is a fast, minimal home screen for **Android TV and Google TV** (Andro
 
 ## Demo
 
-[Watch: a tour of the launcher](docs/demo-tour-540p.mp4)
+https://github.com/user-attachments/assets/2a34cc7c-dcde-4092-99e5-bcf46a163518
 
 Recorded on the TV (about 90 seconds, no sound): the home screen with a live wallpaper playing, focus moving across the cards, the all-apps grid, the running-apps screen, Settings, the wallpaper picker with thumbnails for your own videos, and the prayer city list.
 
