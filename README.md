@@ -15,19 +15,19 @@ SwadayaTV is a fast, minimal home screen for **Android TV and Google TV** (Andro
   </tr>
   <tr>
     <td width="50%"><img src="docs/launcher-old.jpg" width="100%" alt="Stock Android TV home screen with Favorite Apps, Play Next and AirConsole rows"></td>
-    <td width="50%"><img src="docs/home.jpg" width="100%" alt="SwadayaTV with Forest light wallpaper, clock, prayer times, weather, system status and Settings gear focused"></td>
+    <td width="50%"><img src="docs/home.jpg" width="100%" alt="SwadayaTV home screen with a live sunset wallpaper, clock, prayer times, weather, football, system status and a daily verse card"></td>
   </tr>
   <tr>
     <td valign="top">Rows of recommendations and sponsored content, with your apps squeezed into one line.</td>
-    <td valign="top">Your apps, the time and what matters at a glance: prayer times, most used apps, a live system card, weather and air quality, and Now Playing, over a calm wallpaper.</td>
+    <td valign="top">Your apps, the time and what matters at a glance: prayer times, weather and air quality, a live system card, football standings and a daily verse, all over a live wallpaper.</td>
   </tr>
 </table>
 
 ## Demo
 
-https://github.com/user-attachments/assets/8c54b279-a93a-4732-a06b-bfd6f9cd3b32
+[Watch: live wallpaper on the home screen](docs/live-wallpaper-demo.mp4)
 
-Recorded on the TV (2 minutes, no sound): the dock's name and glow following focus, Now Playing, the running-apps screen and its hold-OK menu, Settings with wallpapers previewed as you move, the prayer city list, and moving an app in the dock.
+Recorded on the TV (11 seconds, no sound): the home screen with a live sunset-over-the-sea wallpaper playing behind the clock, prayer times, weather, football and system cards.
 
 https://github.com/user-attachments/assets/fefd8d49-178f-4e7a-b011-14a44a562c13
 
@@ -37,11 +37,11 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/home.jpg" width="100%" alt="Home screen with Settings gear focused, Forest light wallpaper, weather, prayer times and system status"></td>
+    <td width="50%"><img src="docs/home.jpg" width="100%" alt="Home screen with a live sunset wallpaper, clock, prayer times, weather, football and system status"></td>
     <td width="50%"><img src="docs/app-grid.jpg" width="100%" alt="All apps grid"></td>
   </tr>
   <tr>
-    <td valign="top"><b>Home</b>: big clock with the date and Hijri date, today's prayer times with a countdown, your most used apps this week, today's weather and air quality (BMKG and Copernicus) with rain, lightning and haze on the glass as the weather is now, a system card (CPU, RAM, storage, network, USB debugging), Now Playing with cover art and controls, and an app dock you arrange yourself.</td>
+    <td valign="top"><b>Home</b>: big clock with the date and Hijri date, today's prayer times with a countdown, today's weather and air quality (BMKG and Copernicus) with rain, lightning and haze on the glass as the weather is now, a system card (CPU, RAM, storage, network, USB debugging), Now Playing with cover art and controls, and an app dock you arrange yourself.</td>
     <td valign="top"><b>All apps</b> (Down from the dock): 5 per row (6 or 7 in Settings, the dock follows), most used first (all time), with a glass focus highlight that springs from tile to tile. Hold OK on any app to add it to the dock.</td>
   </tr>
   <tr>
