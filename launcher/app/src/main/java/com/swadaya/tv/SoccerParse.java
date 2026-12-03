@@ -781,6 +781,24 @@ final class SoccerParse {
         return true;
     }
 
+    /**
+     * Gabungkan papan skor ({@code sumber}) ke SEMUA laga di {@code tujuan} yang
+     * muncul di papan itu — bukan cuma laga tim favorit — lewat mesin gabung yang
+     * sama ({@link #gabungSkorLive}): status, skor, dan detail tiap laga
+     * diperbarui. Laga di papan yang tidak ada di dataset tidak ditambahkan
+     * (papan hanya mencakup beberapa hari; jadwal lengkap datang dari data
+     * sinkron), dan entri papan yang masih terjadwal tetap tidak menimpa, sama
+     * seperti gabung per laga. Mengembalikan true bila ada yang berubah.
+     */
+    static boolean gabungSemua(Data tujuan, Data sumber) {
+        if (tujuan == null || sumber == null) return false;
+        boolean berubah = false;
+        for (Match m : tujuan.matches) {
+            if (gabungSkorLive(tujuan, sumber, m)) berubah = true;
+        }
+        return berubah;
+    }
+
     /** "Kick-off dalam …": "3 hari 2j", "3j 49mnt", "45mnt", "sebentar lagi". "" bila sudah lewat. */
     static String hitungMundur(long kickoffMs, long nowMs) {
         long diff = kickoffMs - nowMs;

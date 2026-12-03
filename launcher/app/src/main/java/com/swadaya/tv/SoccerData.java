@@ -24,9 +24,9 @@ final class SoccerData {
     private static final String DATA_BASE =
             "https://raw.githubusercontent.com/frhnkrnwn/SwadayaTV/main/data/football/";
     private static final String UA = "Mozilla/5.0 (Linux; Android TV) SwadayaTV/3.7";
-    /** Cache dianggap segar selama 15 menit (sinkron dengan jadwal sinkronisasi server);
+    /** Cache dianggap segar selama 5 menit (sinkron dengan jadwal sinkronisasi server);
      *  setelah itu diambil ulang di latar. */
-    private static final long CACHE_TTL_MS = 15L * 60L * 1000L;
+    private static final long CACHE_TTL_MS = 5L * 60L * 1000L;
 
     private SoccerData() {}
 
@@ -61,7 +61,7 @@ final class SoccerData {
         new League(54, "Bundesliga", "BL", "ger.1"),
         new League(53, "Ligue 1", "L1", "fra.1"),
         // Liga 1 sumber datanya ileague.id; ESPN tidak menyediakan musim berjalannya,
-        // jadi liga ini tanpa polling live (tetap data sinkron 15 menit).
+        // jadi liga ini tanpa polling live (tetap data sinkron 5 menit).
         new League(8983, "Liga 1 Indonesia", "IDN", ""),
         new League(42, "Champions League", "UCL", "uefa.champions")
     };
@@ -154,19 +154,12 @@ final class SoccerData {
         return f.format(new Date(ms));
     }
 
-    /**
-     * Ambil papan skor ESPN untuk hari kick-off laga target (dan sehari sebelumnya,
-     * karena ESPN mengelompokkan pertandingan menurut tanggal AS) lalu parse ke Data
-     * sementara dengan parser ESPN yang sudah ada. Blok; panggil dari thread latar.
-     * Null bila liga tidak ter-cover, gagal ambil, atau tidak ada laga yang terbaca —
-     * pemanggil cukup diam dan mencoba lagi di siklus berikutnya.
-     */
-    static SoccerParse.Data ambilPapanLive(League l, SoccerParse.Match target) {
-        if (!bisaPollingLive(l) || target == null || target.utcTime <= 0) return null;
+    /** Ambil papan skor ESPN untuk tanggal-tanggal jangkar (epoch ms) lalu parse
+     *  semuanya ke satu Data sementara dengan parser ESPN yang sudah ada. */
+    private static SoccerParse.Data ambilPapan(League l, long... jangkar) {
         SoccerParse.Data tmp = new SoccerParse.Data();
         StringBuilder err = new StringBuilder();
-        long[] hari = {target.utcTime, target.utcTime - 24L * 3600_000L};
-        for (long h : hari) {
+        for (long h : jangkar) {
             String json = get(SCOREBOARD_BASE + l.espn + "/scoreboard?dates="
                     + tanggalEspn(h) + "&limit=200", err, l.name + " live");
             if (json == null) continue;
@@ -177,6 +170,32 @@ final class SoccerData {
             }
         }
         return tmp.matches.isEmpty() ? null : tmp;
+    }
+
+    /**
+     * Ambil papan skor ESPN untuk hari kick-off laga target (dan sehari sebelumnya,
+     * karena ESPN mengelompokkan pertandingan menurut tanggal AS). Blok; panggil
+     * dari thread latar. Null bila liga tidak ter-cover, gagal ambil, atau tidak
+     * ada laga yang terbaca — pemanggil cukup diam dan mencoba lagi di siklus
+     * berikutnya.
+     */
+    static SoccerParse.Data ambilPapanLive(League l, SoccerParse.Match target) {
+        if (!bisaPollingLive(l) || target == null || target.utcTime <= 0) return null;
+        return ambilPapan(l, target.utcTime, target.utcTime - 24L * 3600_000L);
+    }
+
+    /**
+     * Papan skor ESPN satu liga untuk kemarin, hari ini, dan besok (tanggal UTC;
+     * rentang tiga hari menutup laga yang baru selesai, sedang berjalan, dan yang
+     * akan berjalan di dataset tampil). Dipakai penyegaran berkala 5 menit untuk
+     * menggabungkan SEMUA laga di papan — bukan cuma laga tim favorit. Blok;
+     * panggil dari thread latar. Null bila liga tidak ter-cover (Liga 1) atau
+     * tidak ada laga yang terbaca.
+     */
+    static SoccerParse.Data ambilPapanLiga(League l, long sekarang) {
+        if (!bisaPollingLive(l)) return null;
+        long hari = 24L * 3600_000L;
+        return ambilPapan(l, sekarang - hari, sekarang, sekarang + hari);
     }
 
     /** Ambil data (blok; panggil dari thread latar). Dibaca dari snapshot yang dibuat GitHub Action. */

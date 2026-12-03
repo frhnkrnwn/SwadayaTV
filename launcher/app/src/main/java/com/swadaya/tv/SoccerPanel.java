@@ -39,6 +39,10 @@ final class SoccerPanel {
     // Skor live: polling scoreboard ESPN tiap 30 detik, hanya selama laga favorit
     // berada di jendela live (SoccerParse.lagaLive). Di luar itu tidak ada polling.
     private static final long LIVE_POLL_MS = 30_000L;
+    // Penyegaran berkala: tiap 5 menit data sinkron dimuat ulang paksa dan papan
+    // skor ESPN liga yang tampil digabungkan ke semua laga (lihat tickSegar).
+    private static final long REFRESH_MS = 5L * 60L * 1000L;
+    private boolean segarTerjadwal = false; // timer 5 menit sedang mengantre?
     private final Handler liveHandler = new Handler(Looper.getMainLooper());
     private SoccerParse.Data dataTampil;   // dataset yang sedang dirender (target gabung live)
     private String galatTampil = "";
@@ -68,6 +72,7 @@ final class SoccerPanel {
     private void muat(boolean paksa) {
         generasi++;
         hentikanLive();
+        hentikanSegar();
         dataTampil = null;
         root.removeAllViews();
         int id = LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE);
@@ -125,6 +130,7 @@ final class SoccerPanel {
             root.addView(err);
         }
         jadwalkanLive();
+        jadwalkanSegar();
     }
 
     // ---------------------------------------------------------------- skor live
@@ -182,7 +188,7 @@ final class SoccerPanel {
      * Laga baru saja berakhir: berhenti polling (render di atas sudah tidak
      * menjadwalkan lagi) dan segarkan data sinkron sekali secara paksa. Skor akhir
      * hasil polling dipertahankan bila data sinkron belum mengejar (server baru
-     * sinkron tiap 15 menit), supaya kartu tidak mundur ke keadaan sebelum laga.
+     * sinkron tiap 5 menit), supaya kartu tidak mundur ke keadaan sebelum laga.
      */
     private void segarkanSetelahSelesai(final SoccerParse.Data dataFt, final SoccerParse.Match target) {
         final int gen = generasi;
@@ -196,6 +202,87 @@ final class SoccerPanel {
             }
             render(r);
         }, true);
+    }
+
+    // ---------------------------------------------------------------- penyegaran 5 menit
+
+    /**
+     * Jadwalkan penyegaran 5 menit berikutnya. Tidak menumpuk dan tidak
+     * menggeser jadwal yang sudah mengantre: render ulang dari polling live
+     * (tiap perubahan skor/menit laga) tidak boleh mengulur siklus ini terus-
+     * menerus, jadi jadwal hanya dibuat bila belum ada yang mengantre.
+     */
+    private void jadwalkanSegar() {
+        if (segarTerjadwal || dataTampil == null) return;
+        segarTerjadwal = true;
+        liveHandler.postDelayed(tickSegar, REFRESH_MS);
+    }
+
+    private void hentikanSegar() {
+        segarTerjadwal = false;
+        liveHandler.removeCallbacks(tickSegar);
+    }
+
+    /**
+     * Satu siklus penyegaran: (a) data sinkron liga yang tampil dimuat ulang
+     * paksa (lewati TTL cache) dan (b) sejajar dengan itu, papan skor ESPN liga
+     * yang sama diambil di thread latar. Yang selesai terakhir menutup siklus
+     * di {@link #selesaiSegar}. Liga 1 tidak punya papan ESPN — siklusnya hanya
+     * (a), kesegarannya datang dari sinkronisasi server ileague.id. Laga favorit
+     * yang sedang live tetap ditangani polling 30 detik di atas, tidak di sini.
+     */
+    private final Runnable tickSegar = new Runnable() {
+        @Override public void run() {
+            segarTerjadwal = false;
+            final int gen = generasi;
+            final SoccerData.League liga = league;
+            if (liga == null || dataTampil == null) return;
+            final SoccerData.Result[] hasilSync = new SoccerData.Result[1];
+            final SoccerParse.Data[] hasilPapan = new SoccerParse.Data[1];
+            final int[] sisa = {SoccerData.bisaPollingLive(liga) ? 2 : 1};
+            final Runnable penutup = () -> selesaiSegar(gen, hasilSync[0], hasilPapan[0]);
+            SoccerData.fetchAsync((Activity) ctx, liga, (l, r) -> {
+                hasilSync[0] = r;
+                if (--sisa[0] == 0) penutup.run();
+            }, true);
+            if (sisa[0] == 2) {
+                new Thread(() -> {
+                    final SoccerParse.Data papan =
+                            SoccerData.ambilPapanLiga(liga, System.currentTimeMillis());
+                    ((Activity) ctx).runOnUiThread(() -> {
+                        hasilPapan[0] = papan;
+                        if (--sisa[0] == 0) penutup.run();
+                    });
+                }, "soccer-papan").start();
+            }
+        }
+    };
+
+    /**
+     * Tutup satu siklus penyegaran (UI thread): dataset sinkron hasil muat paksa
+     * menjadi dasar baru bila berhasil (gagal/luring: dataset tampil yang lama
+     * dipertahankan utuh, kartu tidak pernah dikosongkan), lalu papan ESPN
+     * digabungkan ke SEMUA laga di dataset itu. Render ulang hanya bila ada
+     * yang benar-benar berubah atau datasetnya berganti; siklus berikutnya
+     * selalu dijadwalkan lagi lewat render() atau langsung di sini.
+     */
+    private void selesaiSegar(int gen, SoccerData.Result r, SoccerParse.Data papan) {
+        if (gen != generasi) return; // sudah ada muat/render yang lebih baru
+        SoccerParse.Data dasar = dataTampil;
+        String galat = galatTampil;
+        if (r != null && r.data != null) {
+            dasar = r.data;
+            galat = r.error == null ? "" : r.error;
+        }
+        boolean berubah = papan != null && SoccerParse.gabungSemua(dasar, papan);
+        if (dasar != dataTampil || berubah) {
+            SoccerData.Result r2 = new SoccerData.Result();
+            r2.data = dasar;
+            r2.error = galat;
+            render(r2); // render() menjadwalkan ulang siklus berikut + polling live
+        } else {
+            jadwalkanSegar();
+        }
     }
 
     // ---------------------------------------------------------------- pertandingan favorit

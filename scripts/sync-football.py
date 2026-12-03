@@ -7,6 +7,7 @@ Output format v2 is what the app parses (see SoccerParse): table rows carry the
 team crest URL ("lg") so the home card can show the favorite team's badge.
 """
 import json, os, re, time, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
 
@@ -191,11 +192,24 @@ def espn_score_text(c):
 
 def espn_matches(slug):
     today = datetime.now(timezone.utc).date()
-    seen = {}
-    for off in range(-DAYS_BACK, DAYS_AHEAD + 1):
+    offsets = list(range(-DAYS_BACK, DAYS_AHEAD + 1))
+
+    def ambil(off):
         day = today + timedelta(days=off)
-        data = get("https://site.api.espn.com/apis/site/v2/sports/soccer/%s/scoreboard?dates=%s&limit=200"
-                   % (slug, day.strftime("%Y%m%d")))
+        return off, get("https://site.api.espn.com/apis/site/v2/sports/soccer/%s/scoreboard?dates=%s&limit=200"
+                        % (slug, day.strftime("%Y%m%d")))
+
+    # The 81 day-by-day scoreboard requests dominate the runtime when done one
+    # by one, so fetch them in parallel — but process the payloads strictly in
+    # day order afterwards, so the output is exactly what the sequential loop
+    # produced (a match listed on two days is still won by the earliest day).
+    payloads = {}
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        for off, data in ex.map(ambil, offsets):
+            payloads[off] = data
+    seen = {}
+    for off in offsets:
+        data = payloads.get(off)
         if not data:
             continue
         for e in data.get("events") or []:
@@ -589,7 +603,7 @@ def fetch_football_data(code, lid):
 
 def write_if_changed(code, d):
     """Write the snapshot only when the payload (ignoring fetchedAt) really
-    changed, so the 15-minute cron does not produce a bot commit every run."""
+    changed, so the 5-minute cron does not produce a bot commit every run."""
     path = os.path.join(OUT, code + ".json")
     old = None
     if os.path.exists(path):
