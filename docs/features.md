@@ -18,6 +18,7 @@ Every feature in detail: what it shows, how to use it, and how it gets its data.
   - Back returns to the dock.
   - Home while already home jumps back to the dock.
 - **Focus memory:** the last focused tile is remembered, even if the TV kills the launcher.
+- **Cards:** the home cards take focus — press OK to refresh just that card, or hold OK to open Settings at the section that belongs to it.
 - **Any screen size:** the layout is designed for 960 × 540 dp (1920 × 1080 at density 320). On other TVs the launcher picks the density that keeps those proportions, so a 720p box or a denser screen shows the same layout scaled to fit, not shrunk or overlapping (`UiScale.java`).
 - **Button Mapper** (Settings → Button Mapper, optional): new actions for the remote's buttons on a single, double or long press (see [Button Mapper](#button-mapper)).
 - **Net traffic** (Settings → Net traffic, optional): which app connects to which server and country, as a list with details and as routes on the Globe (see [Net traffic](#net-traffic-internet-connection-monitor)).
@@ -462,6 +463,7 @@ Open **http://\<TV IP\>:8486** on your phone, on the same Wi-Fi (Settings → Ph
 - Overlay permission (`appops … SYSTEM_ALERT_WINDOW allow`). It shows the PIN, and Android 10 needs it before the remote can open apps while another app is on screen.
 - Storage permissions for the Files tab. On Android 8–10 that's `READ`/`WRITE_EXTERNAL_STORAGE` (plus `requestLegacyExternalStorage`); on Android 11+ it also needs **All files access**, which **Settings → About → All files access** opens (or `appops … MANAGE_EXTERNAL_STORAGE allow` from the script), since scoped storage otherwise blocks the Files tab, the `Wallpapers` folder and reading screenshots.
 - The accessibility service, appended next to Button Mapper's. If the Back button says it needs the accessibility service, re-run the script or enable "TV Home phone remote" in Settings → Device Preferences → Accessibility.
+- **Accessibility keeper** (Settings → Other → *Keep accessibility on*, an explicit opt-in): some firmware clears accessibility while the launcher is still running, which silently kills the service above. While the keeper is on, the launcher watches the enabled-services list and the accessibility flag — on every change, and again every 30 seconds — and if the TV cleared them it adds its own service back, merged into the list so another service is never replaced, and turns the flag back on. Restoring writes secure settings, so it needs the `WRITE_SECURE_SETTINGS` grant from setup; while the keeper is off it does nothing at all, and it has to be switched off before the service is disabled by hand. Its status row in the same Settings category reads Connected / Off / Waiting to restore.
 
 **Security:**
 - It's plain HTTP on your LAN, so treat it as trusted-network only: don't forward port 8486 through your router and turn USB debugging off when you're done. The PIN card shows which phone (its IP) asked for it.
