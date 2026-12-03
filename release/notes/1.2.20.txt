@@ -1,0 +1,1 @@
+Thumbnail video sendiri di remote web: tile video kamu di pemilih wallpaper remote sekarang menampilkan cuplikan gambar dari videonya — sebelumnya hanya kotak gelap. Cuplikannya diambil TV dari frame video lalu disimpan sebagai cache, jadi hanya dibuat sekali

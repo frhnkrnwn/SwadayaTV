@@ -9,7 +9,7 @@
     "apkName": "tvhome-latest.apk",
     "apkSize": 912851,
     "apkSha256": "092daa445e44ae53f185ccf245ac92a7ef09576eaf24e822ec04cc74eac54977",
-    "changelog": ""
+    "changelog": "Thumbnail video sendiri di remote web: tile video kamu di pemilih wallpaper remote sekarang menampilkan cuplikan gambar dari videonya — sebelumnya hanya kotak gelap. Cuplikannya diambil TV dari frame video lalu disimpan sebagai cache, jadi hanya dibuat sekali"
   },
   {
     "versionName": "1.2.19",
@@ -21,7 +21,7 @@
     "apkName": "tvhome-latest.apk",
     "apkSize": 912663,
     "apkSha256": "0a7a93fa5003e8561ec5d0aec6ca46a41bcd67d44eb9f1495065704cd887da74",
-    "changelog": ""
+    "changelog": "Wallpaper video langsung di beranda: katalog 13 video berlisensi bebas yang diunduh sekali lalu diputar lokal, mode Ikut cuaca yang mencocokkan video dengan langit BMKG dan jamnya, plus video kamu sendiri dari folder Wallpapers. Logo tim di pemilih tim remote HP diperbaiki — sekarang dimuat lewat TV sehingga tidak lagi tampil sebagai gambar rusak. Progres lagu di kartu Sedang Diputar diperkuat: posisi dan durasi tampil stabil, termasuk saat memutar stream langsung"
   },
   {
     "versionName": "1.2.19",
@@ -33,7 +33,7 @@
     "apkName": "tvhome-latest.apk",
     "apkSize": 912663,
     "apkSha256": "537bd876edc44b5367fc65baaf9986f0cdf35241ea405efafe8465f5b8cd8316",
-    "changelog": ""
+    "changelog": "Wallpaper video langsung di beranda: katalog 13 video berlisensi bebas yang diunduh sekali lalu diputar lokal, mode Ikut cuaca yang mencocokkan video dengan langit BMKG dan jamnya, plus video kamu sendiri dari folder Wallpapers. Logo tim di pemilih tim remote HP diperbaiki — sekarang dimuat lewat TV sehingga tidak lagi tampil sebagai gambar rusak. Progres lagu di kartu Sedang Diputar diperkuat: posisi dan durasi tampil stabil, termasuk saat memutar stream langsung"
   },
   {
     "versionName": "1.2.18",
