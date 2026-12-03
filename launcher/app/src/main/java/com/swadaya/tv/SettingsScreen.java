@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -2122,6 +2123,7 @@ final class SettingsScreen {
             r.sub = "Videomu · folder Wallpaper · "
                     + String.format(Locale.US, "%.1f MB", f.length() / 1048576.0);
             r.thumbSlot = true;
+            r.thumb = thumbs.get(thumbKey(f));
             r.checked = id.equals(current);
             r.id = id;
             r.action = () -> pickWallpaper(id);
@@ -2254,6 +2256,15 @@ final class SettingsScreen {
                     refreshWallpaperRows();
                 });
             }
+            for (File f : LiveWallpapers.userVideos()) {
+                String key = thumbKey(f);
+                if (thumbs.containsKey(key)) continue;
+                Bitmap t = videoThumbnail(f);
+                main.post(() -> {
+                    if (t != null) thumbs.put(key, t);
+                    refreshWallpaperRows();
+                });
+            }
             if (Wallpapers.custom(ctx) != null) ids.add(Wallpapers.CUSTOM);
             for (String id : ids) {
                 boolean ok = Wallpapers.CUSTOM.equals(id) || Wallpapers.fetch(ctx, id);
@@ -2295,6 +2306,32 @@ final class SettingsScreen {
         o.inJustDecodeBounds = false;
         o.inPreferredConfig = Bitmap.Config.RGB_565;
         return BitmapFactory.decodeFile(f.getPath(), o);
+    }
+
+    /** One frame of one of your own videos, downscaled like the photo thumbnails. */
+    private static Bitmap videoThumbnail(File f) {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(f.getPath());
+            Bitmap b = r.getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (b == null) b = r.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (b == null) b = r.getFrameAtTime();
+            if (b == null) return null;
+            if (b.getWidth() > 240) {
+                Bitmap s = Bitmap.createScaledBitmap(b, 240,
+                        Math.max(1, b.getHeight() * 240 / b.getWidth()), true);
+                if (s != b) b.recycle();
+                b = s;
+            }
+            return b;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            try {
+                r.release();
+            } catch (Exception ignored) { // release() declares IOException on newer platforms
+            }
+        }
     }
 
     /** A picture replaced under the same name gets a new thumbnail. */
