@@ -1,6 +1,6 @@
 # SwadayaTV
 
-SwadayaTV is a fast, minimal home screen for **Android TV and Google TV** (Android 8.0 or newer), with prayer times, a live system card, Now Playing, a running-apps screen, a phone remote and a live globe screen saver. It was built on a Xiaomi Mi TV, which was also [debloated](docs/xiaomi-debloat.md).
+I made SwadayaTV because my TV box's stock home screen felt slow and kept pushing rows of stuff I never asked for. So this is a small, plain home screen for **Android TV and Google TV** (Android 8.0 or newer) instead — with prayer times, a live system card, Now Playing, a running-apps screen, a phone remote and a live globe screen saver. I built and tested it on a Xiaomi Mi TV, which I also [debloated](docs/xiaomi-debloat.md).
 
 **Explore the launcher:** [Landing page](https://frhnkrnwn.github.io/SwadayaTV/) · [Bahasa Indonesia](https://frhnkrnwn.github.io/SwadayaTV/id.html) · [All features](docs/features.md)
 
@@ -18,8 +18,8 @@ SwadayaTV is a fast, minimal home screen for **Android TV and Google TV** (Andro
     <td width="50%"><img src="docs/home.jpg" width="100%" alt="SwadayaTV home screen with a live sunset wallpaper, clock, prayer times, weather, football, system status and a daily verse card"></td>
   </tr>
   <tr>
-    <td valign="top">Rows of recommendations and sponsored content, with your apps squeezed into one line.</td>
-    <td valign="top">Your apps, the time and what matters at a glance: prayer times, weather and air quality, a live system card, football standings and a daily verse, all over a live wallpaper.</td>
+    <td valign="top">Mostly recommendations and sponsored rows. My own apps got squeezed into one line.</td>
+    <td valign="top">My apps up front, the time, and what I check during the day: prayer times, weather and air quality, a live system card, football standings and a daily verse, all over a live wallpaper.</td>
   </tr>
 </table>
 
@@ -45,8 +45,8 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
     <td width="50%"><img src="docs/app-grid.jpg" width="100%" alt="All apps grid"></td>
   </tr>
   <tr>
-    <td valign="top"><b>Home</b>: big clock with the date and Hijri date, today's prayer times with a countdown, today's weather and air quality (BMKG and Copernicus) with rain, lightning and haze on the glass as the weather is now, a system card (CPU, RAM, storage, network, USB debugging), Now Playing with cover art and controls, and an app dock you arrange yourself.</td>
-    <td valign="top"><b>All apps</b> (Down from the dock): 5 per row (6 or 7 in Settings, the dock follows), most used first (all time), with a glass focus highlight that springs from tile to tile. Hold OK on any app to add it to the dock.</td>
+    <td valign="top"><b>Home</b>: a big clock with the date and Hijri date, today's prayer times with a countdown, and today's weather and air quality (BMKG and Copernicus) — rain, lightning and haze appear on the glass, matching the weather outside. There's also a system card (CPU, RAM, storage, network, USB debugging), Now Playing with cover art and controls, and a dock you arrange yourself.</td>
+    <td valign="top"><b>All apps</b> (Down from the dock): 5 per row (6 or 7 if you set it in Settings — the dock follows), most used first, counted over all time. The focus is a glass highlight that springs from tile to tile. Hold OK on any app to add it to the dock.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/running-apps.jpg" width="100%" alt="Running apps screen"></td>
@@ -54,7 +54,7 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
   </tr>
   <tr>
     <td valign="top"><b>Running apps</b> (Up from the top bar): what's running, how much memory each app uses and what it's doing. OK force-closes; hold OK to hide an app from the list.</td>
-    <td valign="top"><b>Settings</b> (the gear): prayer city (found from the TV's location, or any of the 58 Indonesian cities for Kemenag prayer times), azan and prayer reminders, which cards show, 12/24-hour clock, wallpaper, the Most used week, apps per row, the screen saver, what the bell tells you, the phone remote, and more. Changes apply straight away.</td>
+    <td valign="top"><b>Settings</b> (the gear): prayer city (found from the TV's location, or any of the 58 Indonesian cities for Kemenag prayer times), azan and prayer reminders, which cards show, 12/24-hour clock, wallpaper, the Most used week, apps per row, the screen saver, what the bell tells you, the phone remote. Changes apply straight away.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/dock-reorder.jpg" width="100%" alt="Hold OK on a dock app: Move, Remove from dock, Open"></td>
@@ -69,7 +69,7 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
     <td width="50%"><img src="docs/settings-screensaver.jpg" width="100%" alt="Settings → Screen saver: on/off, Show, Start now"></td>
   </tr>
   <tr>
-    <td valign="top"><b>Quick actions</b>: hold OK on the Settings gear (or press Menu on it) to <b>Start screen saver</b>, set a <b>Sleep timer</b> (30 to 120 min), <b>Sleep now</b>, <b>Restart</b> or <b>Shut down</b>. Restart and Shut down ask first, with Cancel focused. Sleep and the timer work with USB debugging off; Restart and Shut down need it, and without it open the TV's own power menu.</td>
+    <td valign="top"><b>Quick actions</b>: hold OK on the Settings gear (or press Menu on it) to <b>Start screen saver</b>, set a <b>Sleep timer</b> (30 to 120 min), <b>Sleep now</b>, <b>Restart</b> or <b>Shut down</b>. Restart and Shut down ask first, with Cancel focused. Sleep and the timer work with USB debugging off; Restart and Shut down need it, and without it they open the TV's own power menu.</td>
     <td valign="top"><b>Settings → Screen saver</b>: switch it on or off, choose Prayer time, Live log, Globe or any other screen saver on the TV, and preview it with Start now. With Globe chosen, each of its layers has a switch.</td>
   </tr>
   <tr>
@@ -109,7 +109,7 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
     <td colspan="2"><img src="docs/screensaver-globe.jpg" width="100%" alt="Globe screen saver with about two-thirds of Earth in daylight over South America, the Atlantic and western Africa, with night across eastern Africa and Arabia"></td>
   </tr>
   <tr>
-    <td colspan="2" valign="top"><b>Screen saver: Globe</b>: the Earth as it sits in space right now, lit by the real sun, turning once every 2 minutes. On it: where it's Maghrib and Fajr right now, Makkah and the qibla from your city, city lights, the sun's glint on the sea, snow and sea ice, the aurora, map edits as people save them, the day's earthquakes, and the ISS, Tiangong and Hubble where they are now. Clouds and moving wind can be switched on too. The remote's arrows turn it (<a href="docs/features.md#globe">more</a>).</td>
+    <td colspan="2" valign="top"><b>Screen saver: Globe</b>: the Earth as it is right now, lit by the real sun, turning once every 2 minutes. On it: where it's Maghrib and Fajr right now, Makkah and the qibla from your city, city lights, the sun's glint on the sea, snow and sea ice, the aurora, map edits as people save them, the day's earthquakes, and the ISS, Tiangong and Hubble where they are now. Clouds and moving wind can be switched on too. The remote's arrows turn it (<a href="docs/features.md#globe">more</a>).</td>
   </tr>
   <tr>
     <td colspan="2" valign="top">
@@ -121,7 +121,6 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
         <li><b>Connection status</b>: a banner over any app when Wi-Fi drops or loses internet.</li>
         <li><b>Info overlay</b> over apps (optional): network speed, uptime, a clock with seconds and time since you left the home screen; hidden on the home screen.</li>
         <li><b>Inputs</b> menu for HDMI 1–3, AV and Live TV.</li>
-        <li><b>Button Mapper</b>: give any remote button a new single, double or long press (open an app, the screen saver, sleep, the quick menu, mute, media keys and more), with USB debugging off.</li>
         <li>Light: a ±0.6 MB app that starts about twice as fast as the stock launcher, uses about a third less memory after navigating, and has a sixth of its janky frames (<a href="#benchmark">benchmark</a>).</li>
       </ul>
     </td>
@@ -146,11 +145,11 @@ The Globe screen saver (21 seconds, no sound): Settings → Screen saver → **S
 
 ## Indonesian data
 
-Everything location-based uses Indonesian sources and settings:
+Everything location-based uses Indonesian sources:
 
 | What | How it works now |
 | --- | --- |
-| **Prayer times** | Kemenag's method (20), through Aladhan, computed for the chosen city's coordinates. The card shows **Subuh, Dzuhur, Ashar, Maghrib and Isya**, the next prayer in gold with a countdown, and tomorrow's Subuh after Isya. The month is cached on the TV for offline use. |
+| **Prayer times** | Kemenag's method (20), through Aladhan, worked out for the chosen city's coordinates. The card shows **Subuh, Dzuhur, Ashar, Maghrib and Isya**, the next prayer in gold with a countdown, and tomorrow's Subuh once Isya has passed. The month is cached on the TV, so it works offline. |
 | **Prayer city** | **Auto** by default: the nearest of **58 Indonesian cities** to the TV's network location, matched offline (nothing is sent anywhere). Pick any city in **Settings → Prayer times → Zone**, grouped by province. Until one is found the default is **Jakarta**. Upgrading from an older build resets an unknown zone code to Auto. |
 | **Hijri date** | Indonesian month names (Muharram, Safar, … Jumadil Awal, … Zulhijjah) beside the clock. |
 | **Azan & reminders** | The azan and the silent "Maghrib in 5 min" banner use the same city's cached times. The optional **Subuh +8 min** (Muhammadiyah approximation) is **off by default**; Kemenag's own times are shown unless you turn it on. |
@@ -183,7 +182,7 @@ The [site](https://frhnkrnwn.github.io/SwadayaTV/) is the one place a TV gets it
 | `release/app.json` | The same details for Swadaya App. |
 | `release/downloads.json` | Download counts per APK, refreshed daily from GitHub Releases and shown on the pages. |
 
-GitHub Releases still carry the same APKs — and the `netengine-*.so` files older TVs fetch — so nothing here replaces them; the site is simply where the newest build and its details live. Release notes are one line per version in `release/notes/<version>.txt`. Maintainers: [development.md](docs/development.md#the-site-version-files-and-download-statistics) covers the scripts, the deploy order and the smoke test.
+GitHub Releases still carry the same APKs (and the `netengine-*.so` files older TVs fetch); the site is just where the newest build and its details live. Release notes are one line per version in `release/notes/<version>.txt`. Maintainers: [development.md](docs/development.md#the-site-version-files-and-download-statistics) covers the scripts, the deploy order and the smoke test.
 
 ## Using it
 
