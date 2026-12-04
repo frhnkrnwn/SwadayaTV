@@ -1,16 +1,70 @@
 {
-  "generatedAt": "2026-12-03T02:27:41Z",
+  "generatedAt": "2026-12-04T04:24:56Z",
   "source": "GitHub Releases asset download counts",
   "repository": "frhnkrnwn/SwadayaTV",
   "launcher": {
-    "total": 100,
-    "releases": 57
+    "total": 109,
+    "releases": 66
   },
   "app": {
     "total": 1,
     "releases": 1
   },
   "releases": [
+    {
+      "tag": "v1.2.22-build74",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
+    {
+      "tag": "v1.2.21-build73",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
+    {
+      "tag": "v1.2.21-build72",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
+    {
+      "tag": "v1.2.21-build71",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
+    {
+      "tag": "v1.2.21-build70",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
+    {
+      "tag": "v1.2.21-build69",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
+    {
+      "tag": "v1.2.21-build68",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
+    {
+      "tag": "v1.2.21-build67",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
+    {
+      "tag": "v1.2.20-build66",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-03"
+    },
     {
       "tag": "v1.2.19-build65",
       "kind": "launcher",
