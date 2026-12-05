@@ -361,4 +361,45 @@ public class SoccerParseTest {
         assertNull(SoccerParse.lagaLive(d, "Chelsea", saatMain));
         assertFalse(SoccerParse.jendelaLive(d, "Chelsea", saatMain));
     }
+
+    /** JSON klasemen ESPN ringkas (bentuk children -> standings -> entries seperti API v2). */
+    private static String klasemenEspn(String nama, String id, int rank, int main,
+                                       int menang, int seri, int kalah, int poin, int gd) {
+        return "{\"children\":[{\"name\":\"2026-27 English Premier League\",\"standings\":{"
+                + "\"seasonDisplayName\":\"2026-27 English Premier League\",\"entries\":[{"
+                + "\"team\":{\"id\":\"" + id + "\",\"displayName\":\"" + nama + "\","
+                + "\"logos\":[{\"href\":\"https://a.espncdn.com/i/teamlogos/soccer/500/" + id + ".png\"}]},"
+                + "\"note\":{\"color\":\"#81D43F\"},"
+                + "\"stats\":["
+                + "{\"name\":\"rank\",\"value\":" + rank + "},"
+                + "{\"name\":\"gamesPlayed\",\"value\":" + main + "},"
+                + "{\"name\":\"wins\",\"value\":" + menang + "},"
+                + "{\"name\":\"ties\",\"value\":" + seri + "},"
+                + "{\"name\":\"losses\",\"value\":" + kalah + "},"
+                + "{\"name\":\"points\",\"value\":" + poin + "},"
+                + "{\"name\":\"pointDifferential\",\"value\":" + gd + "}"
+                + "]}]}}]}";
+    }
+
+    @Test
+    public void klasemenEspnLangsungTerbacaLengkapDenganLogo() throws Exception {
+        // Regresi 5 Des 2026: klasemen dari snapshot server membeku sehari penuh;
+        // parser klasemen ESPN langsung harus membawa angka + id + crest yang benar.
+        SoccerParse.Data d = new SoccerParse.Data();
+        SoccerParse.parseEspnStandings(klasemenEspn("Chelsea", "363", 6, 14, 7, 1, 6, 22, 3), d);
+        assertEquals(1, d.table.size());
+        SoccerParse.Row r = d.table.get(0);
+        assertEquals("Chelsea", r.name);
+        assertEquals(6, r.rank);
+        assertEquals(14, r.played);
+        assertEquals(7, r.won);
+        assertEquals(1, r.drawn);
+        assertEquals(6, r.lost);
+        assertEquals(22, r.points);
+        assertEquals(3, r.goalDiff);
+        assertEquals(363, r.teamId);
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/363.png", r.logo);
+        assertTrue(r.qualColor != 0);
+        assertEquals("2026-27 English Premier League", d.season);
+    }
 }
