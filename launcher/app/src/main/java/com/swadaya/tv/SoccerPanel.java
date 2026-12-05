@@ -39,10 +39,10 @@ final class SoccerPanel {
     // Skor live: polling scoreboard ESPN tiap 30 detik, hanya selama laga favorit
     // berada di jendela live (SoccerParse.lagaLive). Di luar itu tidak ada polling.
     private static final long LIVE_POLL_MS = 30_000L;
-    // Penyegaran berkala: tiap 5 menit data sinkron dimuat ulang paksa dan papan
+    // Penyegaran berkala: tiap 1 menit data sinkron dimuat ulang paksa dan papan
     // skor ESPN liga yang tampil digabungkan ke semua laga (lihat tickSegar).
-    private static final long REFRESH_MS = 5L * 60L * 1000L;
-    private boolean segarTerjadwal = false; // timer 5 menit sedang mengantre?
+    private static final long REFRESH_MS = 60L * 1000L;
+    private boolean segarTerjadwal = false; // timer 1 menit sedang mengantre?
     private final Handler liveHandler = new Handler(Looper.getMainLooper());
     private SoccerParse.Data dataTampil;   // dataset yang sedang dirender (target gabung live)
     private String galatTampil = "";
@@ -188,7 +188,7 @@ final class SoccerPanel {
      * Laga baru saja berakhir: berhenti polling (render di atas sudah tidak
      * menjadwalkan lagi) dan segarkan data sinkron sekali secara paksa. Skor akhir
      * hasil polling dipertahankan bila data sinkron belum mengejar (server baru
-     * sinkron tiap 5 menit), supaya kartu tidak mundur ke keadaan sebelum laga.
+     * sinkron tiap 1 menit), supaya kartu tidak mundur ke keadaan sebelum laga.
      */
     private void segarkanSetelahSelesai(final SoccerParse.Data dataFt, final SoccerParse.Match target) {
         final int gen = generasi;
@@ -204,10 +204,10 @@ final class SoccerPanel {
         }, true);
     }
 
-    // ---------------------------------------------------------------- penyegaran 5 menit
+    // ---------------------------------------------------------------- penyegaran 1 menit
 
     /**
-     * Jadwalkan penyegaran 5 menit berikutnya. Tidak menumpuk dan tidak
+     * Jadwalkan penyegaran 1 menit berikutnya. Tidak menumpuk dan tidak
      * menggeser jadwal yang sudah mengantre: render ulang dari polling live
      * (tiap perubahan skor/menit laga) tidak boleh mengulur siklus ini terus-
      * menerus, jadi jadwal hanya dibuat bila belum ada yang mengantre.
