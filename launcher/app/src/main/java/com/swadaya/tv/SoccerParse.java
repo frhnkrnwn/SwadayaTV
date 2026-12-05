@@ -226,6 +226,22 @@ final class SoccerParse {
                     sg = stat(stats, 0, "pointsFor", "goalsFor", "F") - stat(stats, 0, "pointsAgainst", "goalsAgainst", "A");
                 }
                 r.goalDiff = (int) Math.round(sg);
+                if (tim != null) {
+                    // Id + crest ESPN, sama seperti baris snapshot server ("tid"/"lg"):
+                    // tanpa ini logo tim favorit hilang saat klasemen datang langsung.
+                    try { r.teamId = Integer.parseInt(s(tim, "id")); }
+                    catch (Exception ignore) { /* id bukan angka: biarkan 0 */ }
+                    JSONArray logos = tim.optJSONArray("logos");
+                    if (logos != null) {
+                        for (int j = 0; j < logos.length(); j++) {
+                            JSONObject lg = logos.optJSONObject(j);
+                            if (lg != null && !s(lg, "href").isEmpty()) {
+                                r.logo = s(lg, "href");
+                                break;
+                            }
+                        }
+                    }
+                }
                 JSONObject catatan = e.optJSONObject("note");
                 if (catatan != null) r.qualColor = warna(s(catatan, "color"));
                 bagian.add(r);

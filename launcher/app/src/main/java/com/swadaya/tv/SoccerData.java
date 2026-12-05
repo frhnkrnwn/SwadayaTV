@@ -14,8 +14,10 @@ import java.util.Locale;
 
 /**
  * Data bola SwadayaTV: klasemen, hasil, dan jadwal (termasuk skor langsung).
- * Sumber: football-data.org, diambil berkala oleh GitHub Action lalu disimpan sebagai JSON di repo
- * (kunci API tidak ada di aplikasi). Hasil terakhir yang berhasil disimpan sebagai cache supaya tetap tampil saat luring.
+ * Hasil/jadwal dari snapshot yang diambil berkala oleh GitHub Action lalu disimpan sebagai JSON
+ * di repo (kunci API tidak ada di aplikasi); klasemen liga ESPN diambil langsung dari ESPN
+ * (lihat timpaKlasemenEspn) karena jadwal snapshot tidak selalu jalan. Hasil terakhir yang
+ * berhasil disimpan sebagai cache supaya tetap tampil saat luring.
  */
 final class SoccerData {
     private static final String TAG = "SoccerData";
@@ -198,6 +200,54 @@ final class SoccerData {
         return ambilPapan(l, sekarang - hari, sekarang, sekarang + hari);
     }
 
+    /** Endpoint klasemen ESPN: sumber yang sama dengan papan skor live. */
+    private static final String STANDINGS_BASE =
+            "https://site.api.espn.com/apis/v2/sports/soccer/";
+
+    /** Total laga yang sudah dimainkan satu tabel (penjaga kesegaran klasemen). */
+    private static int totalMain(java.util.List<SoccerParse.Row> tabel) {
+        int total = 0;
+        if (tabel != null) for (SoccerParse.Row r : tabel) total += r.played;
+        return total;
+    }
+
+    /**
+     * Timpa klasemen snapshot server dengan klasemen langsung dari ESPN.
+     * Jadwal sync GitHub Actions sering bolong berjam-jam, jadi file server bisa
+     * membeku di tabel sebelum laga terakhir (kejadian 5 Des 2026: klasemen EPL
+     * basi ±31 jam padahal skor live benar). Klasemen ESPN tanpa kunci dan
+     * mutakhir, jadi untuk liga yang ter-cover ESPN tabelnya selalu diambil
+     * langsung; snapshot server tetap jadi cadangan bila ESPN gagal/diragukan.
+     * Penjaga: tabel langsung hanya dipakai bila tidak kosong DAN total laga
+     * yang dimainkan tidak lebih sedikit dari snapshot (melindungi dari ESPN
+     * yang sesekali menyajikan musim lama/kosong). Blok; thread latar.
+     */
+    private static void timpaKlasemenEspn(League l, SoccerParse.Data d) {
+        if (!bisaPollingLive(l) || d == null) return;
+        StringBuilder err = new StringBuilder();
+        String json = get(STANDINGS_BASE + l.espn + "/standings", err, l.name + " klasemen");
+        if (json == null) {
+            Log.w(TAG, "klasemen ESPN " + l.code + " gagal, pakai snapshot: " + err);
+            return;
+        }
+        try {
+            SoccerParse.Data langsung = new SoccerParse.Data();
+            SoccerParse.parseEspnStandings(json, langsung);
+            if (langsung.table.isEmpty()) {
+                Log.w(TAG, "klasemen ESPN " + l.code + " kosong, pakai snapshot");
+                return;
+            }
+            if (totalMain(langsung.table) < totalMain(d.table)) {
+                Log.w(TAG, "klasemen ESPN " + l.code + " lebih basi dari snapshot, pakai snapshot");
+                return;
+            }
+            d.table = langsung.table;
+            if (!langsung.season.isEmpty()) d.season = langsung.season;
+        } catch (Exception e) {
+            Log.w(TAG, "parse klasemen ESPN " + l.code + " gagal, pakai snapshot: " + e);
+        }
+    }
+
     /** Ambil data (blok; panggil dari thread latar). Dibaca dari snapshot yang dibuat GitHub Action. */
     static Result fetch(Context ctx, League l) {
         Result r = new Result();
@@ -210,6 +260,9 @@ final class SoccerData {
                     : (err.length() > 0 ? err.toString() : "data kosong");
             return r;
         }
+        // Klasemen: utamakan ESPN langsung, snapshot server hanya cadangan
+        // (jadwal sync server tidak bisa diandalkan — lihat timpaKlasemenEspn).
+        timpaKlasemenEspn(l, d);
         // Stempel waktu unduh di perangkat ini, bukan waktu snapshot dibuat di server:
         // TTL cache dan label "data terakhir" harus mengacu ke kapan TV terakhir berhasil
         // mengambil data, kalau tidak cache selalu dianggap basi dan labelnya menyesatkan.
