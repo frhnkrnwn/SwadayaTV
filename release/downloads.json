@@ -1,16 +1,28 @@
 {
-  "generatedAt": "2026-12-05T12:03:58Z",
+  "generatedAt": "2026-12-06T12:00:27Z",
   "source": "GitHub Releases asset download counts",
   "repository": "frhnkrnwn/SwadayaTV",
   "launcher": {
-    "total": 109,
-    "releases": 66
+    "total": 112,
+    "releases": 68
   },
   "app": {
     "total": 1,
     "releases": 1
   },
   "releases": [
+    {
+      "tag": "v1.2.24-build76",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-05"
+    },
+    {
+      "tag": "v1.2.23-build75",
+      "kind": "launcher",
+      "downloads": 1,
+      "publishedAt": "2026-12-05"
+    },
     {
       "tag": "v1.2.22-build74",
       "kind": "launcher",
@@ -218,7 +230,7 @@
     {
       "tag": "v1.2.0-build40",
       "kind": "launcher",
-      "downloads": 4,
+      "downloads": 5,
       "publishedAt": "2026-11-24"
     },
     {
