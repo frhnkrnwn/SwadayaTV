@@ -1,5 +1,17 @@
 [
   {
+    "versionName": "1.2.27",
+    "versionCode": 79,
+    "build": 79,
+    "tag": "v1.2.27-build79",
+    "releaseDate": "2026-12-07",
+    "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
+    "apkName": "tvhome-latest.apk",
+    "apkSize": 920555,
+    "apkSha256": "8ce19b73ba4fadc3e4ce63252e2222a9e45ecff330d9833da62a74dc976c577f",
+    "changelog": ""
+  },
+  {
     "versionName": "1.2.26",
     "versionCode": 78,
     "build": 78,
