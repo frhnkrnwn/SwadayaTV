@@ -254,6 +254,31 @@ final class Tv {
     }
 
     /** Types text into whatever field is focused on the TV. Shell-hostile characters are dropped. */
+    /** {current, max} for the music stream, or null when the TV does not answer. */
+    int[] volume() throws IOException {
+        String out = shell("media volume --stream 3 --get");
+        if (out == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(\\d+)\\D+\\[(\\d+)\\.\\.(\\d+)\\]").matcher(out);
+        if (m.find()) {
+            return new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(3))};
+        }
+        return null;
+    }
+
+    void volumeSet(int v) throws IOException {
+        shell("media volume --stream 3 --set " + v);
+    }
+
+    /** Package of the app currently in front on the TV, or "" when unknown. */
+    String foregroundPackage() throws IOException {
+        String out = shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'");
+        if (out == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile(" ([a-zA-Z][a-zA-Z0-9_.]*)/").matcher(out);
+        return m.find() ? m.group(1) : "";
+    }
+
     void inputText(String s) throws IOException {
         StringBuilder b = new StringBuilder();
         for (char c : s.toCharArray()) {

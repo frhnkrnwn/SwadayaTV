@@ -2,6 +2,11 @@ package com.swadaya.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.res.ColorStateList;
+import android.widget.ImageView;
+import android.widget.SeekBar;
+import android.widget.Toast;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -44,15 +49,15 @@ public class RemoteActivity extends Activity {
 
     private static final int REQ_AUDIO = 77;
 
-    // GERUAX-style palette: deep purple-black, violet accent, blue-violet gradient.
-    private static final int BG = Color.rgb(12, 10, 26);
-    private static final int PANEL = Color.rgb(23, 20, 43);
-    private static final int PANEL_LIGHT = Color.rgb(35, 31, 64);
-    private static final int STROKE = Color.rgb(46, 41, 84);
-    private static final int ACCENT = Color.rgb(143, 127, 245);
-    private static final int ACCENT2 = Color.rgb(110, 195, 245);
-    private static final int TEXT = Color.rgb(244, 242, 255);
-    private static final int MUTED = Color.rgb(164, 159, 208);
+    // Swadaya palette: black + orange (hitam-oranye khas SwadayaTV).
+    private static final int BG = Color.rgb(10, 10, 12);
+    private static final int PANEL = Color.rgb(22, 22, 26);
+    private static final int PANEL_LIGHT = Color.rgb(34, 34, 40);
+    private static final int STROKE = Color.rgb(54, 54, 62);
+    private static final int ACCENT = Color.rgb(255, 138, 0);
+    private static final int ACCENT2 = Color.rgb(255, 179, 64);
+    private static final int TEXT = Color.rgb(245, 244, 242);
+    private static final int MUTED = Color.rgb(168, 164, 158);
     private static final int OK_GREEN = Color.rgb(87, 199, 133);
     private static final int DANGER = Color.rgb(224, 96, 63);
 
@@ -72,6 +77,11 @@ public class RemoteActivity extends Activity {
     private boolean listening;
 
     private TextView statusPill, heardLine, actionLine, deviceStatus;
+    private TextView infoLine, volPct;
+    private SeekBar volSeek;
+    private boolean volDragging;
+    private EditText qInput;
+    private LinearLayout scutBox;
     private TextView tabRemoteBtn, tabAppsBtn, tabDeviceBtn;
     private View panelRemote, panelApps, panelDevice;
     private Button voiceBtn, connectBtn;
@@ -150,6 +160,11 @@ public class RemoteActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView bot = new ImageView(this);
+        bot.setImageResource(R.drawable.ic_android);
+        LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        botLp.rightMargin = dp(8);
+        header.addView(bot, botLp);
         TextView title = label("SWADAYA REMOTE", 20, TEXT, true);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         statusPill = label("Belum terhubung", 11, MUTED, false);
@@ -213,6 +228,8 @@ public class RemoteActivity extends Activity {
         devPort.setText(String.valueOf(seedPort));
 
         refreshStatus();
+        renderShortcuts();
+        ui.post(infoTask);
         if (!tv.connected() && !seedHost.isEmpty()) {
             connectDevice(seedHost, seedPort);
         }
@@ -276,6 +293,13 @@ public class RemoteActivity extends Activity {
         actionLine.setGravity(Gravity.CENTER);
         col.addView(actionLine, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        infoLine = label("📺 —", 12, MUTED, false);
+        infoLine.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        infoLp.topMargin = dp(6);
+        col.addView(infoLine, infoLp);
 
         // D-pad panel.
         LinearLayout pad = new LinearLayout(this);
@@ -342,6 +366,88 @@ public class RemoteActivity extends Activity {
         ketikLp.topMargin = dp(10);
         col.addView(ketikRow, ketikLp);
 
+        // Volume slider (Remote+).
+        TextView volLabel = label("VOLUME", 11, MUTED, true);
+        LinearLayout.LayoutParams volLabelLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        volLabelLp.topMargin = dp(16);
+        col.addView(volLabel, volLabelLp);
+        LinearLayout volRow = new LinearLayout(this);
+        volRow.setOrientation(LinearLayout.HORIZONTAL);
+        volRow.setGravity(Gravity.CENTER_VERTICAL);
+        volRow.setBackground(roundRect(PANEL, 14, STROKE));
+        volRow.setPadding(dp(12), dp(4), dp(12), dp(4));
+        volSeek = new SeekBar(this);
+        volSeek.setMax(100);
+        volSeek.setProgressTintList(ColorStateList.valueOf(ACCENT));
+        volSeek.setThumbTintList(ColorStateList.valueOf(ACCENT2));
+        volRow.addView(volSeek, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        volPct = label("—", 13, ACCENT, true);
+        volRow.addView(volPct);
+        LinearLayout.LayoutParams volRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        volRowLp.topMargin = dp(6);
+        col.addView(volRow, volRowLp);
+        volSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                if (fromUser && sb.getMax() > 0) {
+                    volPct.setText(Math.round(100f * progress / sb.getMax()) + "%");
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) { volDragging = true; }
+            @Override public void onStopTrackingTouch(SeekBar sb) {
+                volDragging = false;
+                final int v = sb.getProgress();
+                io.execute(() -> { try { tv.volumeSet(v); } catch (Exception ignored) {} });
+            }
+        });
+
+        // Inline type / YouTube search row (Remote+).
+        LinearLayout qRow = new LinearLayout(this);
+        qRow.setOrientation(LinearLayout.HORIZONTAL);
+        qRow.setGravity(Gravity.CENTER_VERTICAL);
+        qInput = new EditText(this);
+        qInput.setHint("Ketik atau cari di YouTube…");
+        qInput.setTextColor(TEXT);
+        qInput.setHintTextColor(MUTED);
+        qInput.setTextSize(14);
+        qInput.setSingleLine(true);
+        qInput.setBackground(roundRect(PANEL, 12, STROKE));
+        qInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        qRow.addView(qInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button qType = panelButton("Ketik", 13);
+        qType.setOnClickListener(v -> sendQuickText());
+        qRow.addView(qType);
+        Button qYt = panelButton("YouTube", 13);
+        qYt.setTextColor(Color.rgb(255, 120, 120));
+        qYt.setOnClickListener(v -> sendQuickYoutube());
+        qRow.addView(qYt);
+        LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qLp.topMargin = dp(12);
+        col.addView(qRow, qLp);
+
+        // Custom app shortcuts, up to 6 (Remote+).
+        LinearLayout scutHead = new LinearLayout(this);
+        scutHead.setOrientation(LinearLayout.HORIZONTAL);
+        scutHead.setGravity(Gravity.CENTER_VERTICAL);
+        TextView scutTitle = label("JALAN PINTAS", 11, MUTED, true);
+        scutHead.addView(scutTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button scutEdit = panelButton("Ubah", 12);
+        scutEdit.setTextColor(ACCENT);
+        scutEdit.setOnClickListener(v -> editShortcuts());
+        scutHead.addView(scutEdit);
+        LinearLayout.LayoutParams scutHeadLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        scutHeadLp.topMargin = dp(16);
+        col.addView(scutHead, scutHeadLp);
+        scutBox = new LinearLayout(this);
+        scutBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams scutBoxLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        scutBoxLp.topMargin = dp(6);
+        col.addView(scutBox, scutBoxLp);
+
         ScrollView scroll = new ScrollView(this);
         scroll.addView(col);
         return scroll;
@@ -388,7 +494,7 @@ public class RemoteActivity extends Activity {
         b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(ACCENT);
+        circle.setColors(new int[]{ACCENT2, Color.rgb(242, 92, 0)});
         b.setBackground(circle);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(78), dp(78));
         lp.gravity = Gravity.CENTER;
@@ -462,6 +568,7 @@ public class RemoteActivity extends Activity {
     }
 
     private void renderApps() {
+        renderShortcuts();
         appsList.removeAllViews();
         for (String pkg : appsCache) {
             LinearLayout row = new LinearLayout(this);
@@ -896,6 +1003,166 @@ public class RemoteActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ Helpers
+
+    // ------------------------------------------------------------ Remote+ helpers
+
+    private final Runnable infoTask = new Runnable() {
+        @Override public void run() {
+            refreshInfo();
+            ui.postDelayed(this, 5000);
+        }
+    };
+
+    private void refreshInfo() {
+        if (infoLine == null) return;
+        if (tv == null || !tv.connected()) {
+            infoLine.setText("📺 TV belum terhubung");
+            return;
+        }
+        io.execute(() -> {
+            String fg = "";
+            int[] vol = null;
+            try { fg = tv.foregroundPackage(); } catch (Exception ignored) {}
+            try { vol = tv.volume(); } catch (Exception ignored) {}
+            final String f = fg;
+            final int[] v = vol;
+            ui.post(() -> {
+                if (infoLine == null) return;
+                String clock = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault())
+                        .format(new java.util.Date());
+                String name = (f == null || f.isEmpty()) ? "TV menyala"
+                        : f.equals("com.swadaya.tv") ? "Layar Beranda" : friendlyName(f);
+                StringBuilder sb = new StringBuilder("📺 ").append(name);
+                if (v != null && v[1] > 0) {
+                    sb.append(" • 🔊 ").append(Math.round(100f * v[0] / v[1])).append("%");
+                }
+                sb.append(" • 🕘 ").append(clock);
+                infoLine.setText(sb.toString());
+                if (v != null && v[1] > 0 && volSeek != null && !volDragging) {
+                    volSeek.setMax(v[1]);
+                    volSeek.setProgress(v[0]);
+                    volPct.setText(Math.round(100f * v[0] / v[1]) + "%");
+                }
+            });
+        });
+    }
+
+    private void sendQuickText() {
+        final String t = qInput.getText().toString().trim();
+        if (t.isEmpty()) return;
+        io.execute(() -> {
+            try {
+                tv.inputText(t);
+                ui.post(() -> { qInput.setText(""); feedback("Terkirim ke TV"); });
+            } catch (IOException e) {
+                ui.post(() -> feedback("Gagal: " + e.getMessage()));
+            }
+        });
+    }
+
+    private void sendQuickYoutube() {
+        final String t = qInput.getText().toString().trim();
+        if (t.isEmpty()) return;
+        io.execute(() -> {
+            try {
+                tv.youtubeSearch(t);
+                ui.post(() -> { qInput.setText(""); feedback("Mencari di YouTube: " + t); });
+            } catch (IOException e) {
+                ui.post(() -> feedback("Gagal: " + e.getMessage()));
+            }
+        });
+    }
+
+    private List<String> shortcutPkgs() {
+        String saved = getPreferences(MODE_PRIVATE).getString("scuts", "");
+        List<String> out = new ArrayList<>();
+        if (saved != null && !saved.isEmpty()) {
+            for (String p : saved.split(",")) {
+                if (!p.trim().isEmpty()) out.add(p.trim());
+            }
+        }
+        return out;
+    }
+
+    private void saveShortcuts(List<String> pkgs) {
+        StringBuilder sb = new StringBuilder();
+        for (String p : pkgs) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(p);
+        }
+        getPreferences(MODE_PRIVATE).edit().putString("scuts", sb.toString()).apply();
+    }
+
+    private void renderShortcuts() {
+        if (scutBox == null) return;
+        scutBox.removeAllViews();
+        List<String> pkgs = shortcutPkgs();
+        if (pkgs.isEmpty()) {
+            TextView hint = label("Belum ada jalan pintas. Tap Ubah buat milih sampai 6 aplikasi favoritmu.", 12, MUTED, false);
+            scutBox.addView(hint);
+            return;
+        }
+        LinearLayout row = null;
+        for (int i = 0; i < pkgs.size(); i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i > 0) rlp.topMargin = dp(8);
+                scutBox.addView(row, rlp);
+            }
+            final String pkg = pkgs.get(i);
+            Button b = panelButton(friendlyName(pkg), 12);
+            b.setOnClickListener(v -> io.execute(() -> {
+                try {
+                    tv.launch(pkg);
+                    ui.post(() -> feedback("Membuka " + friendlyName(pkg) + "…"));
+                } catch (IOException e) {
+                    ui.post(() -> feedback("Gagal: " + e.getMessage()));
+                }
+            }));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            blp.rightMargin = dp(8);
+            row.addView(b, blp);
+        }
+    }
+
+    private void editShortcuts() {
+        if (appsCache == null || appsCache.isEmpty()) {
+            feedback("Daftar aplikasi belum termuat — buka tab Aplikasi sebentar");
+            loadApps(true);
+            return;
+        }
+        final List<String> sel = shortcutPkgs();
+        String[] labels = new String[appsCache.size()];
+        boolean[] checked = new boolean[appsCache.size()];
+        for (int i = 0; i < appsCache.size(); i++) {
+            labels[i] = friendlyName(appsCache.get(i));
+            checked[i] = sel.contains(appsCache.get(i));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Pilih jalan pintas (maks 6)")
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> {
+                    if (isChecked) {
+                        if (sel.size() >= 6) {
+                            Toast.makeText(this, "Maksimal 6 jalan pintas", Toast.LENGTH_SHORT).show();
+                            ((AlertDialog) dialog).getListView().setItemChecked(which, false);
+                            return;
+                        }
+                        sel.add(appsCache.get(which));
+                    } else {
+                        sel.remove(appsCache.get(which));
+                    }
+                })
+                .setPositiveButton("Simpan", (dialog, w) -> {
+                    saveShortcuts(sel);
+                    renderShortcuts();
+                    feedback("Jalan pintas disimpan");
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
 
     private void refreshStatus() {
         if (tv != null && tv.connected()) {

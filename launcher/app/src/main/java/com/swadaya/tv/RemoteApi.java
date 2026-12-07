@@ -175,6 +175,7 @@ final class RemoteApi {
                         .put("back", RemoteAccessibilityService.isOn())
                         .put("adb", a.name().toLowerCase(Locale.ROOT))
                         .put("adbError", a == AdbKeys.State.ERROR ? adbKeys.error() : null)
+                        .put("vol", volNow()).put("volMax", volMax())
                         .put("name", android.os.Build.MODEL).build());
                 return;
             }
@@ -290,6 +291,12 @@ final class RemoteApi {
                     sleepTimer.set(min);
                     Http.json(out, 200, Http.ok());
                 }
+                return;
+            case "/api/volset":
+                if (Http.post(method, out)) Http.json(out, volSet(query.get("v")));
+                return;
+            case "/api/youtube":
+                if (Http.post(method, out)) Http.json(out, youtube(query.get("q")));
                 return;
             case "/api/apps/disabled":
                 Http.json(out, 200, disabledJson());
@@ -894,6 +901,60 @@ final class RemoteApi {
                 .put("volume", am.getStreamVolume(AudioManager.STREAM_MUSIC))
                 .put("max", am.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
                 .put("muted", am.isStreamMute(AudioManager.STREAM_MUSIC)).build();
+    }
+
+    private int volNow() {
+        try {
+            AudioManager am = ctx.getSystemService(AudioManager.class);
+            return am == null ? 0 : am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private int volMax() {
+        try {
+            AudioManager am = ctx.getSystemService(AudioManager.class);
+            return am == null ? 0 : am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private Object[] volSet(String v) {
+        int want;
+        try {
+            want = Integer.parseInt(v);
+        } catch (Exception e) {
+            return new Object[] {400, Http.err("Volume tidak valid.")};
+        }
+        try {
+            AudioManager am = ctx.getSystemService(AudioManager.class);
+            int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(0, Math.min(max, want)), 0);
+            return new Object[] {200, Http.ok()};
+        } catch (Exception e) {
+            return new Object[] {500, Http.err("Gagal mengatur volume.")};
+        }
+    }
+
+    /** Remote+ search: open a YouTube search for q in the TV's YouTube app (TizenTube first). */
+    private Object[] youtube(String q) {
+        if (q == null || q.trim().isEmpty()) return new Object[] {400, Http.err("Isi dulu judulnya.")};
+        android.net.Uri uri = android.net.Uri.parse(
+                "https://www.youtube.com/results?search_query=" + android.net.Uri.encode(q.trim()));
+        Intent view = new Intent(Intent.ACTION_VIEW, uri);
+        for (String pkg : new String[] {"io.gh.reisxd.tizentube.cobalt",
+                "com.google.android.youtube.tv", "com.google.android.youtube"}) {
+            try {
+                ctx.getPackageManager().getPackageInfo(pkg, 0);
+            } catch (Exception e) {
+                continue;
+            }
+            Object[] r = start(new Intent(view).setPackage(pkg));
+            if ((int) r[0] == 200) return r;
+        }
+        return start(view);
     }
 
     private static void media(AudioManager am, int code) {
