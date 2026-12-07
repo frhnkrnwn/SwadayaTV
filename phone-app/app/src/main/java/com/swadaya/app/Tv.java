@@ -246,6 +246,59 @@ final class Tv {
         shell("cmd package set-home-activity " + SWADAYA_TV + "/" + SWADAYA_TV + ".MainActivity");
     }
 
+    // ---- Remote control (used by RemoteActivity) ----
+
+    /** Sends one remote key (android.view.KeyEvent code) to the TV. */
+    void key(int keyCode) throws IOException {
+        shell("input keyevent " + keyCode);
+    }
+
+    /** Types text into whatever field is focused on the TV. Shell-hostile characters are dropped. */
+    void inputText(String s) throws IOException {
+        StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            if (c == ' ') {
+                b.append("%s");
+            } else if (Character.isLetterOrDigit(c) || ".,!?@#%&*+-/=:;()".indexOf(c) >= 0) {
+                b.append(c);
+            }
+        }
+        if (b.length() > 0) {
+            shell("input text " + b);
+        }
+    }
+
+    /** Every package that has a launcher entry on the TV (what the Aplikasi tab shows). */
+    List<String> launcherPackages() throws IOException {
+        List<String> list = new ArrayList<>();
+        String out = shell("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER");
+        for (String line : out.split("\\r?\\n")) {
+            String s = line.trim();
+            int slash = s.indexOf('/');
+            if (slash > 0) {
+                String pkg = s.substring(0, slash);
+                if (pkg.matches("[A-Za-z0-9_.]+") && !list.contains(pkg)) {
+                    list.add(pkg);
+                }
+            }
+        }
+        return list;
+    }
+
+    /** Opens an app on the TV by package name. */
+    void launch(String pkg) throws IOException {
+        if (!pkg.matches("[A-Za-z0-9_.]+")) {
+            throw new IOException("Nama paket tidak valid.");
+        }
+        shell("monkey -p " + pkg + " -c android.intent.category.LAUNCHER 1");
+    }
+
+    /** Opens a YouTube search for the phrase on the TV (the TV's YouTube app answers the link). */
+    void youtubeSearch(String query) throws IOException {
+        String enc = java.net.URLEncoder.encode(query, "UTF-8");
+        shell("am start -a android.intent.action.VIEW -d \"https://www.youtube.com/results?search_query=" + enc + "\"");
+    }
+
     void close() {
         Dadb d = dadb;
         dadb = null;

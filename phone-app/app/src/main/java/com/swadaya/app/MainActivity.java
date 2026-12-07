@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     private TextView step0, step1, step2, step3;
     private View screenConnect, screenPlan, screenClean, screenRestore;
     private EditText host, port;
-    private Button btnFind, btnConnect, btnDownloadLauncher, btnInstallApk, btnClean, btnRefresh, btnCleanNow, btnGoRestore;
+    private Button btnFind, btnConnect, btnRemote, btnDownloadLauncher, btnInstallApk, btnClean, btnRefresh, btnCleanNow, btnGoRestore;
     private Button btnEnableAll, btnExport;
     private ProgressBar connectProgress, cleanProgress;
     private TextView connectState, deviceInfo, planSummary, installState, keptTitle, cleanBody, cleanLog;
@@ -95,6 +95,7 @@ public class MainActivity extends Activity {
         port = findViewById(R.id.port);
         btnFind = findViewById(R.id.btnFind);
         btnConnect = findViewById(R.id.btnConnect);
+        btnRemote = findViewById(R.id.btnRemote);
         btnDownloadLauncher = findViewById(R.id.btnDownloadLauncher);
         btnInstallApk = findViewById(R.id.btnInstallApk);
         btnClean = findViewById(R.id.btnClean);
@@ -129,6 +130,15 @@ public class MainActivity extends Activity {
         step3.setOnClickListener(v -> showStep(STEP_RESTORE));
 
         btnConnect.setOnClickListener(v -> connect());
+        btnRemote.setOnClickListener(v -> {
+            // Hand the remote the live connection when there is one; it reconnects on its own
+            // Perangkat tab otherwise, seeded with the address typed here.
+            RemoteActivity.sharedTv = tv;
+            Intent i = new Intent(this, RemoteActivity.class);
+            i.putExtra("host", host.getText().toString().trim());
+            i.putExtra("port", port.getText().toString().trim());
+            startActivity(i);
+        });
         btnReconnect.setOnClickListener(v -> showStep(STEP_CONNECT));
         btnFind.setOnClickListener(v -> findTvs());
         btnRefresh.setOnClickListener(v -> analyse());
