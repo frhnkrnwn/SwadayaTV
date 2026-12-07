@@ -56,11 +56,20 @@
     box-shadow: 0 6px 24px rgba(0,0,0,.5); }
   #status:empty { display: none; }
 
-  #pad { flex: 1; min-height: 240px; position: relative; touch-action: none; display: flex; align-items: center; justify-content: center;
-    color: var(--dim); font-size: 14px; text-align: center; padding: 20px; transition: opacity .2s; }
-  #pad.off { opacity: .45; }
-  #pad .dot { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.18);
-    transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity .15s; }
+  #voiceBtn { width: 100%; padding: 16px 12px; border: none; border-radius: 18px; font-size: 16px; font-weight: 700;
+    color: #fff; background: linear-gradient(90deg, #8f7ff5, #6ec3f5); letter-spacing: .02em; }
+  #voiceBtn:active { transform: scale(.98); }
+  #voiceBtn.on { animation: micpulse 1.2s ease-in-out infinite; }
+  #voiceHeard { text-align: center; font-size: 13px; color: var(--dim); margin-top: 8px; min-height: 18px; }
+  #dpad { margin-top: 10px; padding: 18px; display: grid; gap: 10px; justify-items: center; align-items: center;
+    grid-template-columns: repeat(3, 1fr); grid-template-areas: ". up ." "left ok right" ". down ."; }
+  .dbtn { width: 64px; height: 64px; border-radius: 16px; font-size: 20px; color: var(--text); touch-action: none;
+    -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  .dbtn.up { grid-area: up; } .dbtn.left { grid-area: left; } .dbtn.right { grid-area: right; } .dbtn.down { grid-area: down; }
+  .dbtn.okb { grid-area: ok; width: 84px; height: 84px; border-radius: 50%; background: #8f7ff5; color: #fff;
+    font-size: 18px; font-weight: 700; border: none; }
+  .row.five { grid-template-columns: repeat(5, 1fr); }
+  .row.five button { font-size: 11px; padding: 12px 2px; }
   .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
   .row button { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); padding: 12px 6px; }
   .row svg { width: 24px; height: 24px; fill: #fff; }
@@ -299,16 +308,31 @@
   <div id="status" class="status"></div>
 
   <div class="tab" id="tab-remote">
-    <div id="pad" class="card"><span id="padHint">Geser untuk bergerak · ketuk dua kali untuk OK</span><div class="dot" id="dot"></div></div>
-    <div class="row">
-      <button data-key="back"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Kembali</button>
-      <button data-key="home"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Beranda</button>
-      <button data-key="playpause"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7zM3 5h2v14H3z" transform="translate(1 0)"/></svg>Putar/Jeda</button>
+    <button id="voiceBtn" type="button">🎤&ensp;TEKAN & BICARA (VOICE)</button>
+    <div id="voiceHeard">Suara: "—"</div>
+    <div id="dpad" class="card">
+      <button class="dbtn up" data-key="up" data-repeat aria-label="Atas">▲</button>
+      <button class="dbtn left" data-key="left" data-repeat aria-label="Kiri">◀</button>
+      <button class="dbtn okb" data-key="ok" aria-label="OK">OK</button>
+      <button class="dbtn right" data-key="right" data-repeat aria-label="Kanan">▶</button>
+      <button class="dbtn down" data-key="down" data-repeat aria-label="Bawah">▼</button>
+    </div>
+    <div class="row five">
+      <button data-key="back">Kembali</button>
+      <button data-key="home">Beranda</button>
+      <button id="ketikBtn" type="button">Ketik</button>
+      <button data-key="menu">Menu</button>
+      <button id="powerBtn" type="button">Power</button>
     </div>
     <div class="row">
-      <button data-key="voldown"><svg viewBox="0 0 24 24"><path d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z"/></svg>Vol −</button>
-      <button data-key="mute"><svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>Bisu</button>
-      <button data-key="volup"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>Vol +</button>
+      <button data-key="voldown" data-repeat>Vol −</button>
+      <button data-key="mute">Bisu</button>
+      <button data-key="volup" data-repeat>Vol +</button>
+    </div>
+    <div class="row">
+      <button data-key="prev">Sebelumnya</button>
+      <button data-key="playpause">Putar/Jeda</button>
+      <button data-key="next">Berikutnya</button>
     </div>
     <div class="row four hidden" id="adbRow">
       <button id="shotBtn"><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>Tangkapan layar</button>
@@ -550,56 +574,25 @@ function sendText(t) { queue.push(() => post("/api/text", { text: t })); pump();
 function sendKeys(k, n) { if (n > 0) { queue.push(() => post("/api/key?k=" + k + "&n=" + n)); pump(); } }
 document.querySelectorAll("[data-key]").forEach((b) => b.addEventListener("click", () => key(b.dataset.key)));
 
-// trackpad: one arrow per STEP px along the dominant axis, double-tap = OK
-const pad = $("pad"), dot = $("dot"), STEP = 46, DOUBLE_MS = 350, DOUBLE_PX = 40;
-let start = null, lastTap = null;
-pad.addEventListener("pointerdown", (e) => {
-  pad.setPointerCapture(e.pointerId);
-  start = { x: e.clientX, y: e.clientY, t: Date.now(), ax: null, acc: 0, sent: 0, lx: e.clientX, ly: e.clientY };
-  const r = pad.getBoundingClientRect();
-  dot.style.left = (e.clientX - r.left) + "px"; dot.style.top = (e.clientY - r.top) + "px"; dot.style.opacity = 1;
+// Hold-to-repeat for the D-pad directions and volume: the click sends the first press,
+// holding the button keeps sending (the queue serialises them).
+document.querySelectorAll("[data-repeat]").forEach((b) => {
+  let t1 = null, t2 = null;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
+  b.addEventListener("pointerdown", () => {
+    stop();
+    t1 = setTimeout(() => { t2 = setInterval(() => key(b.dataset.key), 150); }, 450);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => b.addEventListener(ev, stop));
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
 });
-pad.addEventListener("pointermove", (e) => {
-  if (!start) return;
-  const r = pad.getBoundingClientRect();
-  dot.style.left = (e.clientX - r.left) + "px"; dot.style.top = (e.clientY - r.top) + "px";
-  const dx = e.clientX - start.x, dy = e.clientY - start.y;
-  if (!start.ax && Math.hypot(dx, dy) > 12) start.ax = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-  if (!start.ax) return;
-  start.acc += start.ax === "x" ? e.clientX - start.lx : e.clientY - start.ly;
-  start.lx = e.clientX; start.ly = e.clientY;
-  while (Math.abs(start.acc) >= STEP) {
-    const neg = start.acc < 0;
-    key(start.ax === "x" ? (neg ? "left" : "right") : (neg ? "up" : "down"));
-    start.acc += neg ? STEP : -STEP; start.sent++;
-  }
-});
-function end(e) {
-  if (!start) return;
-  const dx = e.clientX - start.x, dy = e.clientY - start.y, dist = Math.hypot(dx, dy);
-  if (dist < 10 && Date.now() - start.t < 400) {
-    const now = Date.now();
-    if (lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DOUBLE_PX) {
-      key("ok"); lastTap = null;
-    } else {
-      lastTap = { t: now, x: e.clientX, y: e.clientY };
-    }
-  } else if (!start.sent && dist >= 18) key(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down"));
-  start = null; dot.style.opacity = 0;
-}
-pad.addEventListener("pointerup", end);
-pad.addEventListener("pointercancel", (e) => { start = null; dot.style.opacity = 0; });
+
 
 // ---------------------------------------------------------------- state, apps, inputs
 let adb = "off";
 function setHome(h, a) {
   home = h; if (a) adb = a;
-  const ready = adb === "ready", works = h || ready;
-  pad.classList.toggle("off", !works);
-  $("padHint").textContent = works ? "Geser untuk bergerak · ketuk dua kali untuk OK"
-    : adb === "allow" ? "Di TV, terima \"Izinkan debugging USB\" (centang Selalu izinkan) untuk memakai geser di aplikasi apa pun."
-    : adb === "connecting" ? "Menghubungkan ke TV…"
-    : "Ada aplikasi yang terbuka. Geser hanya bekerja di layar Beranda, atau aktifkan debugging USB di TV untuk aplikasi apa pun.";
+  const ready = adb === "ready";
   $("where").innerHTML = h ? "<b>Layar Beranda</b>" : "<b>Di dalam aplikasi</b>";
   $("adbRow").classList.toggle("hidden", !ready);
   if (!ready) $("kbForm").classList.add("hidden");
@@ -726,10 +719,13 @@ $("shotLive").onclick = () => { if (liveOn) stopLive(); else startLive(); };
 // keyboard: mirror the field onto the TV. Diff against what the TV already has: removed chars
 // become Delete presses, added text is typed (batched, 350 ms after the last keystroke).
 let sentText = "", kbTimer = null;
-$("kbBtn").onclick = () => {
+function toggleKb() {
   const f = $("kbForm"); f.classList.toggle("hidden");
   if (!f.classList.contains("hidden")) { $("kb").value = ""; sentText = ""; $("kb").focus(); }
-};
+}
+$("kbBtn").onclick = toggleKb;
+$("ketikBtn").onclick = toggleKb;
+$("powerBtn").onclick = async () => { buzz(); try { await post("/api/power?a=sleep"); flash("TV akan tidur."); } catch (e) { flash(e.message); } };
 $("kb").addEventListener("input", () => { clearTimeout(kbTimer); kbTimer = setTimeout(syncText, 350); });
 function syncText() {
   const cur = $("kb").value;
@@ -746,9 +742,10 @@ $("kbForm").onsubmit = (e) => { e.preventDefault(); clearTimeout(kbTimer); syncT
 // nothing is ever sent twice. Interim transcripts are only shown in #kb, never sent.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recog = null, listening = false, voiceBase = "", voiceFinal = "", voiceDone = false;
-if (!SR) $("micBtn").classList.add("hidden");
+if (!SR) { $("micBtn").classList.add("hidden"); $("voiceBtn").classList.add("hidden"); }
 function micUi(on, msg) {
   $("micBtn").classList.toggle("on", on);
+  $("voiceBtn").classList.toggle("on", on);
   const s = $("micStatus");
   if (msg) { s.textContent = msg; s.classList.remove("hidden"); }
   else { s.textContent = ""; s.classList.add("hidden"); }
@@ -805,6 +802,8 @@ $("micBtn").onclick = () => {
       else interim += ev.results[i][0].transcript;
     }
     $("kb").value = voiceBase + voiceFinal + interim;
+    const heard = (voiceFinal + interim).trim();
+    if (heard) $("voiceHeard").textContent = "Suara: \"" + heard + "\"";
     if (voiceFinal && !voiceDone) { voiceDone = true; finishVoice(); }
   };
   recog.onerror = (ev) => {
@@ -821,7 +820,15 @@ $("micBtn").onclick = () => {
   recog.onend = () => { listening = false; micUi(false); if (!voiceDone) $("kb").value = voiceBase; };
   listening = true;
   micUi(true, "Mendengarkan… bicara sekarang. Ucapkan \"buka <nama aplikasi>\" untuk membuka aplikasi, atau diktekan teksnya.");
+  $("voiceHeard").textContent = "Mendengarkan…";
   try { recog.start(); } catch (e) { listening = false; micUi(false); }
+};
+// The big GERUAX-style voice button up top runs the same mic flow; it opens the keyboard form
+// first so dictation lands somewhere visible.
+$("voiceBtn").onclick = () => {
+  if (!SR) { flash("Browser ini tidak mendukung perintah suara."); return; }
+  if ($("kbForm").classList.contains("hidden")) toggleKb();
+  $("micBtn").onclick();
 };
 setInterval(refreshState, 3000);
 document.addEventListener("visibilitychange", refreshState);

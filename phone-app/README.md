@@ -12,6 +12,16 @@ Panduan langkah demi langkah (Bahasa Indonesia, untuk pemula): [docs/TUTORIAL_HP
 |---|---|---|---|
 | Masukkan IP TV (atau tekan **Cari TV**), lalu **Sambungkan**. TV menanyakan “Allow USB debugging?” — pilih **Always allow**. | App membaca `pm list packages`, merek TV, Home yang aktif dan keyboard, lalu menampilkan rencana per kategori: iklan, pelacakan, aplikasi bawaan, tambahan pabrikan. | Pilih kategori, tekan **Bersihkan sekarang**. Setiap paket dimatikan dengan `pm disable-user --user 0` dan dicatat di HP. | Satu baris atau semua sekaligus. Skrip pemulihan juga bisa dibagikan sebagai teks. |
 
+## Remote TV (sejak 1.1.0)
+
+Dari layar Sambung, tombol **Remote TV (D-pad + Suara)** membuka remote ala GERUAX yang memakai koneksi ADB yang sama:
+
+- **Remote** — tombol suara besar (**Tekan & Bicara**): bicara "buka Netflix" buat membuka aplikasi, atau frasa apa pun (mis. "lagu Meggy Z") jadi pencarian YouTube di TV. D-pad dengan tahan-untuk-ulang, plus Back, Home, Ketik (kirim teks ke TV), Menu, Power, Vol −/Mute/Vol +.
+- **Aplikasi** — daftar aplikasi ber-launcher di TV; ketuk buat membuka.
+- **Perangkat** — alamat IP/port ADB TV dan status sambungan, buat menyambung tanpa balik ke layar utama.
+
+Suara memakai pengenalan suara bawaan Android di HP (izin mikrofon diminta saat pertama dipakai).
+
 ## Yang dijaga
 
 - **Home:** launcher bawaan hanya dimatikan kalau sudah ada launcher lain yang bisa menjawab Home. Karena itu app menawarkan **Unduh & pasang SwadayaTV otomatis**: app mengambil `tvhome-<versi>.apk` dari rilis terbaru repo ini (`api.github.com/repos/frhnkrnwn/SwadayaTV/releases/latest`), memeriksa ukuran dan SHA-256-nya, memasangnya ke TV lewat ADB lalu menjadikannya Home. Rilis dibaca dari `api.github.com/repos/frhnkrnwn/SwadayaTV/releases/latest`; kalau API sedang membatasi permintaan (60/jam per IP tanpa token), app memakai pengalihan `/releases/latest` dan mengunduh `releases/latest/download/tvhome-<versi>.apk`, jadi tombolnya tetap bekerja. Setelah pemasangan app menampilkan tiga baris ringkas: versi SwadayaTV yang sekarang ada di TV (`dumpsys package com.swadaya.tv`: nama + versionCode), versi berkas yang baru dipasang, lalu kesimpulan **TV sudah memakai versi terbaru** (dengan versi asalnya kalau baru diperbarui) atau **TV belum memakai versi terbaru**. Ada juga **Pasang dari APK di HP (manual)** untuk dipakai tanpa internet; jalur ini juga menampilkan perbandingan versi dengan berkas APK yang dipilih.

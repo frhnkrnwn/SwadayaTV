@@ -207,6 +207,14 @@
                             android:text="Sambungkan" />
                     </LinearLayout>
 
+                    <Button
+                        android:id="@+id/btnRemote"
+                        style="@style/ButtonGhost"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Remote TV (D-pad + Suara)" />
+
                     <ProgressBar
                         android:id="@+id/connectProgress"
                         android:layout_width="22dp"

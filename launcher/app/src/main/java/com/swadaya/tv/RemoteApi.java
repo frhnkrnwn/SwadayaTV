@@ -849,6 +849,15 @@ final class RemoteApi {
             case "backspace":
                 if (adbKeys.state() == AdbKeys.State.READY && adbKeys.key(k, n)) return new Object[] {200, Http.ok()};
                 return adbReason();
+            case "menu":
+                // The HID keypad has no Menu usage in its range, so send the keycode through
+                // the ADB shell on the same loopback connection instead.
+                if (adbKeys.state() == AdbKeys.State.READY) {
+                    StringBuilder cmd = new StringBuilder("input keyevent 82");
+                    for (int i = 1; i < Math.min(n, 5); i++) cmd.append("; input keyevent 82");
+                    if (AppManager.run(ctx, cmd.toString()) != null) return new Object[] {200, Http.ok()};
+                }
+                return adbReason();
             case "back":
                 if (RemoteBridge.key("back")) return new Object[] {200, Http.ok()};
                 if (RemoteAccessibilityService.global(AccessibilityService.GLOBAL_ACTION_BACK)) return new Object[] {200, Http.ok()};
