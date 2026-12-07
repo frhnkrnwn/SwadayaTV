@@ -227,3 +227,5 @@ footer nav a { text-underline-offset: 3px; }
   .nav-links .nav-download { text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .button { transition: none; } }
+
+.brand-logo { width: 38px; height: 38px; display: block; }
