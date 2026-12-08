@@ -82,7 +82,8 @@ import java.util.concurrent.Executors;
  * outcome: Up/Down move one row, Up from the dock goes to the top bar, row and bar ends stop.
  */
 public class MainActivity extends Activity {
-    private static final int TOP = 0, DOCK = 1, GRID = 2, MENU = 3, NOW = 4, UP = 5, SETTINGS = 6, CARD = 7;
+    private static final int TOP = 0, DOCK = 1, GRID = 2, MENU = 3, NOW = 4, UP = 5, SETTINGS = 6, CARD = 7,
+            DETAIL = 8;
     // Home cards that can take focus (OK: refresh, hold OK: their Settings section), in reading order.
     private static final int CARD_PRAYER = 0, CARD_WEATHER = 1, CARD_SOCCER = 2, CARD_SYSTEM = 3, CARD_DAILY = 4;
     private static final float NOW_SCALE = 1.12f;
@@ -147,6 +148,8 @@ public class MainActivity extends Activity {
     private UpScreen up;
     private SettingsScreen settingsScreen;
     private FrameLayout settingsPage;
+    private CardDetailScreen detailScreen;
+    private FrameLayout detailPage;
     private FrameLayout upPage;
     private PrayerPanel prayer;
     private WeatherPanel weather;
@@ -437,6 +440,8 @@ public class MainActivity extends Activity {
         ContextCompat.registerReceiver(this, packageReceiver, pf, ContextCompat.RECEIVER_EXPORTED);
 
         DockConfig.addListener(dockChanged);
+        detailPage = findViewById(R.id.detailPage);
+        detailScreen = new CardDetailScreen(this, detailPage, card -> refreshCard(card));
         settingsPage = findViewById(R.id.settingsPage);
         settingsScreen = new SettingsScreen(this, settingsPage, worker, new SettingsScreen.Host() {
             @Override
@@ -904,6 +909,7 @@ public class MainActivity extends Activity {
             case UP: return upIdx;
             case CARD: return cardIdx;
             case SETTINGS: return 0; // this screen keeps its own focus
+            case DETAIL: return 0; // this screen keeps its own focus
             default: return menuIdx;
         }
     }
@@ -920,6 +926,7 @@ public class MainActivity extends Activity {
             case UP: upIdx = newIndex; break;
             case CARD: cardIdx = newIndex; break;
             case SETTINGS: break; // SettingsScreen keeps its own focus
+            case DETAIL: break; // CardDetailScreen keeps its own focus
             default: menuIdx = newIndex; break;
         }
         applyLook(section, newIndex, true, true);
@@ -957,6 +964,24 @@ public class MainActivity extends Activity {
                     wallpaperPreview = null;
                     loadWallpaper();
                 }
+            }
+            setSystemVisible(!open);
+            nowPlaying.setVisible(!open);
+            showPeekFade(!open);
+        }
+        // The card detail (short OK on a card) fades in over home the same way.
+        if ((oldSection == DETAIL) != (newSection == DETAIL)) {
+            boolean open = newSection == DETAIL;
+            page.animate().alpha(open ? 0f : 1f).setDuration(220).start();
+            detailPage.animate().cancel();
+            if (open) {
+                detailPage.setAlpha(0f);
+                detailPage.setVisibility(View.VISIBLE);
+                detailPage.animate().alpha(1f).setDuration(220).start();
+            } else {
+                detailScreen.hidden();
+                detailPage.animate().alpha(0f).setDuration(180)
+                        .withEndAction(() -> detailPage.setVisibility(View.GONE)).start();
             }
             setSystemVisible(!open);
             nowPlaying.setVisible(!open);
@@ -1006,9 +1031,9 @@ public class MainActivity extends Activity {
         for (int i = 0; i < NowPlayingPanel.BUTTONS; i++) applyLook(NOW, i, section == NOW && i == nowIdx, false);
         adapter.notifyDataSetChanged();
         setHomeVisible(!onGridPage(section), false);
-        if (onUpPage(section) || section == SETTINGS) findViewById(R.id.peekFade).setAlpha(0f);
-        setSystemVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS);
-        nowPlaying.setVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS);
+        if (onUpPage(section) || section == SETTINGS || section == DETAIL) findViewById(R.id.peekFade).setAlpha(0f);
+        setSystemVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS && section != DETAIL);
+        nowPlaying.setVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS && section != DETAIL);
         updateHero(false);
         page.invalidate();
     }
@@ -1146,13 +1171,16 @@ public class MainActivity extends Activity {
             case SETTINGS:
                 v = settingsScreen.focused();
                 break;
+            case DETAIL:
+                v = detailScreen.focused();
+                break;
         }
         // Nothing to frame while the running-apps list is empty or loading.
         if (!dockShown && section == DOCK) {
             highlight.setVisibility(View.INVISIBLE);
             return;
         }
-        highlight.setVisibility((section == UP || section == SETTINGS) && v == null
+        highlight.setVisibility((section == UP || section == SETTINGS || section == DETAIL) && v == null
                 ? View.INVISIBLE : View.VISIBLE);
         if (v == null || v.getWidth() == 0) return;
         // Frame the highlight rides with: the menu (fixed), the grid (page slide + list scroll),
@@ -1160,6 +1188,7 @@ public class MainActivity extends Activity {
         if (section == MENU) highlight.setFrame(0, 0);
         else if (section == UP) highlight.setFrame(3, upPage.getTranslationY());
         else if (section == SETTINGS) highlight.setFrame(4, 0);
+        else if (section == DETAIL) highlight.setFrame(4, 0);
         else if (section == GRID) highlight.setFrame(2 + gridScrollTarget, page.getTranslationY() - gridScrollTarget);
         else highlight.setFrame(1, page.getTranslationY());
         highlight.getLocationInWindow(loc);
@@ -1292,6 +1321,10 @@ public class MainActivity extends Activity {
             settingsScreen.up();
             return;
         }
+        if (section == DETAIL) {
+            detailScreen.up();
+            return;
+        }
         switch (section) {
             case DOCK:
                 if (nowPlaying.isShown()) moveFocus(NOW, nowPlaying.focusTarget());
@@ -1330,6 +1363,10 @@ public class MainActivity extends Activity {
         if (editMode != EDIT_NONE) return;
         if (section == SETTINGS) {
             settingsScreen.down();
+            return;
+        }
+        if (section == DETAIL) {
+            detailScreen.down();
             return;
         }
         int n = apps.size();
@@ -1371,6 +1408,11 @@ public class MainActivity extends Activity {
         if (section == SETTINGS) {
             if (dir < 0) settingsScreen.left();
             else settingsScreen.right();
+            return;
+        }
+        if (section == DETAIL) {
+            if (dir < 0) detailScreen.left();
+            else detailScreen.right();
             return;
         }
         if (editMode == EDIT_MOVE) {
@@ -1427,6 +1469,9 @@ public class MainActivity extends Activity {
             case SETTINGS:
                 settingsScreen.select();
                 break;
+            case DETAIL:
+                detailScreen.select();
+                break;
             case UP:
                 int kind = up.kind(upIdx);
                 if (kind == UpScreen.FOOTER) up.toggleHidden();
@@ -1448,9 +1493,13 @@ public class MainActivity extends Activity {
             case NOW:
                 nowPlaying.press(nowIdx);
                 break;
-            case CARD:
-                refreshCard(currentCard());
+            case CARD: {
+                int c = currentCard();
+                // The data cards open their full detail; System and Daily just refresh.
+                if (c == CARD_PRAYER || c == CARD_WEATHER || c == CARD_SOCCER) openDetail(c);
+                else refreshCard(c);
                 break;
+            }
             case MENU:
                 if (menuIdx < menuItems.size()) {
                     Runnable action = menuItems.get(menuIdx).action;
@@ -1475,6 +1524,8 @@ public class MainActivity extends Activity {
         if (section == MENU) closeMenu();
         else if (section == SETTINGS) {
             if (settingsScreen.back()) moveFocus(TOP, PILL_SETTINGS);
+        } else if (section == DETAIL) {
+            if (detailScreen.back()) moveFocus(CARD, cardIdx);
         } else if (section == UP) moveFocus(TOP, topIdx);
         else if (section == GRID || section == TOP || section == NOW || section == CARD) {
             if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
@@ -1876,6 +1927,12 @@ public class MainActivity extends Activity {
         return i >= 0 ? i : 0;
     }
 
+    /** Short OK on a data card: its full-screen detail (card ids match CardDetailScreen's). */
+    private void openDetail(int card) {
+        detailScreen.open(card);
+        moveFocus(DETAIL, 0);
+    }
+
     /** Short OK on a card: reload that card's data now, other cards untouched. */
     private void refreshCard(int card) {
         switch (card) {
@@ -1906,6 +1963,7 @@ public class MainActivity extends Activity {
 
     /** A setting changed (Settings page): apply it to what's on screen. */
     private final LauncherSettings.Listener settingsChanged = key -> {
+        if (section == DETAIL) detailScreen.settingsChanged(key);
         switch (key) {
             case LauncherSettings.ZONE:
                 prayer.setZone(LauncherSettings.zone(this));
