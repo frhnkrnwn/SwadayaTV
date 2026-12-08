@@ -318,6 +318,14 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
+    <!-- A home card's full detail (short OK on the weather / soccer / prayer card), filled by
+         CardDetailScreen; fades in over home like Settings. -->
+    <FrameLayout
+        android:id="@+id/detailPage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/menu"
         android:layout_width="240dp"

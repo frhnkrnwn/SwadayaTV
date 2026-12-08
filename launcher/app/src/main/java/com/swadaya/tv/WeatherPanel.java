@@ -407,6 +407,43 @@ final class WeatherPanel {
         return best;
     }
 
+    // ------------------------------------------------------------ for the detail screen
+
+    /** Today's forecast for the current place, from the kept file (null when none). */
+    static Weather.Day dayFor(Context ctx) {
+        Weather.Place p = place(ctx, places(ctx));
+        if (p == null) return null;
+        return Weather.parseForecast(read(file(ctx, forecastName(p.id))), p.id, LocalDate.now());
+    }
+
+    /** The nearest-slot reading for the current place, from the kept file (null when none). */
+    static Weather.Now nowFor(Context ctx) {
+        Weather.Place p = place(ctx, places(ctx));
+        if (p == null) return null;
+        return Weather.parseNow(read(file(ctx, forecastName(p.id))), LocalDateTime.now());
+    }
+
+    /** The air reading for the current place, from the kept file (null when none). */
+    static Weather.Air airFor(Context ctx) {
+        Weather.Place p = place(ctx, places(ctx));
+        if (p == null) return null;
+        return Weather.parseAir(read(file(ctx, airName(p.id))));
+    }
+
+    /** The raw BMKG forecast JSON kept for the current place ("" when none). */
+    static String forecastJson(Context ctx) {
+        Weather.Place p = place(ctx, places(ctx));
+        if (p == null) return "";
+        String s = read(file(ctx, forecastName(p.id)));
+        return s == null ? "" : s;
+    }
+
+    /** When the current place's forecast file was written (ms), or 0. */
+    static long forecastAge(Context ctx) {
+        Weather.Place p = place(ctx, places(ctx));
+        return p == null ? 0 : file(ctx, forecastName(p.id)).lastModified();
+    }
+
     private boolean stale(Context ctx) {
         long now = System.currentTimeMillis();
         Weather.Place p = place(ctx, places(ctx));
