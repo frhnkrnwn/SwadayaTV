@@ -1,13 +1,13 @@
 {
-  "versionName": "1.2.28",
-  "versionCode": 81,
-  "build": 81,
-  "tag": "v1.2.28-build81",
-  "releaseDate": "2026-12-08",
+  "versionName": "1.2.29",
+  "versionCode": 82,
+  "build": 82,
+  "tag": "v1.2.29-build82",
+  "releaseDate": "2026-12-20",
   "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
   "apkName": "tvhome-latest.apk",
-  "apkSize": 927763,
-  "apkSha256": "f4c917deb0e8aeb47e64c244d07c3e55e15f009affbba4d8f5c4589b8d1ce67f",
-  "changelog": "",
+  "apkSize": 935051,
+  "apkSha256": "10844d2629941afc4daf01aa5d7d9b16c3a8c980880c13909296cfc51c1e9cce",
+  "changelog": "Wajah baru SwadayaTV yang lebih segar, hangat, dan modern: kartu beranda, dock kaca apung, cincin fokus hangat yang lebih mulus tanpa alokasi per frame, ubin aplikasi berwarna kaya, ikon yang presisi di tengah, serta navigasi D-pad dua kolom yang alami. Perbaikan sinkronisasi Subuh (+8 mnt), efisiensi jaringan latar kartu Sepak Bola, dan seluruh antarmuka TV kini konsisten berbahasa Indonesia penuh tanpa mengubah data atau pengaturan tersimpan.",
   "notesUrl": "https://frhnkrnwn.github.io/SwadayaTV/whats-new.html"
 }
