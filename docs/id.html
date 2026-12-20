@@ -3,20 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fdf7f0">
-  <meta name="description" content="SwadayaTV adalah launcher ringan yang bisa disesuaikan untuk Android TV dan Google TV, dengan cuaca, waktu salat, remote ponsel, dan screen saver Globe. Pasang APK siap pakai dari GitHub Releases.">
-  <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
-  <title>SwadayaTV — TV Anda, cara Anda</title>
+  <meta name="theme-color" content="#fff9f2">
+  <meta name="description" content="SwadayaTV adalah beranda ringan dan hangat untuk Android TV serta Google TV, lengkap dengan cuaca BMKG, jadwal salat Kemenag, sepak bola, remote HP di browser, dan screen saver Globe Bumi 3D.">
+  <title>SwadayaTV — TV ruang keluarga, rapi &amp; nyaman</title>
   <link rel="canonical" href="https://frhnkrnwn.github.io/SwadayaTV/docs/id.html">
   <link rel="alternate" hreflang="en" href="index.html">
   <link rel="alternate" hreflang="id" href="id.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SwadayaTV">
-  <meta property="og:title" content="SwadayaTV — Jadikan TV Anda milik Anda">
-  <meta property="og:description" content="Launcher kecil yang bisa diatur untuk Android TV dan Google TV. Satu APK, tanpa komputer.">
+  <meta property="og:title" content="SwadayaTV — TV ruang keluarga, rapi &amp; nyaman">
+  <meta property="og:description" content="Beranda TV mungil di bawah 1 MB untuk Android TV dan Google TV. Aplikasi favorit di depan, tanpa baris iklan, cukup satu APK.">
   <meta property="og:image" content="https://frhnkrnwn.github.io/SwadayaTV/og.jpg">
   <meta property="og:url" content="https://frhnkrnwn.github.io/SwadayaTV/docs/id.html">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
+  <link rel="icon" type="image/x-icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -25,12 +27,14 @@
     <nav class="nav wrap" aria-label="Navigasi utama">
       <a class="brand" href="#top" aria-label="SwadayaTV, kembali ke atas"><img class="brand-logo" src="logo-mark.svg" alt="" aria-hidden="true"><span>SwadayaTV</span></a>
       <div class="nav-links">
+        <a href="#tour">Tur singkat</a>
         <a href="#features">Fitur</a>
         <a href="#globe">Globe</a>
-        <a href="#remote">Remote ponsel</a>
+        <a href="#remote">Remote HP</a>
+        <a href="#install">Pasang</a>
         <a href="../id-whats-new.html">Apa yang baru</a>
         <a href="../id-help.html">Bantuan</a>
-        <a class="nav-download" href="../release/tvhome-latest.apk" download>Unduh →</a>
+        <a class="nav-download" href="../release/tvhome-latest.apk" download>Unduh APK <svg class="ico" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v8M4.5 7.5 8 11l3.5-3.5M3.5 13.5h9"/></svg></a>
       </div>
       <div class="language-switch" aria-label="Bahasa"><a href="index.html" lang="en">EN</a><a href="id.html" lang="id" aria-current="page">ID</a></div>
     </nav>
@@ -38,205 +42,305 @@
 
   <main id="main">
     <div class="hero-shell">
-    <div class="hero wrap">
-      <div class="hero-copy">
-        <span class="eyebrow">Launcher pilihan Anda untuk Android TV</span>
-        <h1>TV Anda.<br><em>Cara Anda.</em></h1>
-        <p class="lead">Aplikasi Anda, hari Anda, dan hal-hal yang penting bagi Anda. Launcher cepat dan personal untuk Android TV dan Google TV—tanpa tumpukan rekomendasi.</p>
-        <div class="actions">
-          <a class="button primary" href="../release/tvhome-latest.apk" download>Unduh launcher-nya <span aria-hidden="true">↓</span></a>
-          <a class="button secondary" href="#features">Jelajahi fiturnya <span aria-hidden="true">↘</span></a>
+      <div class="hero wrap">
+        <div class="hero-copy">
+          <div class="mascot-pill">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M11 4.5 15 8.5M21 4.5 17 8.5" stroke="#b54206" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="4" y="8.5" width="24" height="18" rx="6" fill="#ff9f43" stroke="#b54206" stroke-width="2"/>
+              <rect x="6.8" y="11.2" width="18.4" height="12.6" rx="3.8" fill="#fff9f2"/>
+              <circle cx="12.5" cy="16.5" r="1.3" fill="#2a170a"/>
+              <circle cx="19.5" cy="16.5" r="1.3" fill="#2a170a"/>
+              <circle cx="10.6" cy="18.4" r="1.2" fill="#ffb48a"/>
+              <circle cx="21.4" cy="18.4" r="1.2" fill="#ffb48a"/>
+              <path d="M14 18.8c.6.9 1.3 1.3 2 1.3s1.4-.4 2-1.3" stroke="#2a170a" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M10.5 28.5h11" stroke="#b54206" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span>Beranda mungil yang hangat untuk Android TV &amp; Google TV</span>
+          </div>
+          <h1>TV ruang keluarga,<br><em>rapi &amp; nyaman.</em></h1>
+          <p class="lead">Taruh aplikasi favoritmu paling depan, cek jadwal salat Kemenag, cuaca BMKG, hingga klasemen klub kesayangan dalam sekali lirik&mdash;tanpa baris iklan atau menu berat yang bikin remote tersendat.</p>
+          <div class="actions">
+            <a class="button primary" href="../release/tvhome-latest.apk" download>Unduh launcher sekarang <svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></a>
+            <a class="button secondary" href="#tour">Lihat tur singkat <svg class="ico" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M8.5 4l4 4-4 4"/></svg></a>
+          </div>
+          <p class="hero-note"><strong>Di bawah 1 MB (~910 KB).</strong> Seluruh fitur beranda muat dalam satu APK mungil. Data cuaca, video wallpaper, dan peta Globe hanya diunduh saat kamu benar-benar memakainya.</p>
+          <p class="hero-note"><strong>Tanpa komputer.</strong> Pasang lewat flashdisk, aplikasi Downloader, atau langsung dari HP Android lewat Wi-Fi. Pembaruan berikutnya muncul otomatis di lonceng atau <strong>Pengaturan &rarr; Tentang</strong>.</p>
         </div>
-        <p class="hero-note"><strong>Sekitar 912 KB — tetap di bawah 1 MB.</strong> Itu seluruh launcher, dengan semua fiturnya. Data langsung, seperti cuaca dan peta Globe, hanya diunduh saat digunakan.</p>
-        <p class="hero-note"><strong>Tidak perlu komputer untuk memasang.</strong> Unduh APK di bagian <a class="text-link" href="#install">Pasang</a>, salin ke TV lewat flash drive atau aplikasi Downloader, lalu pilih sebagai Home. Pembaruan ada di Settings → About.</p>
+        <figure class="hero-visual screen">
+          <div class="screen-top"><span class="screen-dots">Tangkapan TV asli</span><span>Xiaomi Mi TV &middot; 1920 &times; 1080</span></div>
+          <a class="image-link" href="home.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh beranda SwadayaTV"><img src="home.jpg" width="1920" height="1080" alt="Beranda SwadayaTV berbahasa Indonesia dengan jam dan sapaan, lima waktu salat, status sistem, cuaca BMKG dengan PM2.5 dan AQI, kartu sepak bola klub favorit, serta ayat Al-Qur'an dan doa harian" fetchpriority="high"></a>
+          <figcaption>Direkam langsung di TV sebenarnya dengan kelima kartu aktif dan seluruh menu berbahasa Indonesia. <a class="text-link" href="home.jpg" target="_blank" rel="noopener">Buka gambar penuh 1920 &times; 1080 <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption>
+        </figure>
       </div>
-      <figure class="hero-visual screen">
-        <div class="screen-top"><span>01 / Layar utama</span><span>Direkam di TV sebenarnya · 1920 × 1080</span></div>
-        <a class="image-link" href="home.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh layar utama"><img src="home.jpg" width="1920" height="1080" alt="Layar utama SwadayaTV berbahasa Indonesia dengan wallpaper foto pribadi: jam dan sapaan, waktu salat, status sistem, cuaca BMKG dengan PM2.5 dan AQI, kartu sepak bola yang mengikuti Chelsea, serta ayat Al-Qur'an dan doa harian" fetchpriority="high"></a>
-        <figcaption>Direkam di TV sebenarnya dengan semua kartu menyala dan lonceng notifikasi dipilih. <a class="text-link" href="home.jpg" target="_blank" rel="noopener">Lihat tangkapan layar penuh 1920 × 1080 ↗</a></figcaption>
-      </figure>
+
+      <div class="proof wrap" aria-label="Sekilas fakta">
+        <div class="proof-item"><strong>~910 KB</strong><span>APK ringan di bawah 1 MB</span></div>
+        <div class="proof-item"><strong>Android 8+</strong><span>Android TV &amp; Google TV</span></div>
+        <div class="proof-item"><strong>7.285</strong><span>kecamatan Indonesia offline</span></div>
+        <div class="proof-item"><strong>0 iklan</strong><span>tanpa baris sponsor</span></div>
+      </div>
     </div>
 
-    <div class="proof wrap" aria-label="Sepintas lalu">
-      <div class="proof-item"><strong>~912 KB</strong><span>ukuran APK launcher</span></div>
-      <div class="proof-item"><strong>Android 8+</strong><span>TV &amp; Google TV</span></div>
-      <div class="proof-item"><strong>6 build</strong><span>satu penyiapan terpandu</span></div>
-      <div class="proof-item"><strong>3 screen saver</strong><span>termasuk planet kita</span></div>
-    </div>
-    </div>
+    <section class="demo-section wrap" id="tour" aria-labelledby="tour-title">
+      <div class="section-intro">
+        <span class="eyebrow">Tur singkat</span>
+        <h2 id="tour-title">Tiga hal yang bikin TV<br><em>terasa lega.</em></h2>
+        <p>Rekaman dan tangkapan asli langsung dari Xiaomi Mi TV&mdash;bukan mockup atau gambar rekayasa.</p>
+      </div>
+      <div class="demo-grid">
+        <article class="demo-card">
+          <div class="demo-media">
+            <video autoplay muted loop playsinline preload="metadata" poster="live-wallpaper-demo.jpg" aria-label="Video wallpaper senja bergerak lembut di belakang kartu beranda SwadayaTV">
+              <source src="live-wallpaper-demo.webm" type="video/webm">
+              <source src="live-wallpaper-demo.mp4" type="video/mp4">
+            </video>
+          </div>
+          <span class="demo-badge">Beranda harian tenang</span>
+          <h3>Semua info penting di satu layar</h3>
+          <p>Jam, tanggal Hijriah, hitung mundur salat, cuaca BMKG &amp; kualitas udara, status sistem, serta dock pilihanmu di atas wallpaper hidup.</p>
+        </article>
+        <article class="demo-card">
+          <div class="demo-media">
+            <a class="image-link" href="app-grid.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh daftar aplikasi"><img src="app-grid.jpg" width="1920" height="1080" loading="lazy" alt="Grid semua aplikasi dengan ubin besar yang diurutkan menurut frekuensi pemakaian"></a>
+          </div>
+          <span class="demo-badge">Fokus remote mulus</span>
+          <h3>Aplikasimu duluan, rapi otomatis</h3>
+          <p>Tekan Bawah dari dock untuk membuka semua aplikasi terurut menurut yang paling sering kamu tonton (5, 6, atau 7 kolom). Tahan OK untuk menyematkan.</p>
+        </article>
+        <article class="demo-card">
+          <div class="demo-media">
+            <a class="image-link" href="screensaver-globe.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh Globe Bumi 3D"><img src="screensaver-globe.jpg" width="1920" height="1080" loading="lazy" alt="Screen saver Globe Bumi 3D waktu nyata dengan batas siang dan malam"></a>
+          </div>
+          <span class="demo-badge">Teman ruang keluarga</span>
+          <h3>Bumi waktu nyata &amp; remote HP</h3>
+          <p>Biarkan TV beristirahat dengan Globe Bumi 3D lengkap garis Maghrib &amp; Subuh, atau buka alamat lokal TV di browser HP untuk mengetik cepat.</p>
+        </article>
+      </div>
+    </section>
 
     <section class="section wrap" id="features" aria-labelledby="features-title">
       <div class="section-intro">
-        <span class="eyebrow">01 / Layar utama yang bermakna</span>
-        <h2 id="features-title">Yang penting,<br><em>di depan mata.</em></h2>
-        <p>Dirancang untuk TV, bukan tampilan ponsel yang diperbesar. Hal penting hanya sejauh satu tekan remote, dan setiap kartu bisa diatur sesuai kebutuhan Anda.</p>
+        <span class="eyebrow">01 / Dirancang untuk remote TV</span>
+        <h2 id="features-title">Yang kamu cari,<br><em>langsung di depan.</em></h2>
+        <p>Dibuat khusus untuk layar TV, bukan tampilan HP yang ditarik lebar. Navigasi D-pad dua kolom terasa alami, dan kartu mana pun bisa dimatikan kalau ingin tampilan makin lapang.</p>
       </div>
       <div class="feature-grid">
         <article class="feature span-two">
-          <div><div class="icon" aria-hidden="true">▦</div><h3>Aplikasi Anda, susunan Anda</h3><p>Atur dock dengan remote TV — dock mulai kosong, jadi barisnya milik Anda sejak aplikasi pertama yang ditambahkan. Tekan Bawah untuk membuka grid semua aplikasi yang diurutkan berdasarkan penggunaan, dengan 5, 6, atau 7 aplikasi per baris. Tekan lama OK untuk menambah, memindahkan, atau menghapus aplikasi.</p></div>
-          <a class="image-link" href="app-grid.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh semua aplikasi"><img src="app-grid.jpg" width="1920" height="1080" loading="lazy" alt="Grid semua aplikasi dengan kartu besar yang mudah dipilih di TV"></a>
+          <div>
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></div>
+            <h3>Aplikasimu, urutanmu</h3>
+            <p>Susun sendiri baris dock dengan remote&mdash;mulai bersih tanpa titipan aplikasi apa pun. Tekan Bawah untuk membuka seluruh aplikasi yang diurutkan menurut pemakaianmu, 5, 6, atau 7 kolom per baris, lengkap dengan kartu warna serasi untuk aplikasi yang tidak punya banner TV. Tahan OK untuk menyematkan, menggeser, atau melepas.</p>
+          </div>
+          <a class="image-link" href="app-grid.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh semua aplikasi"><img src="app-grid.jpg" width="1920" height="1080" loading="lazy" alt="Grid semua aplikasi dengan ubin besar yang mudah dipilih di TV"></a>
         </article>
-        <article class="feature"><div class="icon" aria-hidden="true">◷</div><h3>Waktu, tanggal &amp; salat</h3><p>Jam yang jelas, tanggal Hijriah, lima waktu salat harian, dan hitung mundur salat berikutnya. Zonanya dideteksi dari lokasi TV, atau pilih kecamatan Anda sendiri: seluruh 7.285 kecamatan Indonesia sudah termasuk, bisa dicari dengan nama kecamatan, kabupaten/kota, atau kode pos, dan waktunya memakai jadwal Kemenag yang diambil sekaligus untuk sebulan. Azan dan pengingat awal bisa ditampilkan di atas aplikasi lain.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">☀</div><h3>Cuaca yang terasa hidup</h3><p>Prakiraan cuaca BMKG untuk kota terdekat dengan TV Anda, suhu dan suhu terasa, serta kualitas udara Copernicus (US AQI dan PM2.5) — nama band kesehatannya sekarang tertulis utuh di barisnya sendiri, jadi tidak ada lagi yang terpotong. Hujan, kabut, kilat, dan kabut asap muncul sebentar di layar utama sebelum mereda.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">♫</div><h3>Sedang diputar</h3><p>Saat ada audio diputar, kartu ini jadi pusat kendali musik: sampul, judul dan artis, tombol sebelumnya / putar-jeda / berikutnya / berhenti, dan EQ 12 bar yang bergerak mengikuti musik — dari suara aslinya bila TV mengizinkan Visualizer, animasi bila tidak. Saat pemutaran berhenti, kartunya menyingkir.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">⚽</div><h3>Sepak bola, mengikuti tim Anda</h3><p>Pilih tim favorit — dari logonya — dan kartunya mengikuti tim itu: hitung mundur kick-off, performa terakhir, hasil pertandingan terakhir, dan klasemen dengan tim Anda ter-highlight di posisi aslinya. Data tujuh liga diperbarui tiap 15 menit (ESPN, TheSportsDB, dan ileague.id untuk Liga 1); selama tim Anda bertanding, kartu memeriksa papan skor live ESPN tiap 30 detik, jadi skor dan menitnya nyaris real-time.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">☾</div><h3>Ayat dan doa, setiap hari</h3><p>Kartu Harian memasangkan satu ayat Al-Qur'an dengan satu doa harian. Stoknya besar: 2.494 ayat — teks Arab Tanzil Uthmani dengan terjemahan Kemenag yang utuh, hanya ayat yang muat tampil lengkap di kartu — plus 145 doa dari Hisnul Muslim dan kumpulan lainnya. Hitungan hari yang memilih isinya, jadi seluruh stok terputar: satu ayat baru berulang setelah sekitar 6,8 tahun.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">◉</div><h3>Kenali TV Anda</h3><p>Kecepatan CPU, RAM, penyimpanan, waktu aktif, Wi-Fi, status DNS Pribadi, dan debugging sekilas. Tampilan aplikasi berjalan menunjukkan aplikasi aktif dan memungkinkan Anda menutup atau menyembunyikannya.</p></article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+          <h3>Jam, Hijriah &amp; jadwal salat</h3>
+          <p>Jam jelas, tanggal Hijriah, lima waktu salat Kemenag, dan lencana hitung mundur. Seluruh 7.285 kecamatan Indonesia tersedia offline (cari nama kecamatan, kota/kabupaten, atau kode pos), lengkap opsi Subuh Muhammadiyah (+8 mnt), suara azan, serta pengingat senyap di atas aplikasi apa pun.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></div>
+          <h3>Cuaca BMKG yang terasa hidup</h3>
+          <p>Prakiraan resmi BMKG untuk kotamu, suhu dan suhu terasa, beserta kualitas udara Copernicus (US AQI dan PM2.5) yang ditulis utuh tanpa terpotong. Efek hujan, kabut, kilat, dan asap menyapa sebentar saat kembali ke beranda, lalu tenang agar hemat CPU.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></div>
+          <h3>Sedang diputar</h3>
+          <p>Begitu musik atau audio berjalan, kartu ini menampilkan sampul album, judul lagu, tombol putar/jeda/lompat, serta equalizer 12 bar hangat yang mengikuti irama&mdash;lalu otomatis menyingkir saat pemutaran berhenti.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="12 7.5 15.8 10.2 14.3 14.6 9.7 14.6 8.2 10.2"/><path d="M12 3v4.5M15.8 10.2 20.5 9M14.3 14.6 17.5 19M9.7 14.6 6.5 19M8.2 10.2 3.5 9"/></svg></div>
+          <h3>Sepak bola mengikuti klubmu</h3>
+          <p>Pilih klub favorit dari tujuh liga (termasuk Liga 1) untuk melihat hitung mundur kick-off, performa terakhir, dan klasemen mini. Data disegarkan tiap 5 menit hanya saat beranda tampil, memantau skor langsung tiap 30 detik saat tanding, dan berhenti penuh ketika kamu menonton aplikasi lain.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z"/><path d="M16 4v3M14.5 5.5h3"/></svg></div>
+          <h3>Ayat &amp; doa setiap hari</h3>
+          <p>Kartu Harian memasangkan satu ayat Al-Qur&rsquo;an utuh (2.494 ayat Utsmani beserta terjemahan Kemenag) dan satu doa harian (145 doa pilihan) yang dipisahkan rapi serta di-cache per hari&mdash;baru berulang setelah hampir tujuh tahun.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M8 20.5h8M12 17v3.5M7 11h2.2l1.6-2.5 2.2 4.5 1.5-2H17"/></svg></div>
+          <h3>Kenali kondisi TV-mu</h3>
+          <p>Beban CPU, RAM, ruang simpan, Wi-Fi atau LAN, DNS Pribadi, dan status ADB terlihat sekilas. Tekan Atas melewati bilah atas untuk melihat aplikasi yang berjalan, menutup paksa aplikasi berat, atau menyembunyikan layanan sistem.</p>
+        </article>
         <article class="feature span-two">
-          <div><div class="icon" aria-hidden="true">⇄</div><h3>Lihat ke mana TV Anda terhubung</h3><p>Pemantau lalu lintas jaringan opsional (Pro): aplikasi mana menghubungi server dan negara mana, dengan nama server, protokol, dan data yang digunakan—digambar sebagai rute pada Globe. VPN lokal di TV itu sendiri: tidak ada yang dikirim ke mana pun, tidak ada yang didekripsi, riwayat disimpan 30 menit di memori. Mesin natifnya diunduh dari rilis GitHub versi yang terpasang dan diverifikasi SHA-256 sebelum berjalan, dan pilihan Selalu aktif menyalakannya lagi sendiri setelah TV dimulai ulang.</p></div>
-          <a class="image-link" href="net-traffic.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh lalu lintas jaringan"><img src="net-traffic.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan → Lalu lintas jaringan: koneksi terbaru, masing-masing dengan aplikasi, negara, nama server, dan data"></a>
+          <div>
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.5"/><circle cx="18" cy="17.5" r="2.5"/><path d="M8.5 6.5h5A3.5 3.5 0 0 1 17 10v1.5M15.5 17.5h-5A3.5 3.5 0 0 1 7 14v-1.5"/></svg></div>
+            <h3>Pantau ke mana TV terhubung</h3>
+            <p>Fitur opsional <strong>Pantau jaringan</strong> (Pro): menampilkan aplikasi mana menghubungi server dan negara mana, protokol, serta pemakaian data&mdash;sekaligus menggambar garis rutenya di atas Globe. Berjalan sebagai VPN lokal murni di dalam TV tanpa server luar, tanpa dekripsi, dan hanya menyimpan riwayat 30 menit di memori.</p>
+          </div>
+          <a class="image-link" href="net-traffic.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh Pantau jaringan"><img src="net-traffic.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan Pantau jaringan menampilkan daftar koneksi aplikasi terbaru beserta negara, server, dan ukuran data"></a>
         </article>
-        <article class="feature"><div class="icon" aria-hidden="true">✦</div><h3>Pribadi, tanpa gangguan</h3><p>Foto harian Bing, tujuh wallpaper bawaan, atau foto sendiri (Pro)—dikirim dari HP lewat kode QR. Atau yang bergerak: wallpaper video ambient, pemandangan nyata dan lanskap kartun, semuanya berlisensi bebas, diunduh sekali lalu diputar lokal; berkas video Anda sendiri; atau Ikut cuaca, yang mencocokkan video dengan langit BMKG dan jamnya — pagi cerah, malam hujan. Pilih kartu yang ditampilkan, redupkan wallpaper, atur jam, dan sesuaikan notifikasi — semuanya di Pengaturan TV.</p><video autoplay muted loop playsinline preload="metadata" poster="live-wallpaper-demo.jpg" style="width:100%;height:auto;border:1px solid var(--line);border-radius:7px;margin-top:14px" aria-label="Layar utama dengan wallpaper video langsung yang berjalan di balik kartu-kartu"><source src="live-wallpaper-demo.webm" type="video/webm"><source src="live-wallpaper-demo.mp4" type="video/mp4"></video></article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 15.5-4.8-4.5L7 20"/></svg></div>
+          <h3>Wallpaper hangat, foto atau hidup</h3>
+          <p>Pilih foto lanskap harian Bing, tujuh foto bawaan, koleksi video wallpaper hidup gratis (termasuk mode <em>Ikut cuaca</em> yang menyesuaikan langit BMKG pagi hingga malam), atau kirim foto/video milikmu sendiri dari HP (Pro).</p>
+          <video class="demo-vid" autoplay muted loop playsinline preload="metadata" poster="live-wallpaper-demo.jpg" aria-label="Beranda dengan video wallpaper hidup berputar lembut di belakang kartu"><source src="live-wallpaper-demo.webm" type="video/webm"><source src="live-wallpaper-demo.mp4" type="video/mp4"></video>
+        </article>
         <article class="feature span-two">
-          <div><div class="icon" aria-hidden="true">◎</div><h3>Pemetaan Tombol <span class="new-tag">Baru</span></h3><p>Pengaturan → Button Mapper: beri tombol remote mana pun tindakan baru untuk tekan sekali, dua kali, atau lama: buka aplikasi, pengaturan Android atau TV Home, screen saver, tidur, menu daya, tangkapan layar, senyap, atau volume. Tekan tombol itu untuk menambahkannya. Berfungsi meski debugging USB dimatikan; tombol panah dan OK tetap seperti biasa.</p></div>
-          <a class="image-link" href="button-mapper.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh Pemetaan Tombol"><img src="button-mapper.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan → Button Mapper: tombol Merah (183) dan Hijau (184), masing-masing membuka aplikasi, dengan Tambah tombol dan pilihan waktu"></a>
+          <div>
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="4"/><circle cx="12" cy="8.5" r="2.2"/><path d="M9.5 14.5h1M13.5 14.5h1M9.5 17.5h1M13.5 17.5h1"/></svg></div>
+            <h3>Pemetaan tombol <span class="new-tag">Bawaan</span></h3>
+            <p>Ubah fungsi tombol ekstra di remote untuk tekan sekali, dua kali, atau tahan lama: langsung buka aplikasi favorit, pindah masukan HDMI, nyalakan screen saver, tidurkan TV, ambil tangkapan layar, atau atur volume. Jalan tanpa debugging USB, sementara tombol arah dan OK tetap aman.</p>
+          </div>
+          <a class="image-link" href="button-mapper.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh Pemetaan tombol"><img src="button-mapper.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan Pemetaan tombol menampilkan tombol Merah dan Hijau dengan aksi kustom"></a>
         </article>
-        <article class="feature"><div class="icon" aria-hidden="true">↗</div><h3>Pintasan berguna</h3><p>Tekan lama OK pada gear Pengaturan untuk memulai screen saver, mengatur timer tidur, tidur, mulai ulang, atau mematikan TV (mulai ulang dan matikan meminta konfirmasi dulu). Menu Input untuk HDMI, AV, dan TV Langsung; lonceng untuk pembaruan launcher dan Play Store, perangkat, serta memori rendah; peringatan koneksi; dan overlay info di atas aplikasi lain — pil kecepatan jaringan, waktu aktif, dan jam, masing-masing dengan sakelar dan posisi kiri, tengah, atau kanan sendiri-sendiri.</p></article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5.5 13h5.5l-1 8.5L18.5 11H13l0-8.5Z"/></svg></div>
+          <h3>Pintasan cepat &amp; pil info</h3>
+          <p>Tahan OK pada ikon roda gigi Pengaturan untuk memulai screen saver, timer tidur (30&ndash;120 mnt), tidur sekarang, mulai ulang, atau matikan TV. Tersedia juga pemilih HDMI/AV serta pil kecepatan jaringan, waktu aktif, dan jam di atas aplikasi lain.</p>
+        </article>
       </div>
     </section>
 
     <section class="section globe-band" id="globe" aria-labelledby="globe-title"><div class="wrap">
       <div class="showcase">
         <figure class="media">
-          <a class="image-link" href="screensaver-globe.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh screen saver Globe"><img src="screensaver-globe.jpg" width="1920" height="1080" loading="lazy" alt="Globe Bumi waktu nyata dengan kira-kira dua pertiga dalam siang hari melintasi Amerika Selatan, Atlantik dan Afrika Barat, serta malam di Afrika Timur dan Jazirah Arab"></a>
-          <figcaption>Kira-kira dua pertiga Globe yang terlihat dalam siang hari, direkam di TV. Setiap lapisan bisa dinyalakan secara terpisah. <a class="text-link" href="screensaver-globe.jpg" target="_blank" rel="noopener">Lihat tangkapan penuh ↗</a></figcaption>
+          <a class="image-link" href="screensaver-globe.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh screen saver Globe"><img src="screensaver-globe.jpg" width="1920" height="1080" loading="lazy" alt="Globe Bumi waktu nyata dengan cahaya siang di Amerika Selatan dan Atlantik serta malam di Afrika Timur dan Jazirah Arab"></a>
+          <figcaption>Cahaya siang dan lampu kota waktu nyata yang direkam di TV. Tiap lapisan punya sakelar sendiri. <a class="text-link" href="screensaver-globe.jpg" target="_blank" rel="noopener">Lihat gambar penuh <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption>
         </figure>
         <div>
-          <span class="eyebrow">02 / Dunia yang bergerak</span>
-          <h2 id="globe-title">Bumi seperti<br><em>sekarang.</em></h2>
-          <p class="section-copy">Lihat Bumi sesuai orientasi dan cahaya matahari sebenarnya. Ikuti garis Maghrib dan Subuh, Makkah dan kiblat Anda, cahaya kota, pantulan matahari, aurora, gempa bumi, suntingan peta langsung, dan orbit sebenarnya ISS, Tiangong, serta Hubble.</p>
-          <p class="section-copy">Kenapa bentuknya globe? Karena semua ini memang tidak datar. Garis antara siang dan malam adalah lingkaran sungguhan yang menyapu planet seiring Bumi berputar — dan garis Maghrib serta Subuh adalah geometri yang sama, digambar dari posisi matahari yang sebenarnya dan dihitung ulang setiap detik. Kiblat adalah arah lingkaran besar, satelit terbang di orbit sebenarnya, dan gempa terjadi di mana-mana pada saat yang bersamaan; dipaksakan ke peta datar, semuanya melengkung menyimpang. Di globe, tampilannya adalah Bumi apa adanya saat ini juga — screen saver yang sekaligus alat pantau yang hidup.</p>
-          <ul class="pill-list" aria-label="Lapisan Globe pilihan"><li>Matahari &amp; Bulan</li><li>Bintang sebenarnya</li><li>109 objek Messier</li><li>Awan</li><li>Angin</li><li>Sorotan negara</li><li>Salju &amp; es laut</li><li>Rute internet</li></ul>
-          <p class="muted-note">Pilih orbit kamera 2 menit atau rotasi Bumi waktu nyata; putar tampilan dengan remote TV. Katalog langit dan beberapa lapisan lain diunduh saat pertama kali digunakan, lalu tersedia offline. Visual bergerak yang redup membantu mengurangi risiko image burn-in di layar.</p>
-          <div class="inline-links"><a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md#globe">Jelajahi setiap lapisan ↗</a></div>
+          <span class="eyebrow">02 / Screen saver</span>
+          <h2 id="globe-title">Bumi apa adanya,<br><em>detik ini juga.</em></h2>
+          <p class="section-copy">Saksikan Bumi berputar di bawah sinar matahari sebenarnya. Ikuti sapuan garis Maghrib dan Subuh waktu nyata, Makkah dan lengkung kiblat dari kotamu, lampu kota malam, kilau matahari di laut, aurora, gempa hari ini, suntingan OpenStreetMap, serta orbit asli ISS, Tiangong, dan Hubble.</p>
+          <p class="section-copy">Karena lingkaran senja, arah kiblat, dan lintasan satelit bekerja di permukaan bola&mdash;bukan peta datar&mdash;melihatnya langsung sebagai globe 3D membuat semuanya tampak wajar sekaligus menjaga panel TV tetap aman dari bayangan statis (burn-in).</p>
+          <ul class="pill-list" aria-label="Lapisan Globe opsional"><li>Matahari &amp; Bulan</li><li>Bintang asli</li><li>109 objek Messier</li><li>Awan</li><li>Angin</li><li>Sorotan negara</li><li>Salju &amp; es laut</li><li>Rute internet</li></ul>
+          <p class="muted-note">Putar sudut pandang dengan tombol arah remote, atau pilih orbit kamera 2 menit maupun rotasi Bumi waktu nyata. Peta tersimpan offline setelah dipakai pertama kali.</p>
+          <div class="inline-links"><a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md#globe">Pelajari semua lapisan Globe <svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></div>
         </div>
       </div>
       <div class="mini-gallery">
-        <figure><a class="image-link" href="screensaver-prayer.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh screen saver waktu salat"><img src="screensaver-prayer.jpg" width="1920" height="1080" loading="lazy" alt="Screen saver waktu salat dengan tanggal, tanggal Hijriah, jam, dan waktu salat"></a><figcaption><strong>Waktu salat.</strong> Jam besar, tanggal, tanggal Hijriah, dan waktu salat hari ini. <a class="text-link" href="screensaver-prayer.jpg" target="_blank" rel="noopener">Lihat tangkapan penuh ↗</a></figcaption></figure>
-        <figure><a class="image-link" href="screensaver-log.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh screen saver log langsung"><img src="screensaver-log.jpg" width="1920" height="1080" loading="lazy" alt="Screen saver log langsung dengan pesan sistem di latar hitam"></a><figcaption><strong>Log langsung.</strong> Pesan sistem TV yang bergerak perlahan di latar hitam. <a class="text-link" href="screensaver-log.jpg" target="_blank" rel="noopener">Lihat tangkapan penuh ↗</a></figcaption></figure>
+        <figure><a class="image-link" href="screensaver-prayer.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh screen saver Waktu salat"><img src="screensaver-prayer.jpg" width="1920" height="1080" loading="lazy" alt="Screen saver Waktu salat dengan jam besar, tanggal Masehi dan Hijriah, serta jadwal lima waktu"></a><figcaption><strong>Waktu salat.</strong> Jam besar, tanggal Masehi &amp; Hijriah, serta lima waktu salat hari ini yang bergeser halus di latar hitam. <a class="text-link" href="screensaver-prayer.jpg" target="_blank" rel="noopener">Gambar penuh <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
+        <figure><a class="image-link" href="screensaver-log.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh screen saver Log langsung"><img src="screensaver-log.jpg" width="1920" height="1080" loading="lazy" alt="Screen saver Log langsung menampilkan catatan sistem TV di latar hitam"></a><figcaption><strong>Log langsung.</strong> Catatan sistem TV waktu nyata yang mengalir lembut di atas latar gelap pekat. <a class="text-link" href="screensaver-log.jpg" target="_blank" rel="noopener">Gambar penuh <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
       </div>
     </div></section>
 
     <section class="section wrap" id="remote" aria-labelledby="remote-title">
       <div class="showcase reverse">
         <div>
-          <span class="eyebrow">03 / Di ponsel Anda</span>
-          <h2 id="remote-title">Remote kedua<br><em>di tangan Anda.</em></h2>
-          <p class="section-copy">Buka alamat lokal SwadayaTV di browser ponsel dan pasangkan sekali dengan PIN 6 digit yang tampil di TV. Lima tab — Remote, TV, Aplikasi, Berkas, Pengaturan: geser untuk navigasi, mengetik, mengontrol media dan volume, mengelola aplikasi serta dock, mengubah pengaturan, mengirim pesan atau tautan, dan memindahkan file ke atau dari TV. Anda juga bisa menonton layar TV secara langsung dari HP, berbicara dalam Bahasa Indonesia — ucapkan "buka YouTube" untuk membuka aplikasi, ucapan lain menjadi teks ketikan — mematikan aplikasi satu per satu, dan memilih tim sepak bola dari logonya.</p>
-          <p class="muted-note">Di Wi-Fi yang sama, buka <code>http://&lt;IP TV&gt;:8486</code>. Beberapa kontrol memerlukan debugging USB; remote dasar dan fitur lain tetap berfungsi saat debugging dimatikan. Gunakan layanan lokal ini di jaringan yang tepercaya.</p>
-          <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md#phone-remote">Lihat kemampuan remote ponsel ↗</a>
+          <span class="eyebrow">03 / Remote HP lewat browser</span>
+          <h2 id="remote-title">Remote kedua sudah<br><em>ada di genggamanmu.</em></h2>
+          <p class="section-copy">Buka <code>http://&lt;IP TV&gt;:8486</code> di browser HP pada Wi-Fi yang sama, lalu pasangkan sekali memakai PIN 6 digit di layar TV&mdash;tanpa perlu memasang aplikasi di HP. Lima tab rapi memudahkanmu menggeser D-pad, mengetik atau berbicara Bahasa Indonesia (&ldquo;buka YouTube&rdquo;), mengatur volume, merapikan dock, mengirim tautan atau pesan ke TV, hingga mengunggah berkas dan wallpaper.</p>
+          <p class="muted-note">Navigasi dasar, buka aplikasi, kirim berkas, dan pengaturan tetap jalan meski debugging USB mati; ketikan di dalam aplikasi lain dan tangkapan layar langsung aktif bila debugging dinyalakan. Gunakan di Wi-Fi rumah yang tepercaya.</p>
+          <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md#phone-remote">Lihat semua kemampuan remote HP <svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>
         </div>
         <figure class="media">
-          <a class="image-link" href="remote-home.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh remote ponsel"><img src="remote-home.jpg" width="1080" height="2376" loading="lazy" alt="Tab Kontrol dengan pad geser, Kembali, Home, pemutaran, volume, keyboard, dan tangkapan layar" style="width:min(100%, 430px); margin-inline:auto"></a>
-          <figcaption style="text-align:center"><strong>Tab Kontrol.</strong> Geser untuk navigasi; tidak perlu aplikasi ponsel. <a class="text-link" href="remote-home.jpg" target="_blank" rel="noopener">Lihat tangkapan penuh ↗</a></figcaption>
+          <a class="image-link" href="remote-home.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh tab Remote di HP"><img src="remote-home.jpg" width="1080" height="2376" loading="lazy" alt="Tab Remote di HP dengan D-pad, tombol suara, kontrol media, volume dan keyboard" style="width:min(100%, 420px); margin-inline:auto"></a>
+          <figcaption style="text-align:center"><strong>Tab Remote.</strong> Langsung jalan di browser HP tanpa pasang aplikasi. <a class="text-link" href="remote-home.jpg" target="_blank" rel="noopener">Buka gambar penuh <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption>
         </figure>
       </div>
-      <h3 class="gallery-heading">Empat tab lainnya <span>↘</span></h3>
-      <p class="muted-note">Pilih tangkapan layar untuk melihat tampilan ponsel sepenuhnya.</p>
+      <h3 class="gallery-heading">Empat tab lainnya <span><svg class="ico" width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 5.5v6h-6"/></svg></span></h3>
+      <p class="muted-note">Ketuk gambar mana pun untuk melihat tangkapan layar HP secara utuh.</p>
       <div class="remote-gallery">
-        <figure><a class="image-link" href="remote-tv.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh tab TV"><img src="remote-tv.jpg" width="1080" height="2376" loading="lazy" alt="Tab TV dengan Sedang Diputar, waktu salat, detail sistem, kontrol daya dan input, serta Kirim ke TV"></a><figcaption><strong>TV.</strong> Apa yang diputar, waktu berikutnya, dan kontrol TV. <a class="text-link" href="remote-tv.jpg" target="_blank" rel="noopener">Tampilan penuh ↗</a></figcaption></figure>
-        <figure><a class="image-link" href="remote-apps.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh tab Aplikasi"><img src="remote-apps.jpg" width="1080" height="2376" loading="lazy" alt="Tab Aplikasi dengan penyuntingan dock dan daftar aplikasi berdasarkan frekuensi penggunaan"></a><figcaption><strong>Aplikasi.</strong> Sunting dock dan lihat semua aplikasi. <a class="text-link" href="remote-apps.jpg" target="_blank" rel="noopener">Tampilan penuh ↗</a></figcaption></figure>
-        <figure><a class="image-link" href="remote-settings.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh tab Pengaturan"><img src="remote-settings.jpg" width="1080" height="2376" loading="lazy" alt="Tab Pengaturan dengan format jam, jumlah aplikasi per baris, sakelar kartu, peredupan, dan pilihan wallpaper"></a><figcaption><strong>Pengaturan.</strong> Sesuaikan layar utama lewat ponsel. <a class="text-link" href="remote-settings.jpg" target="_blank" rel="noopener">Tampilan penuh ↗</a></figcaption></figure>
-        <figure><a class="image-link" href="remote-files.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan layar penuh tab File"><img src="remote-files.jpg" width="1080" height="2376" loading="lazy" alt="Tab File dengan penyimpanan internal dan folder Wallpaper"></a><figcaption><strong>File.</strong> Lihat penyimpanan dan folder wallpaper. <a class="text-link" href="remote-files.jpg" target="_blank" rel="noopener">Tampilan penuh ↗</a></figcaption></figure>
+        <figure><a class="image-link" href="remote-tv.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh tab TV"><img src="remote-tv.jpg" width="1080" height="2376" loading="lazy" alt="Tab TV dengan Sedang diputar, jadwal salat, status sistem, daya dan Kirim ke TV"></a><figcaption><strong>TV.</strong> Media, jadwal salat, timer tidur &amp; Kirim ke TV. <a class="text-link" href="remote-tv.jpg" target="_blank" rel="noopener">Penuh <svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
+        <figure><a class="image-link" href="remote-apps.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh tab Aplikasi"><img src="remote-apps.jpg" width="1080" height="2376" loading="lazy" alt="Tab Aplikasi untuk menyusun dock dan membuka aplikasi"></a><figcaption><strong>Aplikasi.</strong> Atur susunan dock dan buka aplikasi. <a class="text-link" href="remote-apps.jpg" target="_blank" rel="noopener">Penuh <svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
+        <figure><a class="image-link" href="remote-settings.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh tab Pengaturan"><img src="remote-settings.jpg" width="1080" height="2376" loading="lazy" alt="Tab Pengaturan untuk jam, kolom aplikasi, sakelar kartu dan wallpaper"></a><figcaption><strong>Pengaturan.</strong> Pilih kecamatan, klub bola &amp; wallpaper. <a class="text-link" href="remote-settings.jpg" target="_blank" rel="noopener">Penuh <svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
+        <figure><a class="image-link" href="remote-files.jpg" target="_blank" rel="noopener" aria-label="Buka tangkapan penuh tab File"><img src="remote-files.jpg" width="1080" height="2376" loading="lazy" alt="Tab File untuk menjelajahi ruang simpan TV dan folder Wallpaper"></a><figcaption><strong>File.</strong> Kirim berkas dan wallpaper lewat Wi-Fi. <a class="text-link" href="remote-files.jpg" target="_blank" rel="noopener">Penuh <svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
       </div>
     </section>
 
     <section class="section screens-band" id="screens" aria-labelledby="captures-title"><div class="wrap">
-      <div class="section-intro"><span class="eyebrow">04 / Lihat lebih dekat</span><h2 id="captures-title">Jelajahi setiap <em>detail.</em></h2><p>Tangkapan layar penuh 1920 × 1080 dari TV sebenarnya. Buka gambar mana pun untuk melihat semuanya—tidak ada yang terpotong.</p></div>
+      <div class="section-intro"><span class="eyebrow">04 / Tangkapan layar jujur</span><h2 id="captures-title">Setiap layar,<br><em>utuh apa adanya.</em></h2><p>Tangkapan asli 1920 &times; 1080 langsung dari TV. Buka gambar mana pun untuk melihat detailnya tanpa dipotong.</p></div>
       <div class="capture-gallery">
-        <figure><a class="image-link" href="running-apps.jpg" target="_blank" rel="noopener"><img src="running-apps.jpg" width="1920" height="1080" loading="lazy" alt="Tampilan aplikasi berjalan dengan kartu aplikasi TV"></a><figcaption><strong>Aplikasi berjalan</strong><span>Lihat yang sedang terbuka</span></figcaption></figure>
-        <figure><a class="image-link" href="running-apps-hide.jpg" target="_blank" rel="noopener"><img src="running-apps-hide.jpg" width="1920" height="1080" loading="lazy" alt="Menu tekan lama OK untuk aplikasi berjalan, dengan pilihan sembunyikan, tutup dan buka"></a><figcaption><strong>Tindakan aplikasi</strong><span>Tekan lama OK untuk pilihan</span></figcaption></figure>
-        <figure><a class="image-link" href="dock-reorder.jpg" target="_blank" rel="noopener"><img src="dock-reorder.jpg" width="1920" height="1080" loading="lazy" alt="Menu tekan lama OK untuk aplikasi dalam dock, termasuk memindahkan dan menghapus dari dock"></a><figcaption><strong>Kontrol dock</strong><span>Atur dengan remote</span></figcaption></figure>
-        <figure><a class="image-link" href="quick-actions.jpg" target="_blank" rel="noopener"><img src="quick-actions.jpg" width="1920" height="1080" loading="lazy" alt="Menu tindakan cepat di bawah gear Pengaturan: mulai screen saver, timer tidur, tidur sekarang, mulai ulang dan matikan"></a><figcaption><strong>Tindakan cepat</strong><span>Tekan lama OK pada gear</span></figcaption></figure>
-        <figure><a class="image-link" href="button-mapper.jpg" target="_blank" rel="noopener"><img src="button-mapper.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan → Button Mapper: tombol Merah (183) dan Hijau (184) dengan tindakannya, Tambah tombol, Tambah tombol Kembali dan pilihan waktu"></a><figcaption><strong>Pemetaan Tombol</strong><span>Tindakan baru untuk tombol</span></figcaption></figure>
-        <figure><a class="image-link" href="button-mapper-button.jpg" target="_blank" rel="noopener"><img src="button-mapper-button.jpg" width="1920" height="1080" loading="lazy" alt="Halaman tombol Merah (183): tekan sekali membuka aplikasi, tekan dua kali dan tekan lama Normal, serta Hapus tombol ini"></a><figcaption><strong>Tekanan tombol</strong><span>Sekali, dua kali, dan lama</span></figcaption></figure>
-        <figure><a class="image-link" href="button-mapper-actions.jpg" target="_blank" rel="noopener"><img src="button-mapper-actions.jpg" width="1920" height="1080" loading="lazy" alt="Tindakan untuk satu tekan: Input, Mulai screen saver, Tidur, Menu cepat, Ambil tangkapan layar dan lain-lain"></a><figcaption><strong>Tindakan tombol</strong><span>Aplikasi, pengaturan, screen saver…</span></figcaption></figure>
-        <figure><a class="image-link" href="net-traffic.jpg" target="_blank" rel="noopener"><img src="net-traffic.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan → Lalu lintas jaringan: Hentikan tangkapan, Kosongkan riwayat dan koneksi terkini, setiap satu dengan aplikasi, negara, nama server dan data"></a><figcaption><strong>Lalu lintas jaringan</strong><span>Ke mana aplikasi terhubung</span></figcaption></figure>
-        <figure><a class="image-link" href="net-traffic-detail.jpg" target="_blank" rel="noopener"><img src="net-traffic-detail.jpg" width="1920" height="1080" loading="lazy" alt="Detail satu koneksi: aplikasi, paket, server, alamat, protokol, permintaan, negara, waktu dan data"></a><figcaption><strong>Detail koneksi</strong><span>Server, paket, data</span></figcaption></figure>
-        <figure><a class="image-link" href="net-traffic-globe.jpg" target="_blank" rel="noopener"><img src="net-traffic-globe.jpg" width="1920" height="1080" loading="lazy" alt="Screen saver Globe dengan rute bertitik cyan melengkung dari Indonesia ke Eropa, Amerika Serikat dan Australia, serta Lalu lintas jaringan di petunjuk"></a><figcaption><strong>Rute pada Globe</strong><span>Dari kota Anda ke setiap negara</span></figcaption></figure>
-        <figure><a class="image-link" href="settings.jpg" target="_blank" rel="noopener"><img src="settings.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan launcher: bagian Beranda dengan jam, nama pengguna, aplikasi per baris, dan sakelar kartu"></a><figcaption><strong>Pengaturan</strong><span>Sesuaikan layar utama</span></figcaption></figure>
-        <figure><a class="image-link" href="wallpapers.jpg" target="_blank" rel="noopener"><img src="wallpapers.jpg" width="1920" height="1080" loading="lazy" alt="Pemilih wallpaper dengan latar bawaan dan pratinjau"></a><figcaption><strong>Wallpaper</strong><span>Pratinjau sebelum memilih</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-weather.jpg" target="_blank" rel="noopener"><img src="settings-weather.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan cuaca termasuk prakiraan, kualitas udara, dan efek cuaca"></a><figcaption><strong>Cuaca</strong><span>Prakiraan dan suasana</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-prayer.jpg" target="_blank" rel="noopener"><img src="settings-prayer.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan waktu salat dengan zona, pengingat, dan pilihan azan"></a><figcaption><strong>Waktu salat</strong><span>Zona dan pengingat</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-notifications.jpg" target="_blank" rel="noopener"><img src="settings-notifications.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan notifikasi untuk pembaruan launcher dan peringatan TV"></a><figcaption><strong>Notifikasi</strong><span>Pilih yang ditampilkan</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-overlay.jpg" target="_blank" rel="noopener"><img src="settings-overlay.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan overlay info: tiap pil — kecepatan jaringan, waktu aktif, jam — dengan sakelar dan posisinya sendiri"></a><figcaption><strong>Bar info</strong><span>Info di atas aplikasi</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-screensaver.jpg" target="_blank" rel="noopener"><img src="settings-screensaver.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan screen saver dengan pilihan, mulai sekarang, dan lapisan Globe"></a><figcaption><strong>Screen saver</strong><span>Pilih dan pratinjau</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-globe-layers.jpg" target="_blank" rel="noopener"><img src="settings-globe-layers.jpg" width="1920" height="1080" loading="lazy" alt="Sakelar lapisan screen saver Globe di Pengaturan"></a><figcaption><strong>Lapisan Globe</strong><span>Nyalakan atau matikan tampilan</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-about.jpg" target="_blank" rel="noopener"><img src="settings-about.jpg" width="1920" height="1080" loading="lazy" alt="Halaman Tentang dengan versi 1.2.17, waktu terpasang, ukuran APK, dan bagian Aktivasi berisi kode perangkat TV"></a><figcaption><strong>Tentang</strong><span>Versi dan pembaruan</span></figcaption></figure>
+        <figure><a class="image-link" href="running-apps.jpg" target="_blank" rel="noopener"><img src="running-apps.jpg" width="1920" height="1080" loading="lazy" alt="Tampilan Aplikasi berjalan beserta pemakaian memori tiap aplikasi"></a><figcaption><strong>Aplikasi berjalan</strong><span>Memori &amp; proses aktif</span></figcaption></figure>
+        <figure><a class="image-link" href="running-apps-hide.jpg" target="_blank" rel="noopener"><img src="running-apps-hide.jpg" width="1920" height="1080" loading="lazy" alt="Menu tahan OK pada aplikasi berjalan untuk tutup paksa atau sembunyikan"></a><figcaption><strong>Opsi aplikasi aktif</strong><span>Tahan OK untuk tutup/sembunyi</span></figcaption></figure>
+        <figure><a class="image-link" href="dock-reorder.jpg" target="_blank" rel="noopener"><img src="dock-reorder.jpg" width="1920" height="1080" loading="lazy" alt="Menu tahan OK pada aplikasi di dock untuk memindahkan atau melepas"></a><figcaption><strong>Susun dock</strong><span>Geser dengan panah &amp; OK</span></figcaption></figure>
+        <figure><a class="image-link" href="quick-actions.jpg" target="_blank" rel="noopener"><img src="quick-actions.jpg" width="1920" height="1080" loading="lazy" alt="Menu tindakan cepat saat menahan OK di ikon roda gigi"></a><figcaption><strong>Tindakan cepat</strong><span>Tahan OK pada roda gigi</span></figcaption></figure>
+        <figure><a class="image-link" href="button-mapper.jpg" target="_blank" rel="noopener"><img src="button-mapper.jpg" width="1920" height="1080" loading="lazy" alt="Daftar tombol remote yang dipetakan di Pengaturan"></a><figcaption><strong>Pemetaan tombol</strong><span>Pintasan remote kustom</span></figcaption></figure>
+        <figure><a class="image-link" href="button-mapper-button.jpg" target="_blank" rel="noopener"><img src="button-mapper-button.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan tekan sekali, dua kali, dan tahan lama untuk satu tombol"></a><figcaption><strong>Jenis tekanan</strong><span>Sekali, dua kali &amp; tahan</span></figcaption></figure>
+        <figure><a class="image-link" href="button-mapper-actions.jpg" target="_blank" rel="noopener"><img src="button-mapper-actions.jpg" width="1920" height="1080" loading="lazy" alt="Daftar aksi untuk tombol remote"></a><figcaption><strong>Pilihan aksi tombol</strong><span>Aplikasi, masukan, tidur</span></figcaption></figure>
+        <figure><a class="image-link" href="net-traffic.jpg" target="_blank" rel="noopener"><img src="net-traffic.jpg" width="1920" height="1080" loading="lazy" alt="Pantau jaringan menampilkan daftar koneksi aplikasi terkini"></a><figcaption><strong>Pantau jaringan</strong><span>Tujuan koneksi aplikasi</span></figcaption></figure>
+        <figure><a class="image-link" href="net-traffic-detail.jpg" target="_blank" rel="noopener"><img src="net-traffic-detail.jpg" width="1920" height="1080" loading="lazy" alt="Rincian satu koneksi menampilkan paket, server, protokol dan ukuran data"></a><figcaption><strong>Rincian koneksi</strong><span>Server, protokol &amp; data</span></figcaption></figure>
+        <figure><a class="image-link" href="net-traffic-globe.jpg" target="_blank" rel="noopener"><img src="net-traffic-globe.jpg" width="1920" height="1080" loading="lazy" alt="Globe menampilkan lengkung rute koneksi dari Indonesia ke berbagai negara"></a><figcaption><strong>Rute pada Globe</strong><span>Garis koneksi dari kotamu</span></figcaption></figure>
+        <figure><a class="image-link" href="settings.jpg" target="_blank" rel="noopener"><img src="settings.jpg" width="1920" height="1080" loading="lazy" alt="Layar Pengaturan SwadayaTV berbahasa Indonesia"></a><figcaption><strong>Pengaturan</strong><span>Kartu, jam &amp; kolom aplikasi</span></figcaption></figure>
+        <figure><a class="image-link" href="wallpapers.jpg" target="_blank" rel="noopener"><img src="wallpapers.jpg" width="1920" height="1080" loading="lazy" alt="Pemilih wallpaper dengan pratinjau langsung"></a><figcaption><strong>Wallpaper</strong><span>Pratinjau langsung saat pilih</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-weather.jpg" target="_blank" rel="noopener"><img src="settings-weather.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan cuaca BMKG dan efek cuaca"></a><figcaption><strong>Cuaca</strong><span>Kota BMKG &amp; efek langit</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-prayer.jpg" target="_blank" rel="noopener"><img src="settings-prayer.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan waktu salat dengan kecamatan, Subuh +8 mnt dan azan"></a><figcaption><strong>Waktu salat</strong><span>Kecamatan, azan &amp; pengingat</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-notifications.jpg" target="_blank" rel="noopener"><img src="settings-notifications.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan notifikasi lonceng untuk pembaruan, HDMI, Bluetooth dan memori"></a><figcaption><strong>Notifikasi</strong><span>Atur isi lonceng TV</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-overlay.jpg" target="_blank" rel="noopener"><img src="settings-overlay.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan pil overlay info kecepatan jaringan, waktu aktif dan jam"></a><figcaption><strong>Overlay info</strong><span>Pil kecepatan, aktif &amp; jam</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-screensaver.jpg" target="_blank" rel="noopener"><img src="settings-screensaver.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan screen saver dan tombol Mulai sekarang"></a><figcaption><strong>Screen saver</strong><span>Pilih &amp; uji seketika</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-about.jpg" target="_blank" rel="noopener"><img src="settings-about.jpg" width="1920" height="1080" loading="lazy" alt="Layar Tentang dengan versi, periksa pembaruan dan aktivasi Pro offline"></a><figcaption><strong>Tentang &amp; pembaruan</strong><span>Cek OTA &amp; aktivasi</span></figcaption></figure>
       </div>
     </div></section>
 
     <section class="small-section wrap" aria-labelledby="more-title">
-      <span class="eyebrow">Dirancang untuk penggunaan harian</span>
-      <h2 id="more-title">Detail itu <em>penting.</em></h2>
+      <span class="eyebrow">Dibuat untuk dipakai tiap hari</span>
+      <h2 id="more-title">Detail kecil yang <em>terasa bedanya.</em></h2>
       <ul class="check-grid">
-        <li>Status koneksi langsung dan banner di atas aplikasi saat Wi-Fi berubah.</li>
-        <li>Pilihan terakhir di layar utama dan susunan dock diingat setelah TV dimulai ulang.</li>
-        <li>Aplikasi diurutkan berdasarkan penggunaan untuk grid, dengan pilihan aplikasi yang dikecualikan dari hitungan.</li>
-        <li>Format jam, zona salat, lokasi, peringatan, dan kartu bisa diubah langsung di TV.</li>
-        <li>Pratinjau wallpaper, foto sendiri, dan efek cuaca yang berhenti bergerak setelah mereda.</li>
-        <li>Pil opsional untuk kecepatan jaringan, waktu aktif, dan jam di atas aplikasi — masing-masing dengan sakelar dan posisinya sendiri.</li>
-        <li>Lapisan Globe mengambil data langsung hanya saat screen saver berjalan; data tersimpan berfungsi offline.</li>
-        <li>Notifikasi pembaruan di TV, dan pembaruan bisa dipasang dari Settings → About.</li>
-        <li>Pemilih DNS Pribadi di TV: 12 penyedia DNS terenkripsi, Otomatis, atau Nonaktif, berlaku untuk semua aplikasi.</li>
-        <li>Aktivasi Pro sepenuhnya offline: kode pendek 8 karakter, kode kata pilihan Anda sendiri, atau token panjang — dibayar via QRIS, diperiksa oleh TV itu sendiri.</li>
-        <li>Kartu beranda merespons remote: tekan OK pada sebuah kartu untuk menyegarkan kartu itu saja, atau tahan OK untuk membuka Pengaturan di bagian yang terkait dengan kartu itu.</li>
-        <li>Penjaga aksesibilitas (Pengaturan → Lainnya, hanya bila kamu aktifkan): sebagian TV diam-diam mematikan layanan aksesibilitas launcher — layanan di balik tombol Kembali dan Beranda pada remote HP — dan penjaga ini memulihkannya, tanpa menyentuh layanan aplikasi lain.</li>
+        <li>Banner pemberitahuan langsung muncul di atas aplikasi saat Wi-Fi terputus atau kehilangan internet.</li>
+        <li>Urutan dock dan posisi fokus terakhir selalu diingat meski TV dimatikan dan dinyalakan ulang.</li>
+        <li>Cincin fokus kaca hangat bergerak mulus tanpa alokasi objek per frame, ringan bahkan di TV RAM 1 GB.</li>
+        <li>Daftar semua aplikasi mengurutkan yang paling sering kamu pakai, dengan opsi mengecualikan aplikasi tertentu.</li>
+        <li>Tekan OK pada kartu Salat, Cuaca, atau Sepak Bola untuk layar rincian penuh; tahan OK untuk langsung masuk ke pengaturannya.</li>
+        <li>Pil opsional kecepatan jaringan, waktu aktif, dan jam di atas aplikasi lain&mdash;masing-masing bisa diatur posisinya.</li>
+        <li>Peta dan katalog langit Globe hanya mengambil data saat screen saver menyala, lalu tersimpan untuk mode offline.</li>
+        <li>Pembaruan satu klik lewat lonceng atau <strong>Pengaturan &rarr; Tentang</strong>, lengkap verifikasi SHA-256 sebelum dipasang.</li>
+        <li>Pemilih DNS Pribadi bawaan di TV: 12 penyedia DNS terenkripsi, Otomatis, atau Nonaktif untuk seluruh aplikasi.</li>
+        <li>Aktivasi Pro 100% offline lewat QRIS (~Rp5.000 sekali bayar per TV): diverifikasi langsung oleh TV tanpa akun maupun server.</li>
+        <li>Tes kecepatan internet fast.com langsung di dalam menu Pengaturan untuk mengecek kelancaran streaming.</li>
+        <li>Opsi Penjaga Aksesibilitas memulihkan layanan remote HP secara otomatis pada TV yang suka mematikan izin aksesibilitas.</li>
       </ul>
-      <p style="margin-top:30px"><a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md">Baca panduan fitur lengkap ↗</a></p>
+      <p style="margin-top:28px"><a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md">Baca panduan fitur selengkapnya <svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></p>
     </section>
 
     <section class="install-band" id="install" aria-labelledby="install-title">
       <div class="install-inner wrap" data-build="../release/version.json">
-        <span class="eyebrow">05 / Jadikan milik Anda</span>
-        <div class="install-head"><h2 id="install-title">Layar utama baru,<br><em>tanpa teka-teki.</em></h2><p>Satu APK, sekali tekan. Unduh di bawah, pasang di TV, izinkan pengelola file memasang aplikasi, lalu pilih SwadayaTV sebagai Home di Setelan TV. Pembaruan berikutnya muncul di lonceng atau Settings → About.</p></div>
-        <div class="steps">
-          <article class="step"><span class="step-number">1</span><h3>Unduh APK</h3><p>Unduh <code>tvhome-latest.apk</code> dengan tombol di bawah&mdash;berkas itu selalu berisi versi terbaru. File mesin Net traffic tetap ada di halaman Releases; aplikasi mengunduhnya sendiri saat monitor pertama kali dijalankan.</p></article>
-          <article class="step"><span class="step-number">2</span><h3>Pasang di TV</h3><p>Salin APK ke flash drive, atau kirim dengan aplikasi Downloader. Buka di TV, izinkan pemasangan dari sumber itu saat diminta, lalu pilih Install. Tanpa komputer dan tanpa ADB.</p></article>
-          <article class="step"><span class="step-number">3</span><h3>Jadikan Home</h3><p>Di Setelan TV, pilih SwadayaTV sebagai layar Home (di Google TV, pilih juga sebagai launcher default). Tekan Home: aplikasi, jam, dan waktu salat hari ini langsung tampil. Pembaruan ada di <strong>Settings → About</strong>.</p></article>
+        <span class="eyebrow">05 / Pasang dalam hitungan menit</span>
+        <div class="install-head">
+          <h2 id="install-title">Beranda baru,<br><em>tanpa ribet.</em></h2>
+          <p>Satu APK mungil, tanpa perlu komputer. Pasang di TV, pilih SwadayaTV sebagai layar utama, dan pembaruan berikutnya datang langsung ke dalam aplikasi.</p>
         </div>
-        <figure class="tui-shot"><a class="image-link" href="settings-about.jpg" target="_blank" rel="noopener"><img src="settings-about.jpg" width="1920" height="1080" loading="lazy" alt="Settings → About menampilkan versi, waktu pemasangan, ukuran APK, Check for updates dan TV settings"></a><figcaption><strong>Settings → About</strong>: cek pembaruan, pasang versi baru, atau buka setelan bawaan TV.</figcaption></figure>
+        <div class="steps">
+          <article class="step"><span class="step-number">1</span><h3>Unduh berkas APK</h3><p>Ambil <code>tvhome-latest.apk</code> lewat tombol di bawah&mdash;selalu berisi rilis resmi terbaru. Komponen natif Pantau jaringan tersimpan di GitHub Releases dan baru diunduh otomatis bila fitur itu dinyalakan.</p></article>
+          <article class="step"><span class="step-number">2</span><h3>Buka di TV</h3><p>Salin APK lewat flashdisk, aplikasi Downloader, atau kirim dari HP memakai Swadaya App. Izinkan pemasangan aplikasi tak dikenal saat Android bertanya, lalu pilih Pasang.</p></article>
+          <article class="step"><span class="step-number">3</span><h3>Jadikan layar utama</h3><p>Pilih SwadayaTV sebagai aplikasi Beranda (Home) di setelan sistem TV-mu, lalu tekan tombol Home. Pembaruan berikutnya muncul di lonceng atau <strong>Pengaturan &rarr; Tentang</strong>.</p></article>
+        </div>
+        <figure class="tui-shot"><a class="image-link" href="settings-about.jpg" target="_blank" rel="noopener"><img src="settings-about.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan Tentang menampilkan versi, tanggal pasang, ukuran APK dan periksa pembaruan"></a><figcaption><strong>Pengaturan &rarr; Tentang</strong>: periksa pembaruan kapan saja, lihat versi terpasang, atau buka setelan bawaan Android TV.</figcaption></figure>
         <div class="platforms">
-          <h3>Semua file tetap ada di rilis</h3>
-          <p>Setiap rilis menyimpan APK dan delapan file <code>netengine-*.so</code>-nya; rilis baru tidak menghapusnya, jadi TV yang masih memakai versi lama tetap bisa mengunduh yang dibutuhkannya. Kalau lebih suka memakai komputer dan adb, <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV#install">panduan pemasangan</a> mencakup skrip dan APK yang sama.</p>
-          <div class="install-foot"><a class="button primary" href="../release/tvhome-latest.apk" download>Unduh APK SwadayaTV <span aria-hidden="true">&darr;</span></a><p>Selalu versi terbaru. Versi lama dan file <code>netengine-*.so</code> tetap ada di <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">halaman Releases ↗</a>. Pemasangan dari file memerlukan izin <em>Install unknown apps</em> untuk pengelola file atau Downloader di TV.</p></div>
-                    <p class="build-line">Build terbaru: v<span data-version>&mdash;</span> (<span data-build>build</span>, <span data-date>&mdash;</span>) &middot; APK <span data-size>&mdash;</span> &middot; SHA-256 <code data-sha>di release/version.json</code> &middot; <a class="text-link" href="../id-whats-new.html">Apa yang baru</a> &middot; <a class="text-link" href="../id-help.html">Bantuan &amp; checksum</a></p>
-          <p class="downloads-line" data-downloads="../release/downloads.json"><strong data-downloads-total>&mdash;</strong> unduhan dari <span data-downloads-releases>&mdash;</span> build &middot; Swadaya App <strong data-downloads-app>&mdash;</strong> &middot; dihitung dari GitHub Releases, bukan dari halaman ini.</p>
-          <div class="qr-panel">
-            <img src="qr-tv.svg" width="150" height="150" alt="Kode QR yang membuka halaman unduh ringan untuk TV">
-            <div><h3>Memasang langsung di TV?</h3><p>Pindai kode ini dari HP, atau ketik <code>frhnkrnwn.github.io/SwadayaTV/tv</code> di aplikasi Downloader di TV. Halamannya hanya teks, jadi browser TV lambat pun tetap bisa membukanya.</p></div>
+          <h3>Setiap rilis selalu terverifikasi</h3>
+          <p>Semua rilis ditandatangani kunci rilis yang sama sehingga versi baru langsung menimpa versi lama tanpa menghapus dock atau pengaturanmu. Lebih suka memasang lewat komputer dan ADB? Lihat <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV#install">panduan pemasangan lengkap</a>.</p>
+          <div class="install-foot">
+            <a class="button primary" href="../release/tvhome-latest.apk" download>Unduh APK SwadayaTV <svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></a>
+            <p>Selalu versi resmi terbaru. Versi terdahulu beserta berkas <code>netengine-*.so</code> tetap tersimpan rapi di <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">GitHub Releases <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>.</p>
           </div>
-          <p class="security"><strong>USB debugging opsional.</strong> Launcher, wallpaper, cuaca, waktu salat, remote ponsel, dan pembaruan berfungsi tanpa itu. Beberapa tambahan — Now Playing, Live log di Android 12 ke bawah, mengganti screen saver, restart dan matikan, force-closing aplikasi, serta keyboard dan screenshot remote — memintanya di Developer options.</p>
+          <p class="build-line">Build terbaru: v<span data-version>&mdash;</span> (<span data-build>build</span>, <span data-date>&mdash;</span>) &middot; APK <span data-size>&mdash;</span> &middot; SHA-256 <code data-sha>di release/version.json</code> &middot; <a class="text-link" href="../id-whats-new.html">Apa yang baru</a> &middot; <a class="text-link" href="../id-help.html">Bantuan &amp; checksum</a></p>
+          <p class="downloads-line" data-downloads="../release/downloads.json"><strong data-downloads-total>&mdash;</strong> unduhan dari <span data-downloads-releases>&mdash;</span> build &middot; Swadaya App <strong data-downloads-app>&mdash;</strong> &middot; dihitung langsung dari GitHub Releases.</p>
+          <div class="qr-panel">
+            <img src="qr-tv.svg" width="144" height="144" alt="Kode QR menuju halaman unduh teks ringan untuk TV">
+            <div><h3>Mengunduh langsung di layar TV?</h3><p>Pindai QR ini dari HP, atau ketik <code>frhnkrnwn.github.io/SwadayaTV/tv</code> di aplikasi Downloader pada TV. Halamannya murni teks ringan sehingga browser TV RAM 1 GB pun membukanya seketika.</p></div>
+          </div>
+          <p class="security"><strong>Debugging USB bersifat opsional.</strong> Beranda, dock, wallpaper, cuaca, jadwal salat, sepak bola, remote HP, Globe, Pemetaan tombol, hingga pembaruan OTA berjalan penuh tanpanya. Nyalakan di Opsi pengembang hanya bila ingin tambahan seperti Sedang diputar tanpa izin ADB, tutup paksa aplikasi, mulai ulang/matikan TV, atau keyboard dalam aplikasi &amp; tangkapan layar dari remote HP.</p>
         </div>
       </div>
     </section>
+
     <section class="section wrap" id="app" aria-labelledby="app-title">
-      <span class="eyebrow">06 / Dari ponsel Anda</span>
+      <span class="eyebrow">06 / Pendamping opsional di HP Android</span>
       <div class="app-head">
-        <h2 id="app-title">Bersihkan TV<br><em>dari genggaman.</em></h2>
-        <p>Swadaya App adalah aplikasi kecil untuk HP Android yang bicara ke TV lewat Wi-Fi: ia memasang SwadayaTV, lalu mematikan iklan, baris rekomendasi, dan aplikasi bawaan yang membuat TV lambat. Tanpa komputer, tanpa kabel, dan tanpa uninstall&mdash;semua bisa dinyalakan lagi.</p>
+        <h2 id="app-title">Pasang &amp; rapikan TV<br><em>cukup dari HP.</em></h2>
+        <p><strong>Swadaya App</strong> adalah aplikasi Android mungil (&lt;200 KB) yang tersambung ke TV lewat Wi-Fi: ia memasang SwadayaTV sebagai beranda sekaligus menonaktifkan aplikasi bawaan berat secara aman&mdash;semuanya tercatat agar bisa dipulihkan kapan saja.</p>
       </div>
       <div class="app-steps">
-        <article class="app-step"><span class="step-number">1</span><h3>Pasang di HP</h3><p>Unduh <code>swadaya-app.apk</code> dari tombol di bawah, buka berkasnya, lalu izinkan pemasangan saat Android bertanya. Ukurannya di bawah 200 KB, dan cukup dipasang sekali.</p></article>
-        <article class="app-step"><span class="step-number">2</span><h3>Sambungkan ke TV</h3><p>Nyalakan <strong>USB debugging</strong> dan <strong>Network debugging</strong> di TV (sekali saja), isi alamat IP TV di app, lalu tekan <strong>Sambungkan</strong>. TV akan bertanya izin&mdash;pilih <strong>Always allow</strong>, lalu <strong>OK</strong>.</p></article>
-        <article class="app-step"><span class="step-number">3</span><h3>Bersihkan</h3><p>Pasang SwadayaTV sebagai Home dulu lewat tombol otomatis di app, lalu pilih yang dimatikan <strong>satu per satu</strong>: setiap aplikasi punya centang sendiri, judul grup mencentang atau melepas satu grup sekaligus, dan aplikasi yang baru terpasang mulai dalam keadaan tercentang. Lalu tekan <strong>Bersihkan sekarang</strong>. Setiap aplikasi yang dimatikan dicatat, jadi bisa dipulihkan kapan saja. Setelah selesai, matikan lagi debugging di TV.</p></article>
+        <article class="app-step"><span class="step-number">1</span><h3>Pasang di HP</h3><p>Unduh <code>swadaya-app.apk</code> di bawah pada HP Android 8+ yang berada di jaringan Wi-Fi yang sama dengan TV.</p></article>
+        <article class="app-step"><span class="step-number">2</span><h3>Sambungkan via Wi-Fi</h3><p>Nyalakan <strong>Debugging USB</strong> dan <strong>Debugging jaringan</strong> di TV satu kali, masukkan alamat IP TV di aplikasi, ketuk <strong>Sambungkan</strong>, lalu setujui izin di layar TV.</p></article>
+        <article class="app-step"><span class="step-number">3</span><h3>Pasang &amp; bersihkan</h3><p>Pasang SwadayaTV ke TV dalam sekali ketuk, pilih aplikasi bawaan yang ingin dinonaktifkan satu per satu, lalu tekan <strong>Bersihkan sekarang</strong>. Setelah beres, debugging di TV boleh dimatikan kembali.</p></article>
       </div>
       <div class="app-foot">
-        <a class="button primary" href="../release/swadaya-app.apk" download>Unduh Swadaya App terbaru <span aria-hidden="true">&darr;</span></a>
-        <p><strong>Jalur terpendek:</strong> pasang aplikasinya di HP lebih dulu, sambungkan ke TV, lalu pakai tombol pasang di aplikasi&mdash;aplikasi mengunduh launcher yang sama ini dan memasangnya lewat Wi-Fi, jadi Anda tidak perlu mengetik alamat apa pun di TV. Android 8 ke atas, di Wi-Fi yang sama dengan TV. <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/TUTORIAL_HP_TANPA_PC.md">Baca panduan lengkap dari HP &nearr;</a> Butuh versi lain? Semua rilis ada di <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">halaman Releases &nearr;</a></p>
+        <a class="button primary" href="../release/swadaya-app.apk" download>Unduh Swadaya App <svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></a>
+        <p><strong>Cara tercepat tanpa PC:</strong> aplikasi di HP mengunduh APK resmi dari situs ini lalu memasangnya langsung ke TV lewat Wi-Fi&mdash;tanpa mengetik alamat apa pun pakai remote TV. <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/TUTORIAL_HP_TANPA_PC.md">Baca panduan lengkap dari HP <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a> &middot; <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">Semua rilis <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></p>
       </div>
     </section>
   </main>
 
-  <footer><div class="footer-inner wrap"><div><a class="brand" href="#top"><img class="brand-logo" src="logo-mark.svg" alt="" aria-hidden="true"><span>SwadayaTV</span></a><p>Launcher ringan untuk TV yang terasa lebih pribadi. Dibuat agar aplikasi dan kehidupan sehari-hari Anda kembali menjadi fokus.</p></div><nav aria-label="Tautan lainnya"><a href="https://github.com/frhnkrnwn/SwadayaTV">GitHub</a><a href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md">Semua fitur</a><a href="https://github.com/frhnkrnwn/SwadayaTV#install">Pasang</a><a href="../id-whats-new.html">Apa yang baru</a><a href="../id-help.html">Bantuan</a><a href="../tv/">Untuk TV</a><a href="https://github.com/frhnkrnwn/SwadayaTV/releases/latest">Rilis</a></nav></div></footer>
-  <a class="back-to-top" href="#top" aria-label="Kembali ke atas" hidden><span aria-hidden="true">↑</span></a>
+  <footer><div class="footer-inner wrap"><div><a class="brand" href="#top"><img class="brand-logo" src="logo-mark.svg" alt="" aria-hidden="true"><span>SwadayaTV</span></a><p>Beranda TV yang ringan, hangat, dan ramah untuk ruang keluargamu—tanpa tumpukan iklan maupun rekomendasi bising.</p></div><nav aria-label="Tautan lainnya"><a href="https://github.com/frhnkrnwn/SwadayaTV">GitHub</a><a href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md">Semua fitur</a><a href="#install">Pasang</a><a href="../id-whats-new.html">Apa yang baru</a><a href="../id-help.html">Bantuan</a><a href="../tv/">Untuk TV</a><a href="https://github.com/frhnkrnwn/SwadayaTV/releases/latest">Rilis</a></nav></div></footer>
+  <a class="back-to-top" href="#top" aria-label="Kembali ke atas" hidden><svg class="ico" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5v-9M4 7.5l4-4 4 4"/></svg></a>
   <script src="../site.js"></script>
   <script>
     const backToTop = document.querySelector('.back-to-top');
     const updateBackToTop = () => { backToTop.hidden = window.scrollY < 600; };
     window.addEventListener('scroll', updateBackToTop, { passive: true });
     updateBackToTop();
-
   </script>
 </body>
 </html>

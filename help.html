@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fdf7f0">
-  <meta name="description" content="Install and update help for SwadayaTV: Play Protect, unknown sources, 'App not installed', the Home button, rollback, checksums and Obtainium.">
+  <meta name="theme-color" content="#fff9f2">
+  <meta name="description" content="Install and update help for SwadayaTV: Play Protect, unknown sources, 'App not installed', the Home button, Pro activation, rollback, checksums and Obtainium.">
   <title>SwadayaTV — Help</title>
   <link rel="canonical" href="https://frhnkrnwn.github.io/SwadayaTV/help.html">
   <link rel="alternate" hreflang="en" href="help.html">
@@ -31,7 +31,7 @@
         <a href="index.html#install">Install</a>
         <a href="whats-new.html">What&rsquo;s new</a>
         <a href="help.html" aria-current="page">Help</a>
-        <a class="nav-download" href="release/tvhome-latest.apk" download>Get it →</a>
+        <a class="nav-download" href="release/tvhome-latest.apk" download>Get APK <svg class="ico" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v8M4.5 7.5 8 11l3.5-3.5M3.5 13.5h9"/></svg></a>
       </div>
       <div class="language-switch" aria-label="Language"><a href="help.html" lang="en" aria-current="page">EN</a><a href="id-help.html" lang="id">ID</a></div>
     </nav>
@@ -39,89 +39,81 @@
 
   <main id="main">
     <section class="wrap page-head" data-build="release/version.json">
-      <span class="eyebrow">Help</span>
+      <span class="eyebrow">Help &amp; FAQ</span>
       <h1>When Android<br><em>gets in the way.</em></h1>
-      <p class="lede">Sideloading one APK is normally four taps. These are the four places it can stop, plus how to undo an update and how to check that the file you got is the file this site published.</p>
+      <p class="lede">Sideloading one tiny APK normally takes four remote presses. Here are the places Android sometimes pauses, plus how Pro activation, updates, rollback, and SHA-256 verification work.</p>
       <p class="build-line">Newest build: <strong>v<span data-version>&mdash;</span></strong> (<span data-build>build</span>, <span data-date>&mdash;</span>) &middot; APK <span data-size>&mdash;</span> &middot; SHA-256 <code data-sha>in release/version.json</code></p>
-      <div class="page-links"><a class="button primary" href="release/tvhome-latest.apk" download>Download the launcher <span aria-hidden="true">↓</span></a><a class="button secondary" href="index.html#install">Install steps <span aria-hidden="true">↘</span></a></div>
+      <div class="page-links">
+        <a class="button primary" href="release/tvhome-latest.apk" download>Download the launcher <svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></a>
+        <a class="button secondary" href="index.html#install">Install steps <svg class="ico" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M8.5 4l4 4-4 4"/></svg></a>
+      </div>
     </section>
 
     <section class="wrap page-body">
       <h2>Installing</h2>
       <div class="faq">
         <details><summary>The TV browser won&rsquo;t download the file</summary>
-          <p>Most TV browsers open the APK as text or refuse it. Two ways that always work:</p>
+          <p>Most TV browsers open an APK as text or block downloads. Two paths that always work:</p>
           <ul>
-            <li>Open <a class="text-link" href="tv/">the plain TV page</a> and scan its QR code from the phone you are reading this on, then send the file to the TV (Downloader, a USB drive, or the phone&rsquo;s own share sheet).</li>
-            <li>Install the <strong>Downloader</strong> app on the TV and type <code>frhnkrnwn.github.io/SwadayaTV/tv</code> into its address bar. The page is text only, so it loads even on a slow TV.</li>
+            <li>Open <a class="text-link" href="tv/">the plain TV page</a> or scan its QR code from your phone, then send the file to the TV (Downloader, USB drive, or share sheet).</li>
+            <li>Install the <strong>Downloader</strong> app on the TV and type <code>frhnkrnwn.github.io/SwadayaTV/tv</code> into its address bar. That page is pure text so even a 1 GB TV opens it right away.</li>
           </ul>
-          <p>The phone app does the same job without typing anything: it downloads the launcher on the phone and installs it on the TV over Wi-Fi.</p>
+          <p>Even quicker: <strong>Swadaya App</strong> on an Android phone downloads this exact APK and installs it onto your TV over Wi-Fi without typing anything on the TV.</p>
         </details>
         <details><summary>Play Protect says it can&rsquo;t check the app</summary>
-          <p>The launcher isn&rsquo;t distributed through Google Play, so Play Protect has no record of it. On the warning sheet tap <strong>More details</strong>, then <strong>Install anyway</strong>. You do not need to turn Play Protect off.</p>
+          <p>SwadayaTV is distributed directly from GitHub rather than Google Play, so Play Protect doesn&rsquo;t recognise it at first. On the prompt select <strong>More details</strong>, then <strong>Install anyway</strong>. You do not need to switch Play Protect off.</p>
         </details>
         <details><summary>The TV asks for permission to install</summary>
-          <p>Android only lets a file manager, browser or Downloader install apps after you allow it: <strong>Settings → Apps → Special app access → Install unknown apps</strong>, pick the app you are installing from, and allow it. On some TVs the prompt appears by itself with a <strong>Settings</strong> button&mdash;use that.</p>
+          <p>Android requires you to allow your file manager or Downloader to install APKs: <strong>Settings &rarr; Apps &rarr; Special app access &rarr; Install unknown apps</strong>, pick the app you opened the file from, and switch it on.</p>
         </details>
         <details><summary>&ldquo;App not installed&rdquo;</summary>
-          <p>Almost always a signature mismatch: an older copy on the TV was signed with a different key (a debug build, or a build from before this site existed). Android refuses to replace it. Uninstall the old SwadayaTV first, then install the APK from this site. Settings and the dock are lost with that uninstall, so do it once and keep using this site&rsquo;s APK afterwards&mdash;every build here is signed with the same release key and installs over the previous one.</p>
+          <p>This usually means an older copy on the TV was signed with a different key (for example a local debug build). Uninstall the old copy first, then install the APK from this site. Every official release here shares the same release signing key, so future updates install cleanly in place without losing your dock or settings.</p>
         </details>
         <details><summary>Pressing Home still opens the old launcher</summary>
-          <p>SwadayaTV is installed but not selected. On Google TV: <strong>Settings → System → Home screen</strong> (or <strong>Apps → Default apps → Home</strong>). On other Android TVs the entry is under <strong>Settings → Device preferences → Home screen</strong>. Pick SwadayaTV, then press Home twice.</p>
+          <p>SwadayaTV is installed, now make it the default Home app. On Google TV: <strong>Settings &rarr; System &rarr; Home screen</strong> (or <strong>Apps &rarr; Default apps &rarr; Home</strong>). On Android TV: <strong>Settings &rarr; Device preferences &rarr; Home screen</strong>. Pick SwadayaTV, then press Home twice.</p>
         </details>
       </div>
 
-      <h2 style="margin-top:56px">Updating, and going back</h2>
+      <h2 style="margin-top:52px">Updating, Pro &amp; going back</h2>
       <div class="faq">
-        <details><summary>How updates arrive</summary>
-          <p>The launcher checks this site&rsquo;s <code>release/version.json</code> once a day; a newer build appears in the bell and in <strong>Settings → About → Check for updates</strong>. It downloads the APK from this site, verifies its SHA-256, and hands it to Android. Your settings stay.</p>
-          <p>If the site is ever unreachable, the launcher falls back to the GitHub release, so updates keep working.</p>
+        <details><summary>How updates arrive (in-app menus are in Indonesian)</summary>
+          <p>SwadayaTV&rsquo;s TV interface is in Bahasa Indonesia. Once a day it checks <code>release/version.json</code> on this site; when a newer build is ready, it appears in the top-right notification bell and under <strong>Pengaturan &rarr; Tentang &rarr; Periksa pembaruan</strong>. It verifies the APK&rsquo;s SHA-256 before handing it to Android, and all your dock items, settings, and custom wallpapers stay intact.</p>
+          <p>If GitHub Pages is ever unreachable, the updater automatically falls back to GitHub Releases.</p>
         </details>
         <details><summary>What is Activation, and what does Pro unlock?</summary>
-          <p>SwadayaTV is free. One feature is Pro: the <strong>Net traffic</strong> monitor (Settings → Net traffic), which shows where the TV&rsquo;s apps connect. Everything else &mdash; the launcher itself, the phone remote, the Globe, Button Mapper &mdash; stays free.</p>
-          <p>To activate, open <strong>Settings → About → Aktivasi</strong> on the TV: it shows this TV&rsquo;s device code. That code is what an activation code is made for &mdash; get one from the developer, then enter it under <strong>Masukkan kode aktivasi</strong> on the same screen. The check happens on the TV itself: no account, no server, nothing is sent anywhere. A permanent code never expires.</p>
-          <p>Activation is a way to support the developer. Paying is by QRIS, from the same screen: <strong>Cara bayar (QRIS)</strong> shows a code to scan with any e-wallet or banking app (the account is WARUNG BABEH PASAR, DANA Bisnis) and this TV&rsquo;s exact price &mdash; Rp5.000 plus a small unique suffix (Rp5.001&ndash;5.999) that identifies this TV. Pay that exact amount, send the device code and your payment proof to the developer on <a href="https://wa.me/6282258934843">WhatsApp (0822-5893-4843)</a>, and your activation code comes back.</p>
+          <p>SwadayaTV is free to use every day. Two optional extras are Pro: the <strong>Pantau jaringan</strong> (Net traffic) monitor and using <strong>your own personal photo or video file</strong> as the home wallpaper. Everything else &mdash; the launcher, Bing&rsquo;s daily photo, built-in photos, SwadayaTV&rsquo;s ambient live video wallpapers, prayer times, weather, football, the phone remote, the 3D Globe, and Button Mapper &mdash; is completely free.</p>
+          <p>To activate, open <strong>Pengaturan &rarr; Tentang &rarr; Aktivasi</strong> on the TV to see your TV&rsquo;s device code. Choose <strong>Cara bayar (QRIS)</strong> to scan the static QRIS with any Indonesian e-wallet or banking app (WARUNG BABEH PASAR, DANA Bisnis) and pay this TV&rsquo;s exact unique amount (Rp5.001&ndash;Rp5.999). Send your device code and payment proof via <a class="text-link" href="https://wa.me/6282258934843">WhatsApp (0822-5893-4843)</a>, then enter your activation code under <strong>Masukkan kode aktivasi</strong>. Verification happens 100% offline on the TV itself.</p>
         </details>
         <details><summary>I want the previous build back</summary>
-          <p>Android refuses to install an older version over a newer one, so this is a two-step: uninstall SwadayaTV, then install <a class="text-link" href="release/tvhome-previous.apk" download>the previous build</a>. Uninstalling clears the launcher&rsquo;s settings, so treat it as a last resort and report what broke&mdash;a fix in the next build is usually quicker.</p>
-          <p>The full list of older builds is on <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">Releases ↗</a>.</p>
+          <p>Android does not allow downgrading an APK in place, so rolling back takes two steps: uninstall SwadayaTV, then install <a class="text-link" href="release/tvhome-previous.apk" download>the previous build</a>. Because uninstalling clears your saved dock and settings, use it only as a last resort &mdash; every older release also stays archived on <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">GitHub Releases</a>.</p>
         </details>
         <details><summary>Automatic updates with Obtainium</summary>
-          <p>Prefer an app that updates it for you? Install <a class="text-link" href="https://github.com/ImranR98/Obtainium">Obtainium ↗</a>, add <code>https://github.com/frhnkrnwn/SwadayaTV</code>, and it follows this repository&rsquo;s releases. The APKs are signed with the same key, so Obtainium&rsquo;s updates install over the launcher just like the built-in updater&rsquo;s.</p>
+          <p>Prefer <a class="text-link" href="https://github.com/ImranR98/Obtainium">Obtainium</a>? Add <code>https://github.com/frhnkrnwn/SwadayaTV</code> to follow releases automatically. Because the signing key is identical, Obtainium updates install seamlessly over the built-in ones.</p>
         </details>
       </div>
 
-      <h2 style="margin-top:56px">Checking the file</h2>
+      <h2 style="margin-top:52px">Checking the file &amp; Swadaya App</h2>
       <div class="faq">
-        <details><summary>What the SHA-256 means</summary>
-          <p>Every build has a fingerprint: the SHA-256 of the exact APK behind the button on this site. The live value is in <a class="text-link" href="release/version.json">release/version.json</a> and next to each build in <a class="text-link" href="whats-new.html">What&rsquo;s new</a>.</p>
-          <p>On a computer: <code>sha256sum tvhome-latest.apk</code> (Linux) or <code>shasum -a 256 tvhome-latest.apk</code> (macOS). On a phone, any checksum app shows the same string. If it doesn&rsquo;t match, the download was altered or cut short&mdash;delete it and download again.</p>
+        <details><summary>What the SHA-256 checksum means</summary>
+          <p>Every build has a cryptographic fingerprint in <a class="text-link" href="release/version.json">release/version.json</a> and on <a class="text-link" href="whats-new.html">What&rsquo;s new</a>. Run <code>sha256sum tvhome-latest.apk</code> (Linux) or <code>shasum -a 256 tvhome-latest.apk</code> (macOS) to verify your download matches byte-for-byte.</p>
         </details>
-        <details><summary>Does installing this need USB debugging or a computer?</summary>
-          <p>No. USB debugging is only for a few extras inside the app (see the note in <a class="text-link" href="index.html#install">Install</a>). The launcher, wallpapers, weather, prayer times, the phone remote and updates work without it.</p>
+        <details><summary>Does installing need USB debugging or a computer?</summary>
+          <p>No. The launcher, wallpapers, weather, prayer times, football card, phone remote, Globe, Button Mapper, and OTA updates all work without a computer and without USB debugging.</p>
         </details>
-      </div>
-
-      <h2 style="margin-top:56px">Swadaya App on the phone</h2>
-      <div class="faq">
-        <details><summary>The app can&rsquo;t find the TV</summary>
+        <details><summary>Swadaya App on my phone can&rsquo;t find the TV</summary>
           <ul>
-            <li>Phone and TV must be on the same Wi-Fi; guest networks and &ldquo;AP isolation&rdquo; block it.</li>
-            <li>On the TV, turn on <strong>USB debugging</strong> and <strong>Network debugging</strong> (Developer options). The TV asks for permission the first time&mdash;choose <strong>Always allow</strong>.</li>
-            <li>Type the TV&rsquo;s IP address exactly as shown in <strong>Settings → Network</strong> on the TV.</li>
-            <li>Turn debugging back off when you are done; nothing in the app needs it afterwards.</li>
+            <li>Make sure your phone and TV are on the same Wi-Fi network (guest networks with AP isolation block local connections).</li>
+            <li>On the TV, turn on <strong>USB debugging</strong> and <strong>Network debugging</strong> in Developer options once, then choose <strong>Always allow</strong> when prompted.</li>
+            <li>Enter the TV&rsquo;s IP address shown in your TV&rsquo;s network settings. When finished cleaning bloatware, you can switch debugging back off.</li>
           </ul>
         </details>
-        <details><summary>Can the app install the launcher on the TV for me?</summary>
-          <p>Yes. That is the shortest path: install <a class="text-link" href="release/swadaya-app.apk" download>Swadaya App</a> on the phone, connect it to the TV, and use its install button. The app downloads the same APK this site publishes and pushes it to the TV; you never type an address on the TV.</p>
-        </details>
       </div>
 
-      <p class="muted-note" style="margin-top:44px">Something not covered here? <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/issues">Open an issue ↗</a> with the TV model, the Android version from <strong>Settings → About</strong>, and what you saw.</p>
+      <p class="muted-note" style="margin-top:44px">Need more help? <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/issues">Open an issue on GitHub <svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a> with your TV model, Android version, and what you saw.</p>
     </section>
   </main>
 
-  <footer><div class="footer-inner wrap"><div><a class="brand" href="index.html"><img class="brand-logo" src="logo-mark.svg" alt="" aria-hidden="true"><span>SwadayaTV</span></a><p>A small home screen for a TV that feels like yours. Built to put your apps and your day back in focus.</p></div><nav aria-label="More links"><a href="https://github.com/frhnkrnwn/SwadayaTV">GitHub</a><a href="index.html#install">Install</a><a href="whats-new.html">What&rsquo;s new</a><a href="help.html">Help</a><a href="tv/">For the TV</a><a href="https://github.com/frhnkrnwn/SwadayaTV/releases/latest">Releases</a></nav></div></footer>
+  <footer><div class="footer-inner wrap"><div><a class="brand" href="index.html"><img class="brand-logo" src="logo-mark.svg" alt="" aria-hidden="true"><span>SwadayaTV</span></a><p>A cheerful, tiny home screen for a TV that feels like yours—putting your apps and your day right where you want them.</p></div><nav aria-label="More links"><a href="https://github.com/frhnkrnwn/SwadayaTV">GitHub</a><a href="index.html#install">Install</a><a href="whats-new.html">What&rsquo;s new</a><a href="help.html">Help</a><a href="tv/">For the TV</a><a href="https://github.com/frhnkrnwn/SwadayaTV/releases/latest">Releases</a></nav></div></footer>
   <script src="site.js"></script>
 </body>
 </html>

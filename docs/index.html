@@ -3,20 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fdf7f0">
-  <meta name="description" content="SwadayaTV is a tiny, customizable home screen for Android TV and Google TV, with live weather, prayer times, a phone remote, and a real-time Globe screen saver. Install the ready-made APK from GitHub Releases.">
-  <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
-  <title>SwadayaTV — Make the TV yours</title>
+  <meta name="theme-color" content="#fff9f2">
+  <meta name="description" content="SwadayaTV is a cheerful, tiny home screen for Android TV and Google TV, with live BMKG weather, Kemenag prayer times, football standings, a browser phone remote, and a real-time 3D Globe screen saver.">
+  <title>SwadayaTV — Your TV, happy &amp; yours</title>
   <link rel="canonical" href="https://frhnkrnwn.github.io/SwadayaTV/docs/">
   <link rel="alternate" hreflang="en" href="index.html">
   <link rel="alternate" hreflang="id" href="id.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SwadayaTV">
-  <meta property="og:title" content="SwadayaTV — Make the TV yours">
-  <meta property="og:description" content="A tiny, customizable home screen for Android TV and Google TV. One APK, no computer needed.">
+  <meta property="og:title" content="SwadayaTV — Your TV, happy &amp; yours">
+  <meta property="og:description" content="A cheerful, under-1-MB home screen for Android TV and Google TV. Your apps up front, zero sponsored rows, one APK.">
   <meta property="og:image" content="https://frhnkrnwn.github.io/SwadayaTV/og.jpg">
   <meta property="og:url" content="https://frhnkrnwn.github.io/SwadayaTV/docs/">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
+  <link rel="icon" type="image/x-icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -25,12 +27,14 @@
     <nav class="nav wrap" aria-label="Main navigation">
       <a class="brand" href="#top" aria-label="SwadayaTV, back to top"><img class="brand-logo" src="logo-mark.svg" alt="" aria-hidden="true"><span>SwadayaTV</span></a>
       <div class="nav-links">
+        <a href="#tour">Tour</a>
         <a href="#features">Features</a>
         <a href="#globe">Globe</a>
         <a href="#remote">Phone remote</a>
+        <a href="#install">Install</a>
         <a href="../whats-new.html">What&rsquo;s new</a>
         <a href="../help.html">Help</a>
-        <a class="nav-download" href="../release/tvhome-latest.apk" download>Get it →</a>
+        <a class="nav-download" href="../release/tvhome-latest.apk" download>Get APK <svg class="ico" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v8M4.5 7.5 8 11l3.5-3.5M3.5 13.5h9"/></svg></a>
       </div>
       <div class="language-switch" aria-label="Language"><a href="index.html" lang="en" aria-current="page">EN</a><a href="id.html" lang="id">ID</a></div>
     </nav>
@@ -38,205 +42,305 @@
 
   <main id="main">
     <div class="hero-shell">
-    <div class="hero wrap">
-      <div class="hero-copy">
-        <span class="eyebrow">The independent home screen for Android TV</span>
-        <h1>Your TV.<br><em>Your way.</em></h1>
-        <p class="lead">Your apps, your day, and the things you actually care about. A fast, personal launcher for Android TV and Google TV—without a wall of recommendations.</p>
-        <div class="actions">
-          <a class="button primary" href="../release/tvhome-latest.apk" download>Download the launcher <span aria-hidden="true">↓</span></a>
-          <a class="button secondary" href="#features">Explore what’s inside <span aria-hidden="true">↘</span></a>
+      <div class="hero wrap">
+        <div class="hero-copy">
+          <div class="mascot-pill">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M11 4.5 15 8.5M21 4.5 17 8.5" stroke="#b54206" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="4" y="8.5" width="24" height="18" rx="6" fill="#ff9f43" stroke="#b54206" stroke-width="2"/>
+              <rect x="6.8" y="11.2" width="18.4" height="12.6" rx="3.8" fill="#fff9f2"/>
+              <circle cx="12.5" cy="16.5" r="1.3" fill="#2a170a"/>
+              <circle cx="19.5" cy="16.5" r="1.3" fill="#2a170a"/>
+              <circle cx="10.6" cy="18.4" r="1.2" fill="#ffb48a"/>
+              <circle cx="21.4" cy="18.4" r="1.2" fill="#ffb48a"/>
+              <path d="M14 18.8c.6.9 1.3 1.3 2 1.3s1.4-.4 2-1.3" stroke="#2a170a" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M10.5 28.5h11" stroke="#b54206" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span>Tiny, cozy home screen for Android TV &amp; Google TV</span>
+          </div>
+          <h1>Your TV,<br><em>happy &amp; yours.</em></h1>
+          <p class="lead">Put your own apps up front, check today&rsquo;s prayer times, BMKG weather, and your football club at a glance&mdash;without sponsored rows or heavy menus slowing down the remote.</p>
+          <div class="actions">
+            <a class="button primary" href="../release/tvhome-latest.apk" download>Download the launcher <svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></a>
+            <a class="button secondary" href="#tour">See the quick tour <svg class="ico" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9M8.5 4l4 4-4 4"/></svg></a>
+          </div>
+          <p class="hero-note"><strong>Under 1 MB (~910 KB).</strong> The entire launcher fits in one tiny APK. Weather forecasts, ambient video wallpapers, and Globe maps download only when you use them.</p>
+          <p class="hero-note"><strong>No computer required.</strong> Install via USB drive, Downloader, or over Wi-Fi from an Android phone. Updates arrive in the top-right bell or <strong>Pengaturan &rarr; Tentang</strong>.</p>
         </div>
-        <p class="hero-note"><strong>About 912 KB — still under 1 MB.</strong> That’s the whole launcher, every feature included. Live data, like the weather and the Globe’s maps, downloads only when it’s used.</p>
-        <p class="hero-note"><strong>No computer needed to install.</strong> Download the APK in <a class="text-link" href="#install">Install</a>, put it on the TV with a USB drive or the Downloader app, then pick it as Home. Updates arrive in Settings → About.</p>
+        <figure class="hero-visual screen">
+          <div class="screen-top"><span class="screen-dots">Real TV capture</span><span>Xiaomi Mi TV &middot; 1920 &times; 1080</span></div>
+          <a class="image-link" href="home.jpg" target="_blank" rel="noopener" aria-label="Open the complete home screen screenshot"><img src="home.jpg" width="1920" height="1080" alt="SwadayaTV home screen in Bahasa Indonesia with clock and greeting, five daily prayer times, system status, BMKG weather with PM2.5 and AQI, a football card following Chelsea, and the daily Qur'an verse and prayer" fetchpriority="high"></a>
+          <figcaption>Captured directly on a real TV with all five cards enabled (the TV UI is in Bahasa Indonesia). <a class="text-link" href="home.jpg" target="_blank" rel="noopener">Open full 1920 &times; 1080 image <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption>
+        </figure>
       </div>
-      <figure class="hero-visual screen">
-        <div class="screen-top"><span>01 / The home screen</span><span>Captured on a real TV · 1920 × 1080</span></div>
-        <a class="image-link" href="home.jpg" target="_blank" rel="noopener" aria-label="Open the complete home screen screenshot"><img src="home.jpg" width="1920" height="1080" alt="SwadayaTV home screen in Indonesian with a personal photo wallpaper: clock and greeting, prayer times, system status, BMKG weather with PM2.5 and AQI, a football card following Chelsea, and the daily Qur'an verse and prayer" fetchpriority="high"></a>
-        <figcaption>Captured on a real TV with every card on and the notifications bell focused. <a class="text-link" href="home.jpg" target="_blank" rel="noopener">View full 1920 × 1080 screenshot ↗</a></figcaption>
-      </figure>
+
+      <div class="proof wrap" aria-label="At a glance">
+        <div class="proof-item"><strong>~910 KB</strong><span>tiny APK, under 1 MB</span></div>
+        <div class="proof-item"><strong>Android 8+</strong><span>Android TV &amp; Google TV</span></div>
+        <div class="proof-item"><strong>7,285</strong><span>Indonesian districts built in</span></div>
+        <div class="proof-item"><strong>0 ads</strong><span>no sponsored rows ever</span></div>
+      </div>
     </div>
 
-    <div class="proof wrap" aria-label="At a glance">
-      <div class="proof-item"><strong>~912 KB</strong><span>launcher APK size</span></div>
-      <div class="proof-item"><strong>Android 8+</strong><span>TV &amp; Google TV</span></div>
-      <div class="proof-item"><strong>6 builds</strong><span>one guided setup</span></div>
-      <div class="proof-item"><strong>3 screen savers</strong><span>one planet included</span></div>
-    </div>
-    </div>
+    <section class="demo-section wrap" id="tour" aria-labelledby="tour-title">
+      <div class="section-intro">
+        <span class="eyebrow">Quick tour</span>
+        <h2 id="tour-title">Three reasons the TV<br><em>feels lighter.</em></h2>
+        <p>Real captures and video recorded straight from a Xiaomi Mi TV&mdash;no mockups, no simulated screens.</p>
+      </div>
+      <div class="demo-grid">
+        <article class="demo-card">
+          <div class="demo-media">
+            <video autoplay muted loop playsinline preload="metadata" poster="live-wallpaper-demo.jpg" aria-label="Live sunset wallpaper playing behind SwadayaTV home cards">
+              <source src="live-wallpaper-demo.webm" type="video/webm">
+              <source src="live-wallpaper-demo.mp4" type="video/mp4">
+            </video>
+          </div>
+          <span class="demo-badge">Calm daily glance</span>
+          <h3>Your day on one screen</h3>
+          <p>Clock, Hijri date, prayer countdown, BMKG weather &amp; air quality, system stats, and your own dock over a gentle live wallpaper.</p>
+        </article>
+        <article class="demo-card">
+          <div class="demo-media">
+            <a class="image-link" href="app-grid.jpg" target="_blank" rel="noopener" aria-label="Open full app grid screenshot"><img src="app-grid.jpg" width="1920" height="1080" loading="lazy" alt="All apps grid with crisp TV tiles sorted by usage"></a>
+          </div>
+          <span class="demo-badge">Snappy D-pad focus</span>
+          <h3>Your apps first, sorted by use</h3>
+          <p>Press Down from the dock to open every installed app ranked by what you actually watch, in rows of 5, 6, or 7. Hold OK to pin favourites.</p>
+        </article>
+        <article class="demo-card">
+          <div class="demo-media">
+            <a class="image-link" href="screensaver-globe.jpg" target="_blank" rel="noopener" aria-label="Open full 3D Globe screenshot"><img src="screensaver-globe.jpg" width="1920" height="1080" loading="lazy" alt="Real-time 3D Earth screen saver showing daylight and night"></a>
+          </div>
+          <span class="demo-badge">Built-in companions</span>
+          <h3>Living Earth &amp; phone remote</h3>
+          <p>Let the TV rest on a real-time 3D Earth with Maghrib and Fajr lines, or open the TV&rsquo;s local address in your phone browser to type fast.</p>
+        </article>
+      </div>
+    </section>
 
     <section class="section wrap" id="features" aria-labelledby="features-title">
       <div class="section-intro">
-        <span class="eyebrow">01 / A home with intention</span>
-        <h2 id="features-title">The good stuff,<br><em>up front.</em></h2>
-        <p>Made for a TV, not a phone stretched across one. The important things are one remote press away, and every card can make room for what matters to you.</p>
+        <span class="eyebrow">01 / Designed for the couch</span>
+        <h2 id="features-title">The good stuff,<br><em>right up front.</em></h2>
+        <p>Built for a TV remote rather than a stretched phone layout. Two-column D-pad card navigation feels natural, and any card you don&rsquo;t need switches off cleanly.</p>
       </div>
       <div class="feature-grid">
         <article class="feature span-two">
-          <div><div class="icon" aria-hidden="true">▦</div><h3>Your apps, your order</h3><p>Arrange the dock with your remote — it starts empty, so the row is yours from the first app you add. Open the all-apps grid with Down, ranked by what you use, with 5, 6 or 7 apps per row. Hold OK to add, move or remove an app.</p></div>
+          <div>
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></div>
+            <h3>Your apps, your order</h3>
+            <p>Arrange the dock with your remote&mdash;it starts clean, so every slot belongs to an app you chose. Press Down for the all-apps grid ranked by usage, with 5, 6, or 7 apps per row and rich colour-matched cards even for apps without a TV banner. Hold OK to pin, reorder, or remove.</p>
+          </div>
           <a class="image-link" href="app-grid.jpg" target="_blank" rel="noopener" aria-label="Open the complete all apps screenshot"><img src="app-grid.jpg" width="1920" height="1080" loading="lazy" alt="All apps grid with large, easily focused TV app tiles"></a>
         </article>
-        <article class="feature"><div class="icon" aria-hidden="true">◷</div><h3>Time, date &amp; prayer</h3><p>A clear clock, Hijri date, five daily prayer times and a next-prayer countdown. The zone is found from the TV's location, or pick your own district: all 7,285 Indonesian kecamatan are built in, searchable by district name, regency or postal code, and the times are Kemenag's, fetched for the whole month at once. Optional azan and early reminders appear over other apps.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">☀</div><h3>Weather that feels alive</h3><p>BMKG forecasts for the city nearest your TV, temperature and feels-like, and Copernicus air quality with US AQI and PM2.5 — each health band written out in full on its own line, so nothing is ever cut off. Rain, mist, lightning and haze briefly play on the home screen, then settle.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">♫</div><h3>Now Playing</h3><p>When audio plays, this card is a music control centre: cover art, title and artist, previous / play-pause / next / stop, and a 12-bar equaliser that moves with the music — the real sound when the TV allows the Visualizer, an animated one otherwise. When playback stops, the card steps aside.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">⚽</div><h3>Football, around your team</h3><p>Pick a favourite team — by its crest — and the card follows it: kick-off countdown, recent form, last result and the league table with your team highlighted at its real position. Data for seven leagues refreshes every 15 minutes (ESPN, TheSportsDB, and ileague.id for Liga 1); while your team is playing, the card polls ESPN's live scoreboard every 30 seconds, so the score and minute are nearly live.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">☾</div><h3>A verse and a prayer, every day</h3><p>The Daily card pairs a Qur'an verse with a daily prayer. The stock is large: 2,494 verses — Tanzil Uthmani Arabic with the complete Kemenag translation, keeping only verses that fit the card whole — plus 145 prayers from Hisnul Muslim and other collections. The day count picks the entry, so the whole stock cycles: a verse repeats only after about 6.8 years.</p></article>
-        <article class="feature"><div class="icon" aria-hidden="true">◉</div><h3>Know your TV</h3><p>CPU clock, RAM, storage, uptime, Wi-Fi, your Private DNS state and debugging at a glance. The running-apps view shows what’s active and lets you close or hide apps.</p></article>
-        <article class="feature span-two">
-          <div><div class="icon" aria-hidden="true">⇄</div><h3>See where your TV connects</h3><p>Optional Net traffic monitor (Pro): which app reached which server and country, with the server’s name, protocol and data used—drawn as routes on the Globe. A local VPN on the TV itself: nothing is sent anywhere, nothing decrypted, history kept 30 minutes in memory. Its native engine is downloaded from the installed version’s own GitHub release and verified by SHA-256 before it runs, and an Always on option restarts it by itself after a reboot.</p></div>
-          <a class="image-link" href="net-traffic.jpg" target="_blank" rel="noopener" aria-label="Open the complete Net traffic screenshot"><img src="net-traffic.jpg" width="1920" height="1080" loading="lazy" alt="Settings → Net traffic: the latest connections, each with app, country, server name and data"></a>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+          <h3>Time, Hijri date &amp; prayer</h3>
+          <p>A crisp clock, Hijri date, five Kemenag daily prayer times, and a countdown badge. Pick from all 7,285 Indonesian districts offline (by kecamatan, regency, or postal code), with optional Muhammadiyah Subuh (+8 min), azan audio, and quiet pre-prayer banners over any app.</p>
         </article>
-        <article class="feature"><div class="icon" aria-hidden="true">✦</div><h3>Quietly personal</h3><p>Bing’s daily photo, seven built-in wallpapers or your own photo (Pro)—sent from your phone by QR code. Or go live: ambient video wallpapers, real scenes and cartoon landscapes, all freely licensed, downloaded once and played locally; your own video file; or Follow the weather, which matches the video to the BMKG sky and the hour — bright mornings, rainy nights. Choose which cards show, dim the wallpaper, set your clock and tune notifications—all in the TV’s Settings.</p><video autoplay muted loop playsinline preload="metadata" poster="live-wallpaper-demo.jpg" style="width:100%;height:auto;border:1px solid var(--line);border-radius:7px;margin-top:14px" aria-label="The home screen with a live video wallpaper playing behind the cards"><source src="live-wallpaper-demo.webm" type="video/webm"><source src="live-wallpaper-demo.mp4" type="video/mp4"></video></article>
-        <article class="feature span-two">
-          <div><div class="icon" aria-hidden="true">◎</div><h3>Button Mapper <span class="new-tag">New</span></h3><p>Give any remote button a new single, double or long press: open an app, Android or TV Home settings, the screen saver, sleep, the power menu, a screenshot, mute or volume. Press the button to add it. Works with USB debugging off; the arrows and OK stay as they are.</p></div>
-          <a class="image-link" href="button-mapper.jpg" target="_blank" rel="noopener" aria-label="Open the complete Button Mapper screenshot"><img src="button-mapper.jpg" width="1920" height="1080" loading="lazy" alt="Settings → Button Mapper: the Red (183) and Green (184) buttons, each opening an app, with Add a button and the timing options"></a>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></div>
+          <h3>Weather that feels alive</h3>
+          <p>BMKG forecasts for your nearest city, temperature and feels-like, plus Copernicus US AQI and PM2.5 in clear health bands. Rain, mist, lightning, and haze play gently across the screen when you arrive home, then settle to save CPU.</p>
         </article>
-        <article class="feature"><div class="icon" aria-hidden="true">↗</div><h3>Useful shortcuts</h3><p>Hold OK on the Settings gear to start the screen saver, set a sleep timer, sleep, restart or shut down (restart and shut down ask first). An Inputs menu for HDMI, AV and Live TV; a bell for launcher and Play Store updates, devices and low memory; connection alerts; and an info overlay over other apps — network speed, uptime and clock pills, each with its own switch and its own left, centre or right position.</p></article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></div>
+          <h3>Now Playing</h3>
+          <p>When music or media plays, this card brings cover art, track details, transport buttons, and a warm 12-bar equaliser right onto your home screen&mdash;stepping aside automatically as soon as playback stops.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="12 7.5 15.8 10.2 14.3 14.6 9.7 14.6 8.2 10.2"/><path d="M12 3v4.5M15.8 10.2 20.5 9M14.3 14.6 17.5 19M9.7 14.6 6.5 19M8.2 10.2 3.5 9"/></svg></div>
+          <h3>Football around your club</h3>
+          <p>Pick your favourite team across seven leagues (including Liga 1) for kick-off countdowns, recent form, and a mini table highlighting your club. It refreshes every 5 minutes while Home is open, polls live match scores every 30 seconds, and sleeps completely while you watch other apps.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z"/><path d="M16 4v3M14.5 5.5h3"/></svg></div>
+          <h3>A verse &amp; prayer every day</h3>
+          <p>The Daily card pairs one complete Qur&rsquo;an verse (2,494 verses in Uthmani Arabic with full Kemenag translation) and one daily dua (145 prayers), neatly separated and cached per day so verses cycle for nearly seven years before repeating.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M8 20.5h8M12 17v3.5M7 11h2.2l1.6-2.5 2.2 4.5 1.5-2H17"/></svg></div>
+          <h3>Know your TV</h3>
+          <p>CPU load, RAM, storage, Wi-Fi or LAN state, Private DNS, and ADB status at a glance. Press Up past the top bar to see running apps, check memory usage, force-close heavy apps, or hide system helpers you never close.</p>
+        </article>
+        <article class="feature span-two">
+          <div>
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.5"/><circle cx="18" cy="17.5" r="2.5"/><path d="M8.5 6.5h5A3.5 3.5 0 0 1 17 10v1.5M15.5 17.5h-5A3.5 3.5 0 0 1 7 14v-1.5"/></svg></div>
+            <h3>See where your TV connects</h3>
+            <p>Optional <strong>Pantau jaringan</strong> / Net traffic monitor (Pro): lists which app contacted which server and country, protocol, and data transfer&mdash;and draws live arcs on the 3D Globe. Runs 100% as a local on-TV VPN with zero external server, no decryption, and a 30-minute in-memory window.</p>
+          </div>
+          <a class="image-link" href="net-traffic.jpg" target="_blank" rel="noopener" aria-label="Open the complete Net traffic screenshot"><img src="net-traffic.jpg" width="1920" height="1080" loading="lazy" alt="Settings Net traffic monitor showing recent app connections, countries, server hostnames and byte totals"></a>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 15.5-4.8-4.5L7 20"/></svg></div>
+          <h3>Cozy wallpapers, still or live</h3>
+          <p>Choose Bing&rsquo;s daily scenery photo, seven built-in photos, free ambient live video wallpapers (including a weather-matching mode that follows BMKG&rsquo;s sky and time of day), or send your own personal photo/video from your phone (Pro).</p>
+          <video class="demo-vid" autoplay muted loop playsinline preload="metadata" poster="live-wallpaper-demo.jpg" aria-label="The home screen with a live video wallpaper playing behind the cards"><source src="live-wallpaper-demo.webm" type="video/webm"><source src="live-wallpaper-demo.mp4" type="video/mp4"></video>
+        </article>
+        <article class="feature span-two">
+          <div>
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="4"/><circle cx="12" cy="8.5" r="2.2"/><path d="M9.5 14.5h1M13.5 14.5h1M9.5 17.5h1M13.5 17.5h1"/></svg></div>
+            <h3>Button Mapper <span class="new-tag">Built in</span></h3>
+            <p>Give spare remote buttons a new single, double, or long press: launch any app, jump to inputs, start the screen saver, sleep, take a screenshot, or adjust volume. Works with USB debugging off, while arrows and OK stay safely untouched.</p>
+          </div>
+          <a class="image-link" href="button-mapper.jpg" target="_blank" rel="noopener" aria-label="Open the complete Button Mapper screenshot"><img src="button-mapper.jpg" width="1920" height="1080" loading="lazy" alt="Button Mapper settings showing Red and Green remote keys mapped to custom actions"></a>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5.5 13h5.5l-1 8.5L18.5 11H13l0-8.5Z"/></svg></div>
+          <h3>Handy shortcuts &amp; pills</h3>
+          <p>Hold OK on the Settings gear for screen saver, sleep timer (30&ndash;120 min), sleep, restart, or shut down. Switch HDMI/AV inputs from the top bar, or enable optional over-app pills for live network speed, uptime, and a clock.</p>
+        </article>
       </div>
     </section>
 
     <section class="section globe-band" id="globe" aria-labelledby="globe-title"><div class="wrap">
       <div class="showcase">
         <figure class="media">
-          <a class="image-link" href="screensaver-globe.jpg" target="_blank" rel="noopener" aria-label="Open the complete Globe screen saver screenshot"><img src="screensaver-globe.jpg" width="1920" height="1080" loading="lazy" alt="Real-time Earth Globe with about two-thirds in daylight across South America, the Atlantic and western Africa, and night over eastern Africa and Arabia"></a>
-          <figcaption>About two-thirds of the visible Globe in daylight, captured on the TV. Layers can be switched individually. <a class="text-link" href="screensaver-globe.jpg" target="_blank" rel="noopener">View full screenshot ↗</a></figcaption>
+          <a class="image-link" href="screensaver-globe.jpg" target="_blank" rel="noopener" aria-label="Open the complete Globe screen saver screenshot"><img src="screensaver-globe.jpg" width="1920" height="1080" loading="lazy" alt="Real-time Earth Globe with daylight across South America and the Atlantic, and night over eastern Africa and Arabia"></a>
+          <figcaption>Real-time daylight and city lights captured on the TV. Every layer has its own switch. <a class="text-link" href="screensaver-globe.jpg" target="_blank" rel="noopener">View full screenshot <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption>
         </figure>
         <div>
-          <span class="eyebrow">02 / The world in motion</span>
+          <span class="eyebrow">02 / Screen savers</span>
           <h2 id="globe-title">Earth, as it is<br><em>right now.</em></h2>
-          <p class="section-copy">Watch Earth in its real orientation and sunlight. Follow the Maghrib and Fajr lines, Makkah and your qibla, city lights, sun glint, aurora, earthquakes, live map edits and the actual orbits of the ISS, Tiangong and Hubble.</p>
-          <p class="section-copy">Why a globe? Because none of this is flat. The line between day and night is a real circle sweeping the planet as the Earth turns — and the Maghrib and Fajr lines are the same geometry, drawn from the sun's true position and recomputed every second. Qibla is a great-circle bearing, satellites fly real orbits, and earthquakes happen everywhere at once; pressed onto a flat map, all of it bends out of shape. On a globe it is simply the Earth as it is at this moment — a screen saver that doubles as a living instrument.</p>
+          <p class="section-copy">Watch Earth turn in its real sunlight. Follow the live Maghrib and Fajr lines sweeping across the globe, Makkah and your qibla arc, city lights, ocean sun glint, aurora, earthquakes, live OpenStreetMap edits, and the real-time orbits of ISS, Tiangong, and Hubble.</p>
+          <p class="section-copy">Because twilight circles, qibla great-circle bearings, and satellite paths live on a sphere rather than a flat map, seeing them on a 3D globe makes everything click at a glance&mdash;while soft, moving visuals protect your panel against burn-in.</p>
           <ul class="pill-list" aria-label="Optional Globe layers"><li>Sun &amp; Moon</li><li>Real stars</li><li>109 Messier objects</li><li>Clouds</li><li>Wind</li><li>Country spotlights</li><li>Snow &amp; sea ice</li><li>Internet routes</li></ul>
-          <p class="muted-note">Choose a 2-minute camera orbit or real-time Earth rotation; turn the view with your remote. Sky catalogues and some other layers download when first used, then stay available offline. Dim moving visuals help protect against burn-in.</p>
-          <div class="inline-links"><a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md#globe">Explore every layer ↗</a></div>
+          <p class="muted-note">Steer the globe with your remote&rsquo;s arrows, or choose between a 2-minute orbit and real Earth rotation. Maps cache locally after first use.</p>
+          <div class="inline-links"><a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md#globe">Explore every Globe layer <svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></div>
         </div>
       </div>
       <div class="mini-gallery">
-        <figure><a class="image-link" href="screensaver-prayer.jpg" target="_blank" rel="noopener" aria-label="Open the complete Prayer time screen saver screenshot"><img src="screensaver-prayer.jpg" width="1920" height="1080" loading="lazy" alt="Prayer time screen saver with date, Hijri date, clock and prayer times"></a><figcaption><strong>Prayer time.</strong> A big clock, date, Hijri date and today’s prayers. <a class="text-link" href="screensaver-prayer.jpg" target="_blank" rel="noopener">View full screenshot ↗</a></figcaption></figure>
-        <figure><a class="image-link" href="screensaver-log.jpg" target="_blank" rel="noopener" aria-label="Open the complete Live log screen saver screenshot"><img src="screensaver-log.jpg" width="1920" height="1080" loading="lazy" alt="Live log screen saver with system messages on a black background"></a><figcaption><strong>Live log.</strong> The TV’s system messages, moving softly on black. <a class="text-link" href="screensaver-log.jpg" target="_blank" rel="noopener">View full screenshot ↗</a></figcaption></figure>
+        <figure><a class="image-link" href="screensaver-prayer.jpg" target="_blank" rel="noopener" aria-label="Open the complete Prayer time screen saver screenshot"><img src="screensaver-prayer.jpg" width="1920" height="1080" loading="lazy" alt="Prayer time screen saver with date, Hijri date, clock and prayer times"></a><figcaption><strong>Prayer time saver.</strong> Big clock, date, Hijri date, and today&rsquo;s five prayers shifting gently on black. <a class="text-link" href="screensaver-prayer.jpg" target="_blank" rel="noopener">Full screenshot <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
+        <figure><a class="image-link" href="screensaver-log.jpg" target="_blank" rel="noopener" aria-label="Open the complete Live log screen saver screenshot"><img src="screensaver-log.jpg" width="1920" height="1080" loading="lazy" alt="Live log screen saver with system messages on a black background"></a><figcaption><strong>Live log saver.</strong> Real-time TV system messages scrolling softly on pitch black. <a class="text-link" href="screensaver-log.jpg" target="_blank" rel="noopener">Full screenshot <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
       </div>
     </div></section>
 
     <section class="section wrap" id="remote" aria-labelledby="remote-title">
       <div class="showcase reverse">
         <div>
-          <span class="eyebrow">03 / On your phone</span>
-          <h2 id="remote-title">The other remote<br>is <em>already in your hand.</em></h2>
-          <p class="section-copy">Open SwadayaTV’s local address in your phone’s browser and pair once with the 6-digit PIN shown on the TV. Five tabs — Remote, TV, Apps, Files, Settings: swipe to navigate, type, control media and volume, manage apps and the dock, change settings, send a message or link, and move files to and from the TV. You can also watch the TV screen live from the phone, speak in Indonesian — say “buka YouTube” to open an app, anything else becomes typed text — switch apps off one by one, and pick your football team by its crest.</p>
-          <p class="muted-note">On the same Wi-Fi, open <code>http://&lt;TV IP&gt;:8486</code>. Some controls need USB debugging; the basic remote and other features keep working when it’s off. Keep this local service on a trusted network.</p>
-          <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md#phone-remote">See what the phone remote can do ↗</a>
+          <span class="eyebrow">03 / Browser phone remote</span>
+          <h2 id="remote-title">A second remote<br><em>already in your pocket.</em></h2>
+          <p class="section-copy">Open <code>http://&lt;TV IP&gt;:8486</code> in your phone&rsquo;s browser on the same Wi-Fi and pair once with the 6-digit PIN shown on the TV&mdash;no app to install. Five clean tabs let you swipe or tap a D-pad, type text or speak Indonesian voice commands (&ldquo;buka YouTube&rdquo;), adjust volume, edit your dock, send links or messages to the screen, and upload files or wallpapers.</p>
+          <p class="muted-note">Basic navigation, app launching, file transfers, and settings work with USB debugging off; in-app typing and live TV screenshots unlock when debugging is enabled. Use on a trusted home Wi-Fi.</p>
+          <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md#phone-remote">See everything the phone remote does <svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>
         </div>
         <figure class="media">
-          <a class="image-link" href="remote-home.jpg" target="_blank" rel="noopener" aria-label="Open the complete phone remote screenshot"><img src="remote-home.jpg" width="1080" height="2376" loading="lazy" alt="Remote tab with a swipe pad, Back, Home, playback, volume, keyboard and screenshot controls" style="width:min(100%, 430px); margin-inline:auto"></a>
-          <figcaption style="text-align:center"><strong>Remote tab.</strong> Swipe to navigate; no phone app to install. <a class="text-link" href="remote-home.jpg" target="_blank" rel="noopener">View full screenshot ↗</a></figcaption>
+          <a class="image-link" href="remote-home.jpg" target="_blank" rel="noopener" aria-label="Open the complete phone remote screenshot"><img src="remote-home.jpg" width="1080" height="2376" loading="lazy" alt="Phone remote tab with D-pad, voice button, playback, volume and keyboard controls" style="width:min(100%, 420px); margin-inline:auto"></a>
+          <figcaption style="text-align:center"><strong>Remote tab.</strong> Instant browser remote, zero app install. <a class="text-link" href="remote-home.jpg" target="_blank" rel="noopener">Open full capture <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption>
         </figure>
       </div>
-      <h3 class="gallery-heading">The other four tabs <span>↘</span></h3>
-      <p class="muted-note">Select a screenshot to see the complete phone view.</p>
+      <h3 class="gallery-heading">The other four tabs <span><svg class="ico" width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 5.5v6h-6"/></svg></span></h3>
+      <p class="muted-note">Tap any screenshot to view the full-height phone capture.</p>
       <div class="remote-gallery">
-        <figure><a class="image-link" href="remote-tv.jpg" target="_blank" rel="noopener" aria-label="Open the complete TV tab screenshot"><img src="remote-tv.jpg" width="1080" height="2376" loading="lazy" alt="TV tab with Now Playing, prayer times, system details, power and input controls, and Send to TV"></a><figcaption><strong>TV.</strong> What’s playing, what’s next, and useful TV controls. <a class="text-link" href="remote-tv.jpg" target="_blank" rel="noopener">Full view ↗</a></figcaption></figure>
-        <figure><a class="image-link" href="remote-apps.jpg" target="_blank" rel="noopener" aria-label="Open the complete Apps tab screenshot"><img src="remote-apps.jpg" width="1080" height="2376" loading="lazy" alt="Apps tab with dock editing and a most-used-first app list"></a><figcaption><strong>Apps.</strong> Edit the dock and browse all apps. <a class="text-link" href="remote-apps.jpg" target="_blank" rel="noopener">Full view ↗</a></figcaption></figure>
-        <figure><a class="image-link" href="remote-settings.jpg" target="_blank" rel="noopener" aria-label="Open the complete Settings tab screenshot"><img src="remote-settings.jpg" width="1080" height="2376" loading="lazy" alt="Settings tab with clock format, apps per row, card toggles, wallpaper dimming and wallpaper choices"></a><figcaption><strong>Settings.</strong> Tune the home screen from your phone. <a class="text-link" href="remote-settings.jpg" target="_blank" rel="noopener">Full view ↗</a></figcaption></figure>
-        <figure><a class="image-link" href="remote-files.jpg" target="_blank" rel="noopener" aria-label="Open the complete Files tab screenshot"><img src="remote-files.jpg" width="1080" height="2376" loading="lazy" alt="Files tab with internal storage and a Wallpapers folder"></a><figcaption><strong>Files.</strong> Browse storage and your wallpaper folder. <a class="text-link" href="remote-files.jpg" target="_blank" rel="noopener">Full view ↗</a></figcaption></figure>
+        <figure><a class="image-link" href="remote-tv.jpg" target="_blank" rel="noopener" aria-label="Open the complete TV tab screenshot"><img src="remote-tv.jpg" width="1080" height="2376" loading="lazy" alt="TV tab with Now Playing, prayer times, system details, power and Send to TV"></a><figcaption><strong>TV.</strong> Playback, prayer times, power &amp; Send to TV. <a class="text-link" href="remote-tv.jpg" target="_blank" rel="noopener">Full view <svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
+        <figure><a class="image-link" href="remote-apps.jpg" target="_blank" rel="noopener" aria-label="Open the complete Apps tab screenshot"><img src="remote-apps.jpg" width="1080" height="2376" loading="lazy" alt="Apps tab with dock editing and a most-used-first app list"></a><figcaption><strong>Apps.</strong> Arrange your dock and launch any app. <a class="text-link" href="remote-apps.jpg" target="_blank" rel="noopener">Full view <svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
+        <figure><a class="image-link" href="remote-settings.jpg" target="_blank" rel="noopener" aria-label="Open the complete Settings tab screenshot"><img src="remote-settings.jpg" width="1080" height="2376" loading="lazy" alt="Settings tab with clock format, apps per row, card toggles and wallpaper choices"></a><figcaption><strong>Settings.</strong> Pick prayer districts, clubs &amp; wallpapers. <a class="text-link" href="remote-settings.jpg" target="_blank" rel="noopener">Full view <svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
+        <figure><a class="image-link" href="remote-files.jpg" target="_blank" rel="noopener" aria-label="Open the complete Files tab screenshot"><img src="remote-files.jpg" width="1080" height="2376" loading="lazy" alt="Files tab with internal storage and a Wallpapers folder"></a><figcaption><strong>Files.</strong> Send files and wallpapers over Wi-Fi. <a class="text-link" href="remote-files.jpg" target="_blank" rel="noopener">Full view <svg class="ico" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></figcaption></figure>
       </div>
     </section>
 
     <section class="section screens-band" id="screens" aria-labelledby="captures-title"><div class="wrap">
-      <div class="section-intro"><span class="eyebrow">04 / A closer look</span><h2 id="captures-title">Explore every <em>detail.</em></h2><p>Real, complete 1920 × 1080 captures from the TV. Open any image to see every pixel—nothing is cropped.</p></div>
+      <div class="section-intro"><span class="eyebrow">04 / Honest TV screenshots</span><h2 id="captures-title">Every screen,<br><em>uncropped.</em></h2><p>Complete 1920 &times; 1080 captures taken directly on the TV. Open any frame to inspect every detail.</p></div>
       <div class="capture-gallery">
-        <figure><a class="image-link" href="running-apps.jpg" target="_blank" rel="noopener"><img src="running-apps.jpg" width="1920" height="1080" loading="lazy" alt="Running apps view with TV app tiles"></a><figcaption><strong>Running apps</strong><span>See what’s open</span></figcaption></figure>
-        <figure><a class="image-link" href="running-apps-hide.jpg" target="_blank" rel="noopener"><img src="running-apps-hide.jpg" width="1920" height="1080" loading="lazy" alt="Hold OK menu for a running app, with hide, close and open actions"></a><figcaption><strong>Running app actions</strong><span>Hold OK for options</span></figcaption></figure>
-        <figure><a class="image-link" href="dock-reorder.jpg" target="_blank" rel="noopener"><img src="dock-reorder.jpg" width="1920" height="1080" loading="lazy" alt="Hold OK menu for a dock app, including move and remove from dock"></a><figcaption><strong>Dock controls</strong><span>Arrange apps with the remote</span></figcaption></figure>
-        <figure><a class="image-link" href="quick-actions.jpg" target="_blank" rel="noopener"><img src="quick-actions.jpg" width="1920" height="1080" loading="lazy" alt="Quick actions menu under the Settings gear: start screen saver, sleep timer, sleep now, restart and shut down"></a><figcaption><strong>Quick actions</strong><span>Hold OK on the gear</span></figcaption></figure>
-        <figure><a class="image-link" href="button-mapper.jpg" target="_blank" rel="noopener"><img src="button-mapper.jpg" width="1920" height="1080" loading="lazy" alt="Settings → Button Mapper: the Red (183) and Green (184) buttons with their actions, Add a button, Add the Back button and timing"></a><figcaption><strong>Button Mapper</strong><span>New actions for remote buttons</span></figcaption></figure>
-        <figure><a class="image-link" href="button-mapper-button.jpg" target="_blank" rel="noopener"><img src="button-mapper-button.jpg" width="1920" height="1080" loading="lazy" alt="The Red (183) button's page: single press opens an app, double and long press Normal, and Remove this button"></a><figcaption><strong>A button's presses</strong><span>Single, double and long</span></figcaption></figure>
-        <figure><a class="image-link" href="button-mapper-actions.jpg" target="_blank" rel="noopener"><img src="button-mapper-actions.jpg" width="1920" height="1080" loading="lazy" alt="Actions for a press: Inputs, Start the screen saver, Sleep, Quick menu, Take a screenshot and more"></a><figcaption><strong>Button actions</strong><span>Apps, settings, screen saver…</span></figcaption></figure>
-        <figure><a class="image-link" href="net-traffic.jpg" target="_blank" rel="noopener"><img src="net-traffic.jpg" width="1920" height="1080" loading="lazy" alt="Settings → Net traffic: Stop capture, Clear history and the latest connections, each with app, country, server name and data"></a><figcaption><strong>Net traffic</strong><span>Where apps connect</span></figcaption></figure>
-        <figure><a class="image-link" href="net-traffic-detail.jpg" target="_blank" rel="noopener"><img src="net-traffic-detail.jpg" width="1920" height="1080" loading="lazy" alt="One connection's details: app, package, server, address, protocol, request, country, time and data"></a><figcaption><strong>Connection details</strong><span>Server, package, data</span></figcaption></figure>
-        <figure><a class="image-link" href="net-traffic-globe.jpg" target="_blank" rel="noopener"><img src="net-traffic-globe.jpg" width="1920" height="1080" loading="lazy" alt="Globe screen saver with cyan dotted routes arcing from Indonesia to Europe, the United States and Australia, and Net traffic in the legend"></a><figcaption><strong>Routes on the Globe</strong><span>From your zone to each country</span></figcaption></figure>
-        <figure><a class="image-link" href="settings.jpg" target="_blank" rel="noopener"><img src="settings.jpg" width="1920" height="1080" loading="lazy" alt="Launcher Settings in Indonesian: the Home section with clock, user name, apps per row and card switches"></a><figcaption><strong>Settings</strong><span>Make the home screen yours</span></figcaption></figure>
-        <figure><a class="image-link" href="wallpapers.jpg" target="_blank" rel="noopener"><img src="wallpapers.jpg" width="1920" height="1080" loading="lazy" alt="Wallpaper picker showing built-in backgrounds and previews"></a><figcaption><strong>Wallpapers</strong><span>Preview before choosing</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-weather.jpg" target="_blank" rel="noopener"><img src="settings-weather.jpg" width="1920" height="1080" loading="lazy" alt="Weather settings including forecasts, air quality and weather effects"></a><figcaption><strong>Weather</strong><span>Forecasts and atmosphere</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-prayer.jpg" target="_blank" rel="noopener"><img src="settings-prayer.jpg" width="1920" height="1080" loading="lazy" alt="Prayer time settings with zone, reminders and azan choices"></a><figcaption><strong>Prayer times</strong><span>Zone and reminders</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-notifications.jpg" target="_blank" rel="noopener"><img src="settings-notifications.jpg" width="1920" height="1080" loading="lazy" alt="Notification settings for launcher updates and TV alerts"></a><figcaption><strong>Notifications</strong><span>Choose what appears</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-overlay.jpg" target="_blank" rel="noopener"><img src="settings-overlay.jpg" width="1920" height="1080" loading="lazy" alt="Info overlay settings: each pill — network speed, uptime, clock — with its own switch and its own position"></a><figcaption><strong>Info bar</strong><span>Useful details over apps</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-screensaver.jpg" target="_blank" rel="noopener"><img src="settings-screensaver.jpg" width="1920" height="1080" loading="lazy" alt="Screen saver settings with selection, start now and Globe layers"></a><figcaption><strong>Screen saver</strong><span>Choose and preview</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-globe-layers.jpg" target="_blank" rel="noopener"><img src="settings-globe-layers.jpg" width="1920" height="1080" loading="lazy" alt="Globe screen saver layer switches in Settings"></a><figcaption><strong>Globe layers</strong><span>Toggle each view</span></figcaption></figure>
-        <figure><a class="image-link" href="settings-about.jpg" target="_blank" rel="noopener"><img src="settings-about.jpg" width="1920" height="1080" loading="lazy" alt="About page showing version 1.2.17, install time, APK size and the Activation section with the TV's device code"></a><figcaption><strong>About</strong><span>Version and updates</span></figcaption></figure>
+        <figure><a class="image-link" href="running-apps.jpg" target="_blank" rel="noopener"><img src="running-apps.jpg" width="1920" height="1080" loading="lazy" alt="Running apps view with memory usage per app"></a><figcaption><strong>Running apps</strong><span>Memory &amp; active processes</span></figcaption></figure>
+        <figure><a class="image-link" href="running-apps-hide.jpg" target="_blank" rel="noopener"><img src="running-apps-hide.jpg" width="1920" height="1080" loading="lazy" alt="Hold OK menu for a running app with hide, force close and open"></a><figcaption><strong>Running app menu</strong><span>Hold OK to close or hide</span></figcaption></figure>
+        <figure><a class="image-link" href="dock-reorder.jpg" target="_blank" rel="noopener"><img src="dock-reorder.jpg" width="1920" height="1080" loading="lazy" alt="Hold OK menu for a dock app to move or remove from dock"></a><figcaption><strong>Dock reorder</strong><span>Arrange with arrows &amp; OK</span></figcaption></figure>
+        <figure><a class="image-link" href="quick-actions.jpg" target="_blank" rel="noopener"><img src="quick-actions.jpg" width="1920" height="1080" loading="lazy" alt="Quick actions menu under the Settings gear"></a><figcaption><strong>Quick actions</strong><span>Hold OK on the gear</span></figcaption></figure>
+        <figure><a class="image-link" href="button-mapper.jpg" target="_blank" rel="noopener"><img src="button-mapper.jpg" width="1920" height="1080" loading="lazy" alt="Button Mapper list of remapped remote buttons"></a><figcaption><strong>Button Mapper</strong><span>Custom remote shortcuts</span></figcaption></figure>
+        <figure><a class="image-link" href="button-mapper-button.jpg" target="_blank" rel="noopener"><img src="button-mapper-button.jpg" width="1920" height="1080" loading="lazy" alt="Single, double and long press configuration for one button"></a><figcaption><strong>Press modes</strong><span>Single, double &amp; long press</span></figcaption></figure>
+        <figure><a class="image-link" href="button-mapper-actions.jpg" target="_blank" rel="noopener"><img src="button-mapper-actions.jpg" width="1920" height="1080" loading="lazy" alt="Available actions for a mapped button"></a><figcaption><strong>Button actions</strong><span>Apps, inputs, sleep, saver</span></figcaption></figure>
+        <figure><a class="image-link" href="net-traffic.jpg" target="_blank" rel="noopener"><img src="net-traffic.jpg" width="1920" height="1080" loading="lazy" alt="Net traffic monitor showing active app connections"></a><figcaption><strong>Net traffic</strong><span>Where TV apps connect</span></figcaption></figure>
+        <figure><a class="image-link" href="net-traffic-detail.jpg" target="_blank" rel="noopener"><img src="net-traffic-detail.jpg" width="1920" height="1080" loading="lazy" alt="Connection details showing package, server, protocol and bytes"></a><figcaption><strong>Connection detail</strong><span>Host, protocol &amp; bytes</span></figcaption></figure>
+        <figure><a class="image-link" href="net-traffic-globe.jpg" target="_blank" rel="noopener"><img src="net-traffic-globe.jpg" width="1920" height="1080" loading="lazy" alt="Globe screen saver showing cyan connection arcs from Indonesia"></a><figcaption><strong>Globe traffic arcs</strong><span>Live routes from your city</span></figcaption></figure>
+        <figure><a class="image-link" href="settings.jpg" target="_blank" rel="noopener"><img src="settings.jpg" width="1920" height="1080" loading="lazy" alt="Launcher Settings screen in Bahasa Indonesia"></a><figcaption><strong>Settings</strong><span>Cards, clock &amp; grid size</span></figcaption></figure>
+        <figure><a class="image-link" href="wallpapers.jpg" target="_blank" rel="noopener"><img src="wallpapers.jpg" width="1920" height="1080" loading="lazy" alt="Wallpaper picker with live previews"></a><figcaption><strong>Wallpapers</strong><span>Instant background preview</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-weather.jpg" target="_blank" rel="noopener"><img src="settings-weather.jpg" width="1920" height="1080" loading="lazy" alt="Weather settings with BMKG city and effect toggles"></a><figcaption><strong>Weather</strong><span>BMKG city &amp; sky effects</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-prayer.jpg" target="_blank" rel="noopener"><img src="settings-prayer.jpg" width="1920" height="1080" loading="lazy" alt="Prayer time settings with zone, Subuh offset and azan"></a><figcaption><strong>Prayer times</strong><span>District, azan &amp; reminders</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-notifications.jpg" target="_blank" rel="noopener"><img src="settings-notifications.jpg" width="1920" height="1080" loading="lazy" alt="Notification toggles for updates, HDMI, Bluetooth and memory"></a><figcaption><strong>Notifications</strong><span>Pick what rings the bell</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-overlay.jpg" target="_blank" rel="noopener"><img src="settings-overlay.jpg" width="1920" height="1080" loading="lazy" alt="Over-app info pill settings for speed, uptime and clock"></a><figcaption><strong>Info overlay</strong><span>Speed, uptime &amp; clock pills</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-screensaver.jpg" target="_blank" rel="noopener"><img src="settings-screensaver.jpg" width="1920" height="1080" loading="lazy" alt="Screen saver selection and Start now preview"></a><figcaption><strong>Screen saver</strong><span>Choose &amp; test immediately</span></figcaption></figure>
+        <figure><a class="image-link" href="settings-about.jpg" target="_blank" rel="noopener"><img src="settings-about.jpg" width="1920" height="1080" loading="lazy" alt="About screen with version, update check and offline Pro activation"></a><figcaption><strong>About &amp; updates</strong><span>OTA check &amp; activation</span></figcaption></figure>
       </div>
     </div></section>
 
     <section class="small-section wrap" aria-labelledby="more-title">
-      <span class="eyebrow">Built to be lived with</span>
-      <h2 id="more-title">The details <em>matter.</em></h2>
+      <span class="eyebrow">Built for everyday living</span>
+      <h2 id="more-title">Small touches that <em>matter.</em></h2>
       <ul class="check-grid">
-        <li>Live connection status and over-app banners when Wi-Fi changes.</li>
-        <li>Home-screen focus and your dock order remembered across restarts.</li>
-        <li>Usage-based app ordering for the grid, with apps you can leave out of the count.</li>
-        <li>Clock format, prayer zone, location, alerts and cards changed directly on the TV.</li>
-        <li>Wallpaper previews, your own photos, and weather effects that stop animating when settled.</li>
-        <li>Optional over-app network speed, uptime and clock pills — each with its own switch and position.</li>
-        <li>Globe layers fetch live data only when the screen saver runs; cached data works offline.</li>
-        <li>Update notifications on the TV, and updates you can install from Settings → About.</li>
-        <li>Private DNS picker on the TV: 12 encrypted-DNS providers, Automatic or Off, applied to every app.</li>
-        <li>Pro activation is fully offline: an 8-character short code, a word code you choose yourself, or the long token — paid by QRIS, checked by the TV itself.</li>
-        <li>The home cards answer the remote: press OK on a card to refresh just that card, or hold OK to open Settings at the section that belongs to it.</li>
-        <li>An accessibility keeper (Settings → Other, only if you switch it on): some TVs quietly turn the launcher’s accessibility service off — the service behind the phone remote’s Back and Home keys — and the keeper restores it, leaving other apps’ services untouched.</li>
+        <li>Over-app banners alert you right away if Wi-Fi disconnects or loses internet access.</li>
+        <li>Your dock order and last focused spot stay remembered cleanly across reboots.</li>
+        <li>Zero-allocation warm glass focus ring glides across tiles and cards without frame jank.</li>
+        <li>All-apps grid ranks what you actually use, with exclusions for apps you prefer to keep low.</li>
+        <li>Press OK on Prayer, Weather, or Football for a full detail screen; hold OK to jump straight to its settings.</li>
+        <li>Optional over-app pills for network speed, uptime, and clock&mdash;each with its own switch and corner.</li>
+        <li>Globe maps and astronomy catalogues fetch only while the screen saver runs, then work offline.</li>
+        <li>One-tap OTA updates in the notification bell or <strong>Pengaturan &rarr; Tentang</strong>, SHA-256 verified before install.</li>
+        <li>Built-in Private DNS picker on the TV with 12 encrypted DNS providers, Automatic, or Off.</li>
+        <li>Offline Pro activation via Indonesian QRIS (~Rp5,000 one-time per TV): verified locally with zero account or server.</li>
+        <li>Built-in fast.com speed test inside Settings so you can check streaming bandwidth from the remote.</li>
+        <li>Optional Accessibility Keeper restores SwadayaTV&rsquo;s remote helper on TVs whose firmware resets accessibility services.</li>
       </ul>
-      <p style="margin-top:30px"><a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md">Read the full feature guide ↗</a></p>
+      <p style="margin-top:28px"><a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md">Read the complete feature guide <svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></p>
     </section>
 
     <section class="install-band" id="install" aria-labelledby="install-title">
       <div class="install-inner wrap" data-build="../release/version.json">
-        <span class="eyebrow">05 / Make it yours</span>
-        <div class="install-head"><h2 id="install-title">A new home,<br><em>without the guesswork.</em></h2><p>One APK, one tap. Download it below, install it on the TV, allow the file manager to install apps, and set SwadayaTV as Home in the TV&rsquo;s own settings. Later updates arrive in the bell or Settings → About.</p></div>
-        <div class="steps">
-          <article class="step"><span class="step-number">1</span><h3>Download the APK</h3><p>Download <code>tvhome-latest.apk</code> with the button below&mdash;that file always holds the newest build. The Net traffic engine&rsquo;s files stay on the Releases page; the app fetches them by itself the first time the monitor starts.</p></article>
-          <article class="step"><span class="step-number">2</span><h3>Install it on the TV</h3><p>Copy the APK to a USB drive, or send it with the Downloader app. Open it on the TV, allow installing from this source when asked, and choose Install. No computer or ADB needed.</p></article>
-          <article class="step"><span class="step-number">3</span><h3>Make it Home</h3><p>In the TV&rsquo;s own settings, choose SwadayaTV as the Home screen (on Google TV, also pick it as the default launcher). Press Home: your apps, the clock and today&rsquo;s prayer times are there. Updates are in <strong>Settings → About</strong>.</p></article>
+        <span class="eyebrow">05 / Install in minutes</span>
+        <div class="install-head">
+          <h2 id="install-title">A fresh home screen,<br><em>without guesswork.</em></h2>
+          <p>One tiny APK, no computer needed. Install it on the TV, choose SwadayaTV as Home, and future updates arrive right inside the launcher.</p>
         </div>
-        <figure class="tui-shot"><a class="image-link" href="settings-about.jpg" target="_blank" rel="noopener"><img src="settings-about.jpg" width="1920" height="1080" loading="lazy" alt="Settings → About showing the version, install time, APK size, Check for updates and TV settings"></a><figcaption><strong>Settings → About</strong>: check for updates, install a newer version, or open the TV&rsquo;s own settings.</figcaption></figure>
+        <div class="steps">
+          <article class="step"><span class="step-number">1</span><h3>Download the APK</h3><p>Grab <code>tvhome-latest.apk</code> below&mdash;it always points to the newest signed release. Native Net traffic binaries stay attached on GitHub Releases and download automatically if you ever turn the monitor on.</p></article>
+          <article class="step"><span class="step-number">2</span><h3>Open it on the TV</h3><p>Copy the APK onto a USB drive, send it via the Downloader app, or push it from your phone with Swadaya App. Allow installing unknown apps when Android asks, then tap Install.</p></article>
+          <article class="step"><span class="step-number">3</span><h3>Set SwadayaTV as Home</h3><p>Pick SwadayaTV as the Home app in your TV&rsquo;s system settings and press the Home button. Later updates show up in the bell or under <strong>Pengaturan &rarr; Tentang</strong>.</p></article>
+        </div>
+        <figure class="tui-shot"><a class="image-link" href="settings-about.jpg" target="_blank" rel="noopener"><img src="settings-about.jpg" width="1920" height="1080" loading="lazy" alt="Pengaturan Tentang showing version, install date, APK size and update check"></a><figcaption><strong>Pengaturan &rarr; Tentang</strong>: check for updates on demand, verify your version, or open Android&rsquo;s system settings.</figcaption></figure>
         <div class="platforms">
-          <h3>The files stay on the release</h3>
-          <p>Every release keeps its APK and its eight <code>netengine-*.so</code> files; publishing a newer release doesn&rsquo;t remove them, so a TV still on an older version can download what it needs. If you prefer a computer and adb, the <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV#install">install guides</a> cover the scripts and the same APK.</p>
-          <div class="install-foot"><a class="button primary" href="../release/tvhome-latest.apk" download>Download SwadayaTV APK <span aria-hidden="true">&darr;</span></a><p>Always the newest build. Older versions and the <code>netengine-*.so</code> files stay on <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">Releases ↗</a>. Installing from a file needs <em>Install unknown apps</em> allowed for the file manager or Downloader on the TV.</p></div>
-                    <p class="build-line">Newest build: v<span data-version>&mdash;</span> (<span data-build>build</span>, <span data-date>&mdash;</span>) &middot; APK <span data-size>&mdash;</span> &middot; SHA-256 <code data-sha>in release/version.json</code> &middot; <a class="text-link" href="../whats-new.html">What&rsquo;s new</a> &middot; <a class="text-link" href="../help.html">Help &amp; checksums</a></p>
-          <p class="downloads-line" data-downloads="../release/downloads.json"><strong data-downloads-total>&mdash;</strong> downloads over <span data-downloads-releases>&mdash;</span> builds &middot; Swadaya App <strong data-downloads-app>&mdash;</strong> &middot; counted from GitHub Releases, not from this page.</p>
-          <div class="qr-panel">
-            <img src="qr-tv.svg" width="150" height="150" alt="QR code that opens the plain TV download page">
-            <div><h3>Installing straight on the TV?</h3><p>Scan this with your phone, or type <code>frhnkrnwn.github.io/SwadayaTV/tv</code> in the TV&rsquo;s Downloader app. That page is text only, so even a slow TV browser opens it.</p></div>
+          <h3>Every release stays verified</h3>
+          <p>Each build is signed with the same release key so updates install cleanly in place without resetting your dock. Prefer installing over ADB from a computer? The <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV#install">install guides</a> cover Windows, macOS, and Linux.</p>
+          <div class="install-foot">
+            <a class="button primary" href="../release/tvhome-latest.apk" download>Download SwadayaTV APK <svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></a>
+            <p>Always the latest signed build. Older versions and <code>netengine-*.so</code> assets remain archived on <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">GitHub Releases <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>.</p>
           </div>
-          <p class="security"><strong>USB debugging is optional.</strong> The launcher, wallpapers, weather, prayer times, the phone remote and updates work without it. A few extras — Now Playing, the Live log screen saver on Android 12 and older, switching the screen saver, restart and shut down, force-closing apps, and the remote&rsquo;s keyboard and screenshot — ask for it in Developer options.</p>
+          <p class="build-line">Newest build: v<span data-version>&mdash;</span> (<span data-build>build</span>, <span data-date>&mdash;</span>) &middot; APK <span data-size>&mdash;</span> &middot; SHA-256 <code data-sha>in release/version.json</code> &middot; <a class="text-link" href="../whats-new.html">What&rsquo;s new</a> &middot; <a class="text-link" href="../help.html">Help &amp; checksums</a></p>
+          <p class="downloads-line" data-downloads="../release/downloads.json"><strong data-downloads-total>&mdash;</strong> downloads across <span data-downloads-releases>&mdash;</span> builds &middot; Swadaya App <strong data-downloads-app>&mdash;</strong> &middot; counted from GitHub Releases.</p>
+          <div class="qr-panel">
+            <img src="qr-tv.svg" width="144" height="144" alt="QR code opening the plain-text TV download page">
+            <div><h3>Downloading straight on the TV?</h3><p>Scan this QR code on your phone, or type <code>frhnkrnwn.github.io/SwadayaTV/tv</code> into the TV&rsquo;s Downloader app. That page is pure lightweight text so even a 1 GB TV opens it right away.</p></div>
+          </div>
+          <p class="security"><strong>USB debugging is optional.</strong> The launcher, wallpapers, weather, prayer times, football card, phone remote, Globe, Button Mapper, and updates all run without it. Turn it on in Developer options only if you want extras like Now Playing without ADB grant, force-closing apps, restart/shut down, or the phone remote&rsquo;s in-app keyboard and live screenshot.</p>
         </div>
       </div>
     </section>
+
     <section class="section wrap" id="app" aria-labelledby="app-title">
-      <span class="eyebrow">06 / From your phone</span>
+      <span class="eyebrow">06 / Optional Android phone helper</span>
       <div class="app-head">
-        <h2 id="app-title">Clean up the TV<br><em>from your hand.</em></h2>
-        <p>Swadaya App is a small Android app that talks to your TV over Wi-Fi: it installs SwadayaTV, then switches off the ads, the recommendation rows and the preinstalled apps that slow the TV down. No computer, no cable, and nothing is uninstalled&mdash;every change can be turned back on.</p>
+        <h2 id="app-title">Set up &amp; debloat<br><em>from your phone.</em></h2>
+        <p><strong>Swadaya App</strong> is a tiny (&lt;200 KB) Android companion that connects to your TV over Wi-Fi: it installs SwadayaTV as Home and disables heavy preinstalled bloatware safely, with every change logged so you can restore anything anytime.</p>
       </div>
       <div class="app-steps">
-        <article class="app-step"><span class="step-number">1</span><h3>Install it on your phone</h3><p>Download <code>swadaya-app.apk</code> with the button below, open the file, and allow the install when Android asks. It is under 200 KB, and you only install it once.</p></article>
-        <article class="app-step"><span class="step-number">2</span><h3>Connect it to the TV</h3><p>Turn on <strong>USB debugging</strong> and <strong>Network debugging</strong> on the TV (once), type the TV&rsquo;s IP address in the app and tap <strong>Connect</strong>. The TV asks for permission&mdash;choose <strong>Always allow</strong>, then <strong>OK</strong>.</p></article>
-        <article class="app-step"><span class="step-number">3</span><h3>Clean up</h3><p>Install SwadayaTV as Home with the app&rsquo;s own button first, then choose what to switch off <strong>app by app</strong>: every app has its own tick, a group header ticks or unticks the whole group, and apps installed later start ticked. Then tap <strong>Clean now</strong>. Every app it switches off is recorded, so it can be restored later. When you are done, turn debugging back off on the TV.</p></article>
+        <article class="app-step"><span class="step-number">1</span><h3>Install on your phone</h3><p>Download <code>swadaya-app.apk</code> below on an Android 8+ phone connected to the same Wi-Fi as your TV.</p></article>
+        <article class="app-step"><span class="step-number">2</span><h3>Pair over Wi-Fi</h3><p>Enable <strong>USB debugging</strong> and <strong>Network debugging</strong> on the TV once, enter the TV&rsquo;s IP address in the app, tap <strong>Connect</strong>, and approve the prompt on the TV.</p></article>
+        <article class="app-step"><span class="step-number">3</span><h3>Install &amp; clean up</h3><p>Push SwadayaTV to the TV in one tap, review which background bloat apps to switch off, and tap <strong>Clean now</strong>. Afterwards you can turn debugging back off.</p></article>
       </div>
       <div class="app-foot">
-        <a class="button primary" href="../release/swadaya-app.apk" download>Download the latest Swadaya App <span aria-hidden="true">&darr;</span></a>
-        <p><strong>The shortest path:</strong> install the app on the phone first, connect it to the TV, and use its install button&mdash;the app downloads this same launcher and installs it over Wi-Fi, so you never type an address on the TV. Android 8 or newer, on the same Wi-Fi as the TV. <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/TUTORIAL_HP_TANPA_PC.md">Read the phone-only guide &nearr;</a> Need another version? Every release is on the <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">Releases page &nearr;</a></p>
+        <a class="button primary" href="../release/swadaya-app.apk" download>Download Swadaya App <svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></a>
+        <p><strong>Fastest zero-PC setup:</strong> the phone app fetches this site&rsquo;s official launcher APK and installs it onto your TV over Wi-Fi&mdash;no typing URLs with a TV remote. <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/TUTORIAL_HP_TANPA_PC.md">Phone setup guide (ID) <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a> &middot; <a class="text-link" href="https://github.com/frhnkrnwn/SwadayaTV/releases">All releases <svg class="ico" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></p>
       </div>
     </section>
   </main>
 
-  <footer><div class="footer-inner wrap"><div><a class="brand" href="#top"><img class="brand-logo" src="logo-mark.svg" alt="" aria-hidden="true"><span>SwadayaTV</span></a><p>A small home screen for a TV that feels like yours. Built to put your apps and your day back in focus.</p></div><nav aria-label="More links"><a href="https://github.com/frhnkrnwn/SwadayaTV">GitHub</a><a href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md">All features</a><a href="https://github.com/frhnkrnwn/SwadayaTV#install">Install</a><a href="../whats-new.html">What&rsquo;s new</a><a href="../help.html">Help</a><a href="../tv/">For the TV</a><a href="https://github.com/frhnkrnwn/SwadayaTV/releases/latest">Releases</a></nav></div></footer>
-  <a class="back-to-top" href="#top" aria-label="Back to top" hidden><span aria-hidden="true">↑</span></a>
+  <footer><div class="footer-inner wrap"><div><a class="brand" href="#top"><img class="brand-logo" src="logo-mark.svg" alt="" aria-hidden="true"><span>SwadayaTV</span></a><p>A cheerful, tiny home screen for a TV that feels like yours—putting your apps and your day right where you want them.</p></div><nav aria-label="More links"><a href="https://github.com/frhnkrnwn/SwadayaTV">GitHub</a><a href="https://github.com/frhnkrnwn/SwadayaTV/blob/main/docs/features.md">All features</a><a href="#install">Install</a><a href="../whats-new.html">What&rsquo;s new</a><a href="../help.html">Help</a><a href="../tv/">For the TV</a><a href="https://github.com/frhnkrnwn/SwadayaTV/releases/latest">Releases</a></nav></div></footer>
+  <a class="back-to-top" href="#top" aria-label="Back to top" hidden><svg class="ico" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5v-9M4 7.5l4-4 4 4"/></svg></a>
   <script src="../site.js"></script>
   <script>
     const backToTop = document.querySelector('.back-to-top');
     const updateBackToTop = () => { backToTop.hidden = window.scrollY < 600; };
     window.addEventListener('scroll', updateBackToTop, { passive: true });
     updateBackToTop();
-
   </script>
 </body>
 </html>

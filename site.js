@@ -8,6 +8,22 @@
 (function () {
   'use strict';
 
+  // Respect prefers-reduced-motion for autoplaying ambient demo videos.
+  function syncReducedMotion(mq) {
+    if (!mq || !mq.matches) return;
+    document.querySelectorAll('video[autoplay]').forEach(function (vid) {
+      vid.removeAttribute('autoplay');
+      vid.setAttribute('controls', '');
+      try { vid.pause(); } catch (e) { /* ignore */ }
+    });
+  }
+
+  if (window.matchMedia) {
+    var rm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    syncReducedMotion(rm);
+    if (rm.addEventListener) rm.addEventListener('change', syncReducedMotion);
+  }
+
   function fill(root, name, value) {
     if (!value) return;
     root.querySelectorAll('[data-' + name + ']').forEach(function (el) {
@@ -34,6 +50,7 @@
   // filled in whenever they turn up.
   var downloadsByTag = {};
   function applyCounts() {
+    var suffix = lang() === 'id' ? ' unduhan' : ' downloads';
     Object.keys(downloadsByTag).forEach(function (tag) {
       document.querySelectorAll('[data-release-tag]').forEach(function (entry) {
         if (entry.getAttribute('data-release-tag') !== tag) return;
@@ -44,7 +61,7 @@
           slot.setAttribute('data-downloads-count', '');
           entry.appendChild(slot);
         }
-        slot.textContent = number(downloadsByTag[tag]) + ' downloads';
+        slot.textContent = number(downloadsByTag[tag]) + suffix;
       });
     });
   }
@@ -54,7 +71,7 @@
     fetch(build.getAttribute('data-build'), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (v) {
-        fill(build, 'version', v.versionName ? 'v' + v.versionName : '');
+        fill(build, 'version', v.versionName || '');
         fill(build, 'build', v.build ? 'build ' + v.build : '');
         fill(build, 'date', v.releaseDate || '');
         fill(build, 'size', kb(v.apkSize));
