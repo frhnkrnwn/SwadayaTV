@@ -53,13 +53,13 @@ jobs:
           version=$(awk -F"'" '/versionName/{print $2; exit}' app/build.gradle)
           echo "name=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Build the signed release APK
+      - name: Lint, unit tests and signed release APK
         working-directory: phone-app
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon lint testDebugUnitTest assembleRelease
 
       # Refuse to publish an APK that is unsigned or signed with an unexpected key.
       - name: Check the signature
@@ -95,14 +95,11 @@ jobs:
           name: Swadaya App ${{ steps.version.outputs.name }}
           make_latest: false
           body: |
-            Swadaya App ${{ steps.version.outputs.name }} — bersihkan Android TV / Google TV dari HP.
+            Swadaya App ${{ steps.version.outputs.name }} — pasang SwadayaTV, bersihkan bloatware, dan kendalikan Android TV / Google TV dari HP.
 
-            HP menjadi ADB host: sambung ke TV di Wi-Fi yang sama, baca isinya, lalu nonaktifkan
-            aplikasi yang dipilih. Tidak ada yang di-uninstall dan semuanya bisa dipulihkan.
+            HP menjadi ADB host di Wi-Fi yang sama: memasang launcher SwadayaTV (beserta izin fitur otomatis), menonaktifkan iklan & bloatware dengan rekomendasi aman (`pm disable-user --user 0`, tanpa uninstall dan selalu bisa dipulihkan), serta menyediakan Remote D-pad + Suara dan pengatur urutan aplikasi Dock Beranda SwadayaTV.
 
-            Cara pakai: unduh `swadaya-app-${{ steps.version.outputs.name }}.apk` di bawah ke HP,
-            pasang (izinkan "Install unknown apps" untuk browser), lalu ikuti panduan
-            `docs/TUTORIAL_HP_TANPA_PC.md` di repo ini.
+            Cara pakai: unduh `swadaya-app-${{ steps.version.outputs.name }}.apk` di bawah ke HP, pasang (izinkan "Install unknown apps" untuk browser), lalu ikuti panduan `docs/TUTORIAL_HP_TANPA_PC.md` di repo ini.
           files: phone-app/swadaya-app-*.apk
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -116,12 +113,20 @@ jobs:
           VERSION: ${{ steps.version.outputs.name }}
         run: |
           cp "swadaya-app-$VERSION.apk" ../release/swadaya-app.apk
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add ../release
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -q -m "chore(release): point release/swadaya-app.apk at $VERSION"
-          git push -q origin HEAD:main
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then pushed=1; break; fi
+            git fetch -q origin main
+            git rebase -q origin/main || { git rebase --abort; break; }
+          done
+          [ "$pushed" = 1 ] || { echo "Gagal mendorong commit rilis Swadaya App setelah 5 percobaan"; exit 1; }
 
   # That push uses GITHUB_TOKEN, and such a push never triggers another workflow — including a
   # Pages build — so the site would still serve the previous APK. Deploy it here, from a fresh

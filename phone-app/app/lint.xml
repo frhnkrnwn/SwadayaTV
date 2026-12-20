@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Swadaya App is purposefully 100% Bahasa Indonesia and formats dynamic status copy in code. -->
+    <issue id="SetTextI18n" severity="ignore" />
+    <issue id="HardcodedText" severity="ignore" />
+    <issue id="RtlHardcoded" severity="ignore" />
+    <issue id="NewerVersionAvailable">
+        <ignore regexp="dadb" />
+    </issue>
+</lint>

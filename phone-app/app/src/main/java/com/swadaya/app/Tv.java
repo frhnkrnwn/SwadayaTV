@@ -5,7 +5,11 @@ import android.content.Context;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import dadb.AdbKeyPair;
 import dadb.AdbShellResponse;
@@ -22,15 +26,19 @@ final class Tv {
 
     /** The launcher this app installs and makes Home. */
     static final String SWADAYA_TV = "com.swadaya.tv";
+    /** Maximum apps stored in SwadayaTV's dock.txt (matches DockConfig.MAX). */
+    static final int DOCK_MAX = 7;
+    private static final String DOCK_PATH = "/sdcard/Android/data/" + SWADAYA_TV + "/files/dock.txt";
 
     private final Context ctx;
-    private Dadb dadb;
+    private volatile Dadb dadb;
+    private final Map<String, String> resolvedComponents = Collections.synchronizedMap(new LinkedHashMap<>());
 
-    String host = "";
-    int port = 5555;
-    String model = "";
-    String brand = "";
-    String androidVersion = "";
+    volatile String host = "";
+    volatile int port = 5555;
+    volatile String model = "";
+    volatile String brand = "";
+    volatile String androidVersion = "";
 
     Tv(Context ctx) {
         this.ctx = ctx.getApplicationContext();
@@ -40,7 +48,24 @@ final class Tv {
         return dadb != null;
     }
 
-    void connect(String host, int port) throws Exception {
+    /** Parses an ADB TCP port in [1..65535]; blank defaults to 5555; invalid returns -1. */
+    static int parsePort(String raw) {
+        String s = raw == null ? "" : raw.trim();
+        if (s.isEmpty()) {
+            return 5555;
+        }
+        try {
+            int p = Integer.parseInt(s);
+            return (p >= 1 && p <= 65535) ? p : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    synchronized void connect(String host, int port) throws Exception {
+        if (port < 1 || port > 65535) {
+            throw new IllegalArgumentException("Port ADB harus di antara 1 dan 65535.");
+        }
         close();
         File priv = new File(ctx.getFilesDir(), "adbkey");
         File pub = new File(ctx.getFilesDir(), "adbkey.pub");
@@ -62,7 +87,7 @@ final class Tv {
             if (b.isEmpty()) {
                 b = manufacturer;
             }
-            newBrand = (b + " " + manufacturer).toLowerCase(java.util.Locale.ROOT).trim();
+            newBrand = (b + " " + manufacturer).toLowerCase(Locale.ROOT).trim();
             newVersion = shell("getprop ro.build.version.release", d).trim();
         } catch (Throwable e) {
             quietClose(d);
@@ -70,15 +95,16 @@ final class Tv {
         }
         if (newModel.isEmpty() && newVersion.isEmpty()) {
             quietClose(d);
-            throw new IOException("TV tersambung tapi tidak menjawab.");
+            throw new IOException("TV tersambung tetapi tidak menjawab perintah ADB.");
         }
 
         this.dadb = d;
         this.host = host;
         this.port = port;
-        this.model = newModel;
+        this.model = newModel.isEmpty() ? "Android TV" : newModel;
         this.brand = newBrand;
         this.androidVersion = newVersion;
+        this.resolvedComponents.clear();
     }
 
     private static void quietClose(Dadb d) {
@@ -113,9 +139,15 @@ final class Tv {
 
     static List<String> parsePackages(String out) {
         List<String> list = new ArrayList<>();
+        if (out == null) {
+            return list;
+        }
         for (String line : out.split("\\r?\\n")) {
             if (line.startsWith("package:")) {
-                list.add(line.substring("package:".length()).trim());
+                String p = line.substring("package:".length()).trim();
+                if (!p.isEmpty()) {
+                    list.add(p);
+                }
             }
         }
         return list;
@@ -123,19 +155,8 @@ final class Tv {
 
     /** Every package that can answer Home on this TV. */
     List<String> homeClaims() throws IOException {
-        List<String> list = new ArrayList<>();
-        String out = shell("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME");
-        for (String line : out.split("\\r?\\n")) {
-            String s = line.trim();
-            int slash = s.indexOf('/');
-            if (slash > 0) {
-                String pkg = s.substring(0, slash);
-                if (pkg.matches("[A-Za-z0-9_.]+") && !list.contains(pkg)) {
-                    list.add(pkg);
-                }
-            }
-        }
-        return list;
+        return new ArrayList<>(parseComponents(shell(
+                "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME")).keySet());
     }
 
     /** The package that currently owns Home, or "". */
@@ -151,7 +172,7 @@ final class Tv {
             int slash = last.indexOf('/');
             if (slash > 0) {
                 String pkg = last.substring(0, slash);
-                if (pkg.matches("[A-Za-z0-9_.]+")) {
+                if (isValidPkg(pkg)) {
                     return pkg;
                 }
             }
@@ -166,7 +187,7 @@ final class Tv {
             String s = shell("settings get secure default_input_method").trim();
             int slash = s.indexOf('/');
             String pkg = slash > 0 ? s.substring(0, slash) : s;
-            return pkg.matches("[A-Za-z0-9_.]+") ? pkg : "";
+            return isValidPkg(pkg) ? pkg : "";
         } catch (Throwable e) {
             return "";
         }
@@ -174,11 +195,17 @@ final class Tv {
 
     /** Returns true when the TV reports the package as disabled afterwards. */
     boolean disable(String pkg) throws IOException {
+        if (!isValidPkg(pkg)) {
+            throw new IOException("Nama paket tidak valid.");
+        }
         String out = shell("pm disable-user --user 0 " + pkg);
         return out.contains("disabled-user") || out.contains("new state: disabled");
     }
 
     boolean enable(String pkg) throws IOException {
+        if (!isValidPkg(pkg)) {
+            throw new IOException("Nama paket tidak valid.");
+        }
         String out = shell("pm enable --user 0 " + pkg);
         return out.contains("new state: enabled") || out.contains("enabled");
     }
@@ -197,7 +224,7 @@ final class Tv {
             return name.isEmpty() && code == 0;
         }
 
-        /** "1.2.0 (build 9)", or just the part that is known. */
+        /** "1.2.30 (build 83)", or just the part that is known. */
         String text() {
             if (name.isEmpty()) {
                 return "build " + code;
@@ -208,6 +235,9 @@ final class Tv {
 
     /** The version of an installed package, or null when the TV doesn't have it. */
     AppVersion installedVersion(String pkg) throws IOException {
+        if (!isValidPkg(pkg)) {
+            return null;
+        }
         String out = shell("dumpsys package " + pkg);
         String name = "";
         long code = 0;
@@ -216,7 +246,7 @@ final class Tv {
             if (name.isEmpty() && line.startsWith("versionName=")) {
                 name = line.substring("versionName=".length()).trim();
             } else if (code == 0 && line.startsWith("versionCode=")) {
-                // "versionCode=9 minSdk=26 targetSdk=34"
+                // "versionCode=83 minSdk=26 targetSdk=36"
                 String rest = line.substring("versionCode=".length()).trim();
                 int space = rest.indexOf(' ');
                 try {
@@ -241,19 +271,42 @@ final class Tv {
         d.install(apk, "-r");
     }
 
+    /**
+     * Grants SwadayaTV's optional permissions over ADB (matching scripts/build-and-install.sh),
+     * so Now Playing, Penjaga layar, Remote HP PIN overlay, DNS Pribadi, and Paling sering dipakai
+     * work immediately without a PC. Any permission refused by a TV firmware is ignored safely.
+     */
+    void grantSwadayaPermissions() {
+        String p = SWADAYA_TV;
+        String cmd = "for perm in "
+                + "android.permission.READ_EXTERNAL_STORAGE "
+                + "android.permission.WRITE_EXTERNAL_STORAGE "
+                + "android.permission.ACCESS_FINE_LOCATION "
+                + "android.permission.ACCESS_COARSE_LOCATION "
+                + "android.permission.DUMP "
+                + "android.permission.PACKAGE_USAGE_STATS "
+                + "android.permission.WRITE_SECURE_SETTINGS; do "
+                + "pm grant " + p + " $perm 2>/dev/null || true; done; "
+                + "for op in MANAGE_EXTERNAL_STORAGE GET_USAGE_STATS SYSTEM_ALERT_WINDOW REQUEST_INSTALL_PACKAGES; do "
+                + "appops set " + p + " $op allow 2>/dev/null || true; done";
+        try {
+            shell(cmd);
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** Makes SwadayaTV the Home app (Android 10+). */
     void setSwadayaHome() throws IOException {
         shell("cmd package set-home-activity " + SWADAYA_TV + "/" + SWADAYA_TV + ".MainActivity");
     }
 
-    // ---- Remote control (used by RemoteActivity) ----
+    // ---- Remote control & Dock editor (used by RemoteActivity) ----
 
     /** Sends one remote key (android.view.KeyEvent code) to the TV. */
     void key(int keyCode) throws IOException {
         shell("input keyevent " + keyCode);
     }
 
-    /** Types text into whatever field is focused on the TV. Shell-hostile characters are dropped. */
     /** {current, max} for the music stream, or null when the TV does not answer. */
     int[] volume() throws IOException {
         String out = shell("media volume --stream 3 --get");
@@ -267,7 +320,7 @@ final class Tv {
     }
 
     void volumeSet(int v) throws IOException {
-        shell("media volume --stream 3 --set " + v);
+        shell("media volume --stream 3 --set " + Math.max(0, v));
     }
 
     /** Package of the app currently in front on the TV, or "" when unknown. */
@@ -293,29 +346,125 @@ final class Tv {
         }
     }
 
-    /** Every package that has a launcher entry on the TV (what the Aplikasi tab shows). */
+    /**
+     * Every launchable TV app: queries BOTH LEANBACK_LAUNCHER (native Android TV apps such as
+     * SwadayaTV, YouTube TV, Netflix TV, Android TV Settings) AND regular LAUNCHER apps, caching
+     * their exact component names so {@link #launch(String)} works for Leanback-only apps too.
+     */
     List<String> launcherPackages() throws IOException {
-        List<String> list = new ArrayList<>();
-        String out = shell("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER");
+        String leanback = shell("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER");
+        String phone = shell("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER");
+        Map<String, String> merged = mergeLauncherQueries(leanback, phone);
+        synchronized (resolvedComponents) {
+            resolvedComponents.clear();
+            resolvedComponents.putAll(merged);
+        }
+        return new ArrayList<>(merged.keySet());
+    }
+
+    static Map<String, String> mergeLauncherQueries(String leanbackOut, String launcherOut) {
+        Map<String, String> out = new LinkedHashMap<>();
+        out.putAll(parseComponents(leanbackOut));
+        for (Map.Entry<String, String> e : parseComponents(launcherOut).entrySet()) {
+            if (!out.containsKey(e.getKey())) {
+                out.put(e.getKey(), e.getValue());
+            }
+        }
+        return out;
+    }
+
+    static Map<String, String> parseComponents(String out) {
+        Map<String, String> map = new LinkedHashMap<>();
+        if (out == null) {
+            return map;
+        }
         for (String line : out.split("\\r?\\n")) {
             String s = line.trim();
             int slash = s.indexOf('/');
-            if (slash > 0) {
-                String pkg = s.substring(0, slash);
-                if (pkg.matches("[A-Za-z0-9_.]+") && !list.contains(pkg)) {
-                    list.add(pkg);
+            if (slash > 0 && slash < s.length() - 1) {
+                String pkg = s.substring(0, slash).trim();
+                String cls = s.substring(slash + 1).trim();
+                if (isValidPkg(pkg) && cls.matches("[A-Za-z0-9_.$]+") && !map.containsKey(pkg)) {
+                    map.put(pkg, pkg + "/" + cls);
                 }
             }
         }
-        return list;
+        return map;
     }
 
-    /** Opens an app on the TV by package name. */
+    /** Opens an app on the TV by package name (supports both Leanback TV and phone activities). */
     void launch(String pkg) throws IOException {
-        if (!pkg.matches("[A-Za-z0-9_.]+")) {
+        if (!isValidPkg(pkg)) {
             throw new IOException("Nama paket tidak valid.");
         }
-        shell("monkey -p " + pkg + " -c android.intent.category.LAUNCHER 1");
+        String comp = resolvedComponents.get(pkg);
+        if (comp == null) {
+            launcherPackages();
+            comp = resolvedComponents.get(pkg);
+        }
+        if (comp != null) {
+            String res = shell("am start -n " + comp + " 2>&1");
+            if (!res.contains("Error") && !res.contains("Exception")) {
+                return;
+            }
+        }
+        shell("monkey -p " + pkg + " -c android.intent.category.LEANBACK_LAUNCHER -c android.intent.category.LAUNCHER 1");
+    }
+
+    /** Reads SwadayaTV's dock.txt from the TV's shared app folder. */
+    List<String> readDock() throws IOException {
+        String out = shell("cat " + DOCK_PATH + " 2>/dev/null || true");
+        return parseDock(out);
+    }
+
+    /** Writes SwadayaTV's dock.txt atomically over ADB and refreshes Home if SwadayaTV is in front. */
+    void writeDock(List<String> pkgs) throws IOException {
+        List<String> clean = cleanDock(pkgs);
+        StringBuilder sb = new StringBuilder("# Dock apps, left to right (edited on the TV or phone)\\n");
+        for (String p : clean) {
+            sb.append(p).append("\\n");
+        }
+        String dir = "/sdcard/Android/data/" + SWADAYA_TV + "/files";
+        shell("mkdir -p " + dir
+                + " && printf '" + sb + "' > " + DOCK_PATH + ".tmp"
+                + " && mv " + DOCK_PATH + ".tmp " + DOCK_PATH);
+        // If SwadayaTV is currently on screen, nudge MainActivity so it reloads dock.txt live.
+        if (SWADAYA_TV.equals(foregroundPackage())) {
+            shell("am start -n " + SWADAYA_TV + "/.MainActivity -a com.swadaya.tv.action.GO_HOME >/dev/null 2>&1 || true");
+        }
+    }
+
+    static List<String> parseDock(String raw) {
+        List<String> out = new ArrayList<>();
+        if (raw == null) {
+            return out;
+        }
+        for (String line : raw.split("\\r?\\n")) {
+            String s = line.trim();
+            if (!s.isEmpty() && !s.startsWith("#") && isValidPkg(s) && !out.contains(s) && out.size() < DOCK_MAX) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    static List<String> cleanDock(List<String> pkgs) {
+        List<String> out = new ArrayList<>();
+        if (pkgs == null) {
+            return out;
+        }
+        for (String p : pkgs) {
+            if (p == null) continue;
+            String s = p.trim();
+            if (isValidPkg(s) && !out.contains(s) && out.size() < DOCK_MAX) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    static boolean isValidPkg(String pkg) {
+        return pkg != null && !pkg.isEmpty() && pkg.matches("[A-Za-z0-9_.]+");
     }
 
     /** Opens a YouTube search for the phrase on the TV (the TV's YouTube app answers the link). */
@@ -324,14 +473,11 @@ final class Tv {
         shell("am start -a android.intent.action.VIEW -d \"https://www.youtube.com/results?search_query=" + enc + "\"");
     }
 
-    void close() {
+    synchronized void close() {
         Dadb d = dadb;
         dadb = null;
         if (d != null) {
-            try {
-                d.close();
-            } catch (Throwable ignored) {
-            }
+            quietClose(d);
         }
     }
 }

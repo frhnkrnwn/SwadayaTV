@@ -194,10 +194,13 @@ PY
     fi
   }
 
-  # 1. Force-stop so SettingsScreen starts cleanly at cat=0 (Beranda), row 1 (Nama pengguna) -> type Farhan -> Simpan
+  # 1. Force-stop once so SettingsScreen starts cleanly at cat=0 (Beranda), row 1 (Nama pengguna) -> type Farhan -> Simpan
   adb shell am force-stop "$PKG" || true
+  sleep 1
   adb shell am start -W -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.SETTINGS"
-  sleep 1.8
+  sleep 2
+  adb shell input keyevent KEYCODE_DPAD_UP
+  sleep 0.35
   adb shell input keyevent KEYCODE_DPAD_RIGHT
   sleep 0.5
   adb shell input keyevent KEYCODE_DPAD_DOWN
@@ -205,17 +208,23 @@ PY
   adb shell input keyevent KEYCODE_DPAD_CENTER
   sleep 1
   tap_text "__edit__" || true
-  sleep 0.5
+  sleep 0.4
+  # Select-all + delete any existing text before entering "Farhan"
+  adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL 2>/dev/null || true
   adb shell input text "Farhan"
   sleep 0.5
   dismiss_ime_if_shown
   tap_text "Simpan" || { adb shell input keyevent KEYCODE_TAB; adb shell input keyevent KEYCODE_ENTER; }
   sleep 1
 
-  # 2. Force-stop so SettingsScreen starts cleanly at cat=0 (Beranda), Down -> Waktu salat (cat=1) -> Right -> Down -> Zona -> Cari kecamatan / kode pos -> 11720 -> Cengkareng
-  adb shell am force-stop "$PKG" || true
-  adb shell am start -W -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.SETTINGS"
-  sleep 1.8
+  # 2. Stay in the open SettingsScreen: exit Touch Mode via DPAD_UP, return Left to sidebar (cat=0 Beranda),
+  #    move Down to Waktu salat (cat=1) -> Right -> Down -> Zona -> Cari kecamatan / kode pos -> 11720 -> Cengkareng
+  adb shell input keyevent KEYCODE_DPAD_UP
+  sleep 0.4
+  adb shell input keyevent KEYCODE_DPAD_LEFT
+  sleep 0.4
+  adb shell input keyevent KEYCODE_DPAD_UP
+  sleep 0.35
   adb shell input keyevent KEYCODE_DPAD_DOWN
   sleep 0.5
   adb shell input keyevent KEYCODE_DPAD_RIGHT
@@ -229,19 +238,30 @@ PY
   adb shell input keyevent KEYCODE_DPAD_CENTER
   sleep 1
   tap_text "__edit__" || true
-  sleep 0.5
+  sleep 0.4
   adb shell input text "11720"
   sleep 0.5
   dismiss_ime_if_shown
   tap_text "Cari" || { adb shell input keyevent KEYCODE_TAB; adb shell input keyevent KEYCODE_ENTER; }
   sleep 1.4
+  # Exit Touch Mode at row=0 (Cengkareng) via DPAD_UP (no-op at index 0), then select with DPAD_CENTER
+  adb shell input keyevent KEYCODE_DPAD_UP
+  sleep 0.4
   adb shell input keyevent KEYCODE_DPAD_CENTER
   sleep 1.2
+  # Close Settings cleanly back to Home
+  adb shell input keyevent KEYCODE_BACK
+  sleep 0.5
+  adb shell input keyevent KEYCODE_BACK
+  sleep 1.2
 
-  # 3. Restart cleanly on Home (empty dock -> focus starts on TOP pillBell), go Down x3 to SEPAK BOLA card -> OK -> CardDetailScreen -> Down to TIM FAVORIT -> cycle Right until Chelsea!
-  adb shell am force-stop "$PKG" || true
-  adb shell am start -W -n "$PKG/.MainActivity"
-  sleep 2
+  # 3. Ensure focus is on Home TOP (pillBell) out of Touch Mode, go Down x3 to SEPAK BOLA card -> OK -> CardDetailScreen -> Down to TIM FAVORIT -> cycle Right until Chelsea!
+  adb shell input keyevent KEYCODE_DPAD_UP
+  sleep 0.3
+  adb shell input keyevent KEYCODE_DPAD_UP
+  sleep 0.3
+  adb shell input keyevent KEYCODE_DPAD_UP
+  sleep 0.4
   adb shell input keyevent KEYCODE_DPAD_DOWN
   sleep 0.35
   adb shell input keyevent KEYCODE_DPAD_DOWN

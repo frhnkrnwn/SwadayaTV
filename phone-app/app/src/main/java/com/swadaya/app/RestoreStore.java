@@ -95,15 +95,20 @@ final class RestoreStore {
 
     /** A plain script that restores everything without this app, only needing adb somewhere. */
     static String script(Context ctx, String tvHost, String tvModel) {
+        return script(ctx, tvHost, 5555, tvModel);
+    }
+
+    static String script(Context ctx, String tvHost, int tvPort, String tvModel) {
         StringBuilder sb = new StringBuilder();
         sb.append("#!/usr/bin/env sh\n");
         sb.append("# Pemulihan Swadaya App");
-        if (!tvModel.isEmpty()) {
+        if (tvModel != null && !tvModel.isEmpty()) {
             sb.append(" — ").append(tvModel);
         }
         sb.append("\n");
-        if (!tvHost.isEmpty()) {
-            sb.append("adb connect ").append(tvHost).append(":5555\n");
+        if (tvHost != null && !tvHost.isEmpty()) {
+            int p = tvPort > 0 ? tvPort : 5555;
+            sb.append("adb connect ").append(tvHost).append(":").append(p).append("\n");
         }
         for (Entry e : forTv(ctx, tvModel)) {
             sb.append("adb shell pm enable --user 0 ").append(e.pkg).append("\n");
