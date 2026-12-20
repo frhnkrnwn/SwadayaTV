@@ -4,6 +4,8 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_screen"
     android:fitsSystemWindows="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
     android:orientation="vertical">
 
     <!-- Warm Twilight Brand Header -->

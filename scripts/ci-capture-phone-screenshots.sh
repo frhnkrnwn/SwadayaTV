@@ -210,11 +210,10 @@ if tap_node id "host" || tap_node contains "192.168.1.50" || tap_node first_edit
   sleep 0.5
   dismiss_ime_if_shown
 
-  # Attempt 1: connect (triggers adbkey generation + optional authorization dialog)
-  auto_accept_adb_dialog &
-  AUTH_PID=$!
+  # Attempt 1: tap Sambungkan FIRST, then poll sequentially for any USB debugging authorization dialog
+  # (never run two uiautomator dump commands concurrently).
   tap_node id "btnConnect" || tap_node text "Sambungkan" || true
-  wait "$AUTH_PID" 2>/dev/null || true
+  auto_accept_adb_dialog
   sleep 3.5
 fi
 
@@ -229,13 +228,13 @@ if ! grep -q "PERANGKAT TV TERSAMBUNG" /tmp/check_conn.xml 2>/dev/null; then
     adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
     sleep 1
     dismiss_system_anr
-    auto_accept_adb_dialog &
-    AUTH_PID=$!
     tap_node id "btnConnect" || tap_node text "Sambungkan" || true
-    wait "$AUTH_PID" 2>/dev/null || true
+    auto_accept_adb_dialog
     sleep 4
   fi
 fi
+
+dismiss_ime_if_shown
 
 # Ensure we are on Step 2: Analisa
 adb shell uiautomator dump /sdcard/check_step2.xml >/dev/null 2>&1 && adb pull /sdcard/check_step2.xml /tmp/check_step2.xml >/dev/null 2>&1 || true

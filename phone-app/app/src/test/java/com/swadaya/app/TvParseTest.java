@@ -59,5 +59,10 @@ public class TvParseTest {
         assertEquals("Pengaturan TV", RemoteActivity.friendlyName("com.android.tv.settings"));
         assertEquals("Netflix", RemoteActivity.friendlyName("com.netflix.ninja"));
         assertEquals("YouTube TV", RemoteActivity.friendlyName("com.google.android.youtube.tv"));
+
+        assertEquals("Google", Tv.formatBrandDisplay("google", "Google"));
+        assertEquals("Xiaomi", Tv.formatBrandDisplay("Xiaomi", "Xiaomi"));
+        assertEquals("TCL", Tv.formatBrandDisplay("tcl", "TCL"));
+        assertEquals("", Tv.formatBrandDisplay("", ""));
     }
 }

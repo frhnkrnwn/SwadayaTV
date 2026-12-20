@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.widget.Button;
@@ -316,6 +317,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- steps
 
     private void showStep(int step) {
+        hideKeyboard();
         currentStep = step;
         screenConnect.setVisibility(step == STEP_CONNECT ? View.VISIBLE : View.GONE);
         screenPlan.setVisibility(step == STEP_PLAN ? View.VISIBLE : View.GONE);
@@ -393,6 +395,17 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void hideKeyboard() {
+        View focus = getCurrentFocus();
+        if (focus != null) {
+            focus.clearFocus();
+        }
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null && getWindow() != null) {
+            imm.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
+        }
+    }
+
     private void connect() {
         String h = host.getText().toString().trim();
         if (h.isEmpty()) {
@@ -400,6 +413,7 @@ public class MainActivity extends Activity {
             host.requestFocus();
             return;
         }
+        hideKeyboard();
         int portNo = Tv.parsePort(port.getText().toString());
         if (portNo < 0) {
             toast("Port ADB harus berupa angka antara 1 sampai 65535 (umumnya 5555).");
@@ -456,6 +470,7 @@ public class MainActivity extends Activity {
     }
 
     private void findTvs() {
+        hideKeyboard();
         btnFind.setEnabled(false);
         btnFind.setText("Mencari…");
         foundList.removeAllViews();
@@ -579,7 +594,7 @@ public class MainActivity extends Activity {
         }
         btnSelectRecommended.setEnabled(!plan.items.isEmpty());
         btnClean.setEnabled(true);
-        deviceInfo.setText(tv.model + " · " + (tv.brand.isEmpty() ? "Android TV" : tv.brand)
+        deviceInfo.setText(tv.model + " · " + (tv.brandDisplay.isEmpty() ? "Android TV" : tv.brandDisplay)
                 + " · Android " + tv.androidVersion);
 
         // Non-destructive defaults: new items in conservative categories (ads, tracking, bloat)

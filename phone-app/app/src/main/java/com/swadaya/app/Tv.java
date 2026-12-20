@@ -38,6 +38,7 @@ final class Tv {
     volatile int port = 5555;
     volatile String model = "";
     volatile String brand = "";
+    volatile String brandDisplay = "";
     volatile String androidVersion = "";
 
     Tv(Context ctx) {
@@ -79,6 +80,7 @@ final class Tv {
         // that accepts the socket but never answers must not leave a half-open session behind.
         String newModel;
         String newBrand;
+        String newBrandDisplay;
         String newVersion;
         try {
             newModel = shell("getprop ro.product.model", d).trim();
@@ -88,6 +90,7 @@ final class Tv {
                 b = manufacturer;
             }
             newBrand = (b + " " + manufacturer).toLowerCase(Locale.ROOT).trim();
+            newBrandDisplay = formatBrandDisplay(b, manufacturer);
             newVersion = shell("getprop ro.build.version.release", d).trim();
         } catch (Throwable e) {
             quietClose(d);
@@ -103,8 +106,37 @@ final class Tv {
         this.port = port;
         this.model = newModel.isEmpty() ? "Android TV" : newModel;
         this.brand = newBrand;
+        this.brandDisplay = newBrandDisplay;
         this.androidVersion = newVersion;
         this.resolvedComponents.clear();
+    }
+
+    /** Formats a clean human-readable brand label without repeating identical brand/manufacturer tokens. */
+    static String formatBrandDisplay(String brandProp, String manufacturerProp) {
+        String b = brandProp == null ? "" : brandProp.trim();
+        String m = manufacturerProp == null ? "" : manufacturerProp.trim();
+        String chosen;
+        if (b.isEmpty()) {
+            chosen = m;
+        } else if (m.isEmpty() || b.equalsIgnoreCase(m)
+                || b.toLowerCase(Locale.ROOT).contains(m.toLowerCase(Locale.ROOT))) {
+            chosen = b;
+        } else if (m.toLowerCase(Locale.ROOT).contains(b.toLowerCase(Locale.ROOT))) {
+            chosen = m;
+        } else {
+            return prettyBrandWord(b) + " (" + prettyBrandWord(m) + ")";
+        }
+        return prettyBrandWord(chosen);
+    }
+
+    private static String prettyBrandWord(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        if (raw.length() <= 3 && raw.equalsIgnoreCase(raw)) {
+            return raw.toUpperCase(Locale.ROOT);
+        }
+        return Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
     }
 
     private static void quietClose(Dadb d) {

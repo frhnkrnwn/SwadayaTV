@@ -22,6 +22,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -171,6 +172,8 @@ public class RemoteActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(true);
+        root.setFocusable(true);
+        root.setFocusableInTouchMode(true);
         root.setBackgroundResource(R.drawable.bg_screen);
         root.setPadding(dp(16), dp(12), dp(16), dp(12));
         setContentView(root);
@@ -198,7 +201,10 @@ public class RemoteActivity extends Activity {
         TextView title = label("Remote SwadayaTV", 18, TEXT, true);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        titleLp.rightMargin = dp(8);
+        header.addView(title, titleLp);
 
         statusPill = label("Belum tersambung", 11, DANGER, true);
         statusPill.setBackground(roundRect(PANEL, 20, STROKE));
@@ -300,7 +306,19 @@ public class RemoteActivity extends Activity {
         return t;
     }
 
+    private void hideKeyboard() {
+        View focus = getCurrentFocus();
+        if (focus != null) {
+            focus.clearFocus();
+        }
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null && getWindow() != null) {
+            imm.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
+        }
+    }
+
     private void showTab(int which) {
+        hideKeyboard();
         panelRemote.setVisibility(which == 0 ? View.VISIBLE : View.GONE);
         panelApps.setVisibility(which == 1 ? View.VISIBLE : View.GONE);
         panelDevice.setVisibility(which == 2 ? View.VISIBLE : View.GONE);
@@ -497,10 +515,10 @@ public class RemoteActivity extends Activity {
         qRow.setOrientation(LinearLayout.HORIZONTAL);
         qRow.setGravity(Gravity.CENTER_VERTICAL);
         qInput = new EditText(this);
-        qInput.setHint("Ketik teks atau cari di YouTube TV…");
+        qInput.setHint("Teks / cari YouTube…");
         qInput.setTextColor(TEXT);
         qInput.setHintTextColor(SUBTLE);
-        qInput.setTextSize(14);
+        qInput.setTextSize(13.5f);
         qInput.setSingleLine(true);
         qInput.setMinHeight(dp(48));
         qInput.setBackground(roundRect(INPUT_BG, 12, STROKE));
@@ -943,6 +961,7 @@ public class RemoteActivity extends Activity {
                 devPort.requestFocus();
                 return;
             }
+            hideKeyboard();
             connectDevice(h, p);
         });
         col.addView(btnRow);
@@ -985,6 +1004,7 @@ public class RemoteActivity extends Activity {
     }
 
     private void discoverDevices() {
+        hideKeyboard();
         findDeviceBtn.setEnabled(false);
         findDeviceBtn.setText("Mencari…");
         foundDevicesBox.removeAllViews();
@@ -1440,6 +1460,7 @@ public class RemoteActivity extends Activity {
     private void sendQuickText() {
         final String t = qInput.getText().toString().trim();
         if (t.isEmpty()) return;
+        hideKeyboard();
         if (tv == null || !tv.connected()) {
             feedback("Sambungkan ke TV terlebih dulu di tab Perangkat.");
             showTab(2);
@@ -1461,6 +1482,7 @@ public class RemoteActivity extends Activity {
     private void sendQuickYoutube() {
         final String t = qInput.getText().toString().trim();
         if (t.isEmpty()) return;
+        hideKeyboard();
         if (tv == null || !tv.connected()) {
             feedback("Sambungkan ke TV terlebih dulu di tab Perangkat.");
             showTab(2);
