@@ -124,15 +124,15 @@ final class SoccerData {
                 tambahGalat(err, label + " HTTP " + kode);
                 return null;
             }
-            BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
             StringBuilder sb = new StringBuilder();
-            char[] buf = new char[8192];
-            int n;
-            while ((n = br.read(buf)) > 0) {
-                sb.append(buf, 0, n);
-                if (sb.length() > 8_000_000) break; // pengaman memori
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                char[] buf = new char[8192];
+                int n;
+                while ((n = br.read(buf)) > 0) {
+                    sb.append(buf, 0, n);
+                    if (sb.length() > 8_000_000) break; // pengaman memori
+                }
             }
-            br.close();
             return sb.toString();
         } catch (Exception e) {
             Log.w(TAG, label + " gagal: " + e);
@@ -293,16 +293,17 @@ final class SoccerData {
     /** Seperti {@link #fetchAsync(Activity, League, Callback)}; {@code paksa} melewati TTL
      *  cache (muat ulang manual dari kartu di beranda). */
     static void fetchAsync(final Activity act, final League l, final Callback cb, final boolean paksa) {
+        if (act == null || l == null || cb == null || act.isFinishing() || act.isDestroyed()) return;
+        final Context appCtx = act.getApplicationContext();
         EXEC.execute(() -> {
-            final Context appCtx = act.getApplicationContext();
             SoccerParse.Data cached = loadCached(appCtx, l);
             boolean cacheFresh = segar(cached);
 
             if (cacheFresh && !paksa) {
                 Result r = new Result();
                 r.data = cached;
-                if (act == null || act.isFinishing()) return;
-                act.runOnUiThread(() -> { if (!act.isFinishing()) cb.onDone(l, r); });
+                if (act.isFinishing() || act.isDestroyed()) return;
+                act.runOnUiThread(() -> { if (!act.isFinishing() && !act.isDestroyed()) cb.onDone(l, r); });
                 return;
             }
 
@@ -316,12 +317,12 @@ final class SoccerData {
                 Result fallback = new Result();
                 fallback.data = cached;
                 fallback.error = "Offline \u2014 data terakhir";
-                if (act == null || act.isFinishing()) return;
-                act.runOnUiThread(() -> { if (!act.isFinishing()) cb.onDone(l, fallback); });
+                if (act.isFinishing() || act.isDestroyed()) return;
+                act.runOnUiThread(() -> { if (!act.isFinishing() && !act.isDestroyed()) cb.onDone(l, fallback); });
                 return;
             }
-            if (act == null || act.isFinishing()) return;
-            act.runOnUiThread(() -> { if (!act.isFinishing()) cb.onDone(l, r); });
+            if (act.isFinishing() || act.isDestroyed()) return;
+            act.runOnUiThread(() -> { if (!act.isFinishing() && !act.isDestroyed()) cb.onDone(l, r); });
         });
     }
 

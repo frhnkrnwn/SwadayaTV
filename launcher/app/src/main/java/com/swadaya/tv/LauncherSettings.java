@@ -100,7 +100,7 @@ final class LauncherSettings {
         if (!p.getAll().isEmpty() || !ProjectorSupport.minimalDefaults(ctx)) return;
         SharedPreferences.Editor edit = p.edit();
         for (String key : new String[] {SHOW_PRAYER, SHOW_USAGE, SHOW_SYSTEM, SHOW_NOW,
-                SHOW_WEATHER, WEATHER_FX, REMOTE, AZAN, NET_BANNER, STATUS_BAR,
+                SHOW_WEATHER, SHOW_SOCCER, SHOW_DAILY, WEATHER_FX, REMOTE, AZAN, NET_BANNER, STATUS_BAR,
                 ALERT_UPDATE, ALERT_PLAY, ALERT_HDMI, ALERT_BT, ALERT_MEMORY}) {
             edit.putBoolean(key, false);
         }
@@ -237,11 +237,12 @@ final class LauncherSettings {
      * adm4, so it stays valid here.
      */
     private static boolean knownCity(Context ctx, String key) {
+        if (key == null || key.isEmpty()) return false;
         for (String e : ctx.getResources().getStringArray(R.array.prayer_zones)) {
             String[] z = e.split("\\|", 3);
             if (z.length == 3 && z[1].equals(key)) return true;
         }
-        return Districts.isAdm4(key) && WeatherPanel.district(ctx, key) != null;
+        return Districts.isAdm4(key);
     }
 
     /** Auto has found the TV's zone (it may not have yet: no location, or no network so far). */

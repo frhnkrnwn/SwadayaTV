@@ -29,6 +29,7 @@ final class RemoteDevices {
     private static final String LEGACY_KEY = "tokens";
     /** last-seen is only written when it's at least this stale, to keep prefs writes rare. */
     private static final long SEEN_STEP_MS = 60_000;
+    private static final Object LOCK = new Object();
 
     private final SharedPreferences prefs;
     private final SecureRandom random = new SecureRandom();
@@ -54,87 +55,101 @@ final class RemoteDevices {
     }
 
     /** Records a phone for {@code token} and returns the id the phone keeps to identify itself. */
-    synchronized String add(String token, String name) {
-        long now = System.currentTimeMillis();
-        JSONArray arr = read();
-        String id = newId();
-        try {
-            arr.put(new JSONObject().put("id", id).put("hash", hex(sha256(token))).put("name", name)
-                    .put("created", now).put("lastSeen", now));
-        } catch (JSONException ignored) {
+    String add(String token, String name) {
+        synchronized (LOCK) {
+            long now = System.currentTimeMillis();
+            JSONArray arr = read();
+            String id = newId();
+            try {
+                arr.put(new JSONObject().put("id", id).put("hash", hex(sha256(token))).put("name", name)
+                        .put("created", now).put("lastSeen", now));
+            } catch (JSONException ignored) {
+            }
+            write(arr);
+            return id;
         }
-        write(arr);
-        return id;
     }
 
     /** The phone that owns {@code token}, or null. Refreshes its last-seen time at most once a minute. */
-    synchronized Device find(String token) {
+    Device find(String token) {
         if (token == null || token.isEmpty()) return null;
         String want = hex(sha256(token));
-        JSONArray arr = read();
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            Device d = parse(o);
-            if (d == null || !same(d.hash, want)) continue;
-            long now = System.currentTimeMillis();
-            if (now - d.lastSeen > SEEN_STEP_MS) {
-                try {
-                    o.put("lastSeen", now);
-                    write(arr);
-                } catch (JSONException ignored) {
+        synchronized (LOCK) {
+            JSONArray arr = read();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                Device d = parse(o);
+                if (d == null || !same(d.hash, want)) continue;
+                long now = System.currentTimeMillis();
+                if (now - d.lastSeen > SEEN_STEP_MS) {
+                    try {
+                        o.put("lastSeen", now);
+                        write(arr);
+                    } catch (JSONException ignored) {
+                    }
+                    return new Device(d.id, d.hash, d.name, d.created, now);
                 }
-                return new Device(d.id, d.hash, d.name, d.created, now);
+                return d;
             }
-            return d;
+            return null;
         }
-        return null;
     }
 
     /** Forgets one phone by id. True if it was paired. */
-    synchronized boolean remove(String id) {
+    boolean remove(String id) {
         if (id == null || id.isEmpty()) return false;
-        JSONArray arr = read();
-        JSONArray kept = new JSONArray();
-        boolean found = false;
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            Device d = parse(o);
-            if (d != null && d.id.equals(id)) {
-                found = true;
-                continue;
+        synchronized (LOCK) {
+            JSONArray arr = read();
+            JSONArray kept = new JSONArray();
+            boolean found = false;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                Device d = parse(o);
+                if (d != null && d.id.equals(id)) {
+                    found = true;
+                    continue;
+                }
+                kept.put(o);
             }
-            kept.put(o);
+            if (found) write(kept);
+            return found;
         }
-        if (found) write(kept);
-        return found;
     }
 
     /** Forgets one phone by its token (the phone unpairing itself). */
-    synchronized boolean removeByToken(String token) {
-        Device d = find(token);
-        return d != null && remove(d.id);
+    boolean removeByToken(String token) {
+        synchronized (LOCK) {
+            Device d = find(token);
+            return d != null && remove(d.id);
+        }
     }
 
-    synchronized int count() {
-        return read().length();
+    int count() {
+        synchronized (LOCK) {
+            return read().length();
+        }
     }
 
     /** All phones, newest first, with {@code current} marking the one making the request. */
-    synchronized JSONArray json(String currentToken) throws JSONException {
-        JSONArray arr = read();
+    JSONArray json(String currentToken) throws JSONException {
         String want = currentToken == null || currentToken.isEmpty() ? null : hex(sha256(currentToken));
-        JSONArray out = new JSONArray();
-        for (int i = arr.length() - 1; i >= 0; i--) {
-            Device d = parse(arr.optJSONObject(i));
-            if (d == null) continue;
-            out.put(new JSONObject().put("id", d.id).put("name", d.name).put("lastSeen", d.lastSeen)
-                    .put("current", want != null && same(d.hash, want)));
+        synchronized (LOCK) {
+            JSONArray arr = read();
+            JSONArray out = new JSONArray();
+            for (int i = arr.length() - 1; i >= 0; i--) {
+                Device d = parse(arr.optJSONObject(i));
+                if (d == null) continue;
+                out.put(new JSONObject().put("id", d.id).put("name", d.name).put("lastSeen", d.lastSeen)
+                        .put("current", want != null && same(d.hash, want)));
+            }
+            return out;
         }
-        return out;
     }
 
-    synchronized void removeAll() {
-        prefs.edit().remove(KEY).remove(LEGACY_KEY).apply();
+    void removeAll() {
+        synchronized (LOCK) {
+            prefs.edit().remove(KEY).remove(LEGACY_KEY).apply();
+        }
     }
 
     // ---------------------------------------------------------------- storage
@@ -239,20 +254,22 @@ final class RemoteDevices {
     }
 
     /** Gives the phone that owns {@code token} a new name (Rename on the phone). */
-    synchronized void rename(String token, String name) {
+    void rename(String token, String name) {
         if (token == null || token.isEmpty() || name == null) return;
         String want = hex(sha256(token));
-        JSONArray arr = read();
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            Device d = parse(o);
-            if (d == null || !same(d.hash, want) || name.equals(d.name)) continue;
-            try {
-                o.put("name", name);
-                write(arr);
-            } catch (JSONException ignored) {
+        synchronized (LOCK) {
+            JSONArray arr = read();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                Device d = parse(o);
+                if (d == null || !same(d.hash, want) || name.equals(d.name)) continue;
+                try {
+                    o.put("name", name);
+                    write(arr);
+                } catch (JSONException ignored) {
+                }
+                return;
             }
-            return;
         }
     }
 }

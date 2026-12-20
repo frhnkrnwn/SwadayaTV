@@ -234,13 +234,18 @@ final class GlobeFeeds {
 
     /** A country's flag as kept (files/globe/flags/my.png). */
     static File flag(Context ctx, String code) {
-        return new File(new File(new File(ctx.getFilesDir(), "globe"), "flags"), code + ".png");
+        String safe = code != null && code.matches("[a-z]{2}") ? code : "xx";
+        return new File(new File(new File(ctx.getFilesDir(), "globe"), "flags"), safe + ".png");
     }
 
     /** Downloads a flag the first time its country is shown, off the main thread; then runs {@code done} there. */
     static void fetchFlag(Context ctx, String code, Runnable done) {
-        Context app = ctx.getApplicationContext();
         android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        if (code == null || !code.matches("[a-z]{2}")) {
+            main.post(done);
+            return;
+        }
+        Context app = ctx.getApplicationContext();
         Thread t = new Thread(() -> {
             File f = flag(app, code);
             if (!f.isFile()) Wallpapers.download(FLAGS + code + ".png", f);

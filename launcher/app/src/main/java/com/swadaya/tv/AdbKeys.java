@@ -73,6 +73,7 @@ final class AdbKeys {
     private volatile String error;
     private long lastAttempt;
     private int allowRetries;
+    private int attemptId;
     private Dadb adb;
     private Hid pad, keyboard;
     private long keyboardUsed, padUsed;
@@ -164,43 +165,59 @@ final class AdbKeys {
     /** Starts connecting in the background if USB debugging is on and we aren't connected. */
     void ensure() {
         if (!enabled()) {
-            state = State.OFF;
+            close(State.OFF, null);
             return;
         }
+        final int attempt;
         synchronized (lock) {
             if (state == State.READY || state == State.CONNECTING || state == State.ALLOW) return;
             long now = SystemClock.elapsedRealtime();
             if (lastAttempt != 0 && now - lastAttempt < 10_000) return;
             lastAttempt = now;
             state = State.CONNECTING;
+            attempt = ++attemptId;
         }
-        Thread t = new Thread(this::connect, "adb-connect");
+        Thread t = new Thread(() -> connect(attempt), "adb-connect");
         t.setDaemon(true);
         t.start();
         // dadb blocks while the TV shows "Allow USB debugging?": report that after a moment.
         main.postDelayed(() -> {
-            if (state == State.CONNECTING) state = State.ALLOW;
+            synchronized (lock) {
+                if (attempt == attemptId && state == State.CONNECTING) state = State.ALLOW;
+            }
         }, 2500);
         main.postDelayed(() -> {
-            if (state != State.ALLOW) return;
-            if (++allowRetries > ALLOW_RETRIES) {
-                close(State.ERROR, "Debugging USB tidak diizinkan untuk SwadayaTV di TV.");
-                return;
+            boolean retry = false;
+            synchronized (lock) {
+                if (attempt != attemptId || state != State.ALLOW) return;
+                if (++allowRetries > ALLOW_RETRIES) {
+                    close(State.ERROR, "Debugging USB tidak diizinkan untuk SwadayaTV di TV.");
+                    return;
+                }
+                close(State.OFF, null);
+                lastAttempt = 0;
+                retry = true;
             }
-            close(State.OFF, null);
-            lastAttempt = 0;
-            ensure();
-            if (state == State.CONNECTING) state = State.ALLOW; // still waiting on the user, as far as anyone can tell
+            if (retry) {
+                ensure();
+                synchronized (lock) {
+                    if (state == State.CONNECTING) state = State.ALLOW;
+                }
+            }
         }, ALLOW_RETRY_MS);
     }
 
-    private void connect() {
+    private void connect(int attempt) {
         Dadb d = null;
         try {
             try (Socket probe = new Socket()) {
                 probe.connect(new InetSocketAddress("127.0.0.1", 5555), 1500);
             } catch (Exception e) {
-                close(State.ERROR, "Debugging jaringan (port 5555) belum aktif di TV.");
+                synchronized (lock) {
+                    if (attempt == attemptId) {
+                        close(State.ERROR, "Debugging jaringan (port 5555) belum aktif di TV.");
+                    }
+                }
                 return;
             }
             File priv = new File(ctx.getFilesDir(), "adbkey"), pub = new File(ctx.getFilesDir(), "adbkey.pub");
@@ -208,6 +225,13 @@ final class AdbKeys {
             AdbKeyPair keys = AdbKeyPair.Companion.read(priv, pub);
             d = Dadb.Companion.create("127.0.0.1", 5555, keys, 5_000, 0);
             synchronized (lock) {
+                if (attempt != attemptId) {
+                    try {
+                        d.close();
+                    } catch (Throwable ignored) {
+                    }
+                    return;
+                }
                 adb = d; // so a timeout can close it while it waits for "Allow"
             }
             // hid processes belong to adbd and can outlive the launcher (crash, update): clear
@@ -218,7 +242,13 @@ final class AdbKeys {
             shellQuiet(d, "pkill -f " + MediaHelper.class.getName());
             // The keypad device is created on the first key press (see send()).
             synchronized (lock) {
-                if (adb != d) return; // closed meanwhile (ADB turned off / timed out)
+                if (attempt != attemptId || adb != d) {
+                    try {
+                        d.close();
+                    } catch (Throwable ignored) {
+                    }
+                    return; // closed meanwhile (ADB turned off / timed out)
+                }
                 state = State.READY;
                 error = null;
                 allowRetries = 0;
@@ -226,7 +256,14 @@ final class AdbKeys {
         } catch (Throwable e) {
             synchronized (lock) {
                 // Only if this attempt is still the current one: a timeout/ADB-off already set its own message.
-                if (adb == d) close(State.ERROR, "Tidak bisa tersambung ke ADB TV: " + e.getMessage());
+                if (attempt == attemptId) {
+                    close(State.ERROR, "Tidak bisa tersambung ke ADB TV: " + e.getMessage());
+                } else if (d != null) {
+                    try {
+                        d.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
         }
     }
@@ -256,33 +293,46 @@ final class AdbKeys {
      *  stream alone doesn't always end it. */
     private static Hid start(Dadb d, String command) throws Exception {
         AdbStream s = d.open("shell:echo $$; exec " + command);
-        StringBuilder pid = new StringBuilder();
-        for (int b; (b = s.getSource().readByte()) != '\n'; ) {
-            if (b != '\r') pid.append((char) b);
-            if (pid.length() > 12) break;
+        try {
+            StringBuilder pid = new StringBuilder();
+            for (int b; (b = s.getSource().readByte()) != '\n'; ) {
+                if (b != '\r') pid.append((char) b);
+                if (pid.length() > 12) break;
+            }
+            return new Hid(s, d, pid.toString().trim());
+        } catch (Throwable e) {
+            try {
+                s.close();
+            } catch (Throwable ignored) {
+            }
+            throw e;
         }
-        return new Hid(s, d, pid.toString().trim());
     }
 
     /** Starts `hid -` (reading JSON commands from stdin) and registers a virtual HID device on it. */
     private static Hid openHid(Dadb d, String name, String descriptor) throws Exception {
         Hid h = start(d, "hid -");
-        recordPid(d, h.pid);
-        AdbStream s = h.stream;
-        Thread drain = new Thread(() -> {
-            try {
-                byte[] buf = new byte[1024];
-                while (s.getSource().read(buf) >= 0) { /* discard */ }
-            } catch (Exception ignored) {
-            }
-        }, "adb-hid-drain");
-        drain.setDaemon(true);
-        drain.start();
-        s.getSink().writeUtf8("{\"id\":1,\"command\":\"register\",\"name\":\"" + name
-                + "\",\"vid\":4660,\"pid\":22136,\"descriptor\":" + descriptor + "}\n"
-                // give Android time to add the device before the first key
-                + "{\"id\":1,\"command\":\"delay\",\"duration\":400}\n").flush();
-        return h;
+        try {
+            recordPid(d, h.pid);
+            AdbStream s = h.stream;
+            Thread drain = new Thread(() -> {
+                try {
+                    byte[] buf = new byte[1024];
+                    while (s.getSource().read(buf) >= 0) { /* discard */ }
+                } catch (Exception ignored) {
+                }
+            }, "adb-hid-drain");
+            drain.setDaemon(true);
+            drain.start();
+            s.getSink().writeUtf8("{\"id\":1,\"command\":\"register\",\"name\":\"" + name
+                    + "\",\"vid\":4660,\"pid\":22136,\"descriptor\":" + descriptor + "}\n"
+                    // give Android time to add the device before the first key
+                    + "{\"id\":1,\"command\":\"delay\",\"duration\":400}\n").flush();
+            return h;
+        } catch (Throwable e) {
+            stopHid(h);
+            throw e;
+        }
     }
 
     /** Ends a hid process (removing its virtual device). Blocking: call off the main thread. */
@@ -385,19 +435,24 @@ final class AdbKeys {
 
     private void close(State newState, String message) {
         synchronized (lock) {
+            attemptId++;
+            main.removeCallbacks(padIdle);
+            main.removeCallbacks(keyboardIdle);
             Hid k = keyboard, p = pad;
             Dadb d = adb;
             // kill the hid processes (needs the connection), then drop the connection; off-thread
-            new Thread(() -> {
-                stopHid(k);
-                stopHid(p);
-                if (d != null) {
-                    try {
-                        d.close();
-                    } catch (Throwable ignored) {
+            if (k != null || p != null || d != null) {
+                new Thread(() -> {
+                    stopHid(k);
+                    stopHid(p);
+                    if (d != null) {
+                        try {
+                            d.close();
+                        } catch (Throwable ignored) {
+                        }
                     }
-                }
-            }, "adb-close").start();
+                }, "adb-close").start();
+            }
             keyboard = null;
             pad = null;
             adb = null;

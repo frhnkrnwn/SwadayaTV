@@ -136,8 +136,29 @@ final class ButtonMap {
             case KeyEvent.KEYCODE_PROG_YELLOW: return "Kuning";
             case KeyEvent.KEYCODE_PROG_BLUE: return "Biru";
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: return "Putar/Jeda";
+            case KeyEvent.KEYCODE_MEDIA_PLAY: return "Putar";
+            case KeyEvent.KEYCODE_MEDIA_PAUSE: return "Jeda";
+            case KeyEvent.KEYCODE_MEDIA_STOP: return "Berhenti";
+            case KeyEvent.KEYCODE_MEDIA_NEXT: return "Berikutnya";
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: return "Sebelumnya";
+            case KeyEvent.KEYCODE_MEDIA_REWIND: return "Mundur cepat";
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: return "Maju cepat";
+            case KeyEvent.KEYCODE_VOLUME_UP: return "Volume naik";
+            case KeyEvent.KEYCODE_VOLUME_DOWN: return "Volume turun";
             case KeyEvent.KEYCODE_VOLUME_MUTE: return "Bisukan";
+            case KeyEvent.KEYCODE_MUTE: return "Bisukan mikrofon";
             case KeyEvent.KEYCODE_CAPTIONS: return "Subtitle";
+            case KeyEvent.KEYCODE_APP_SWITCH: return "Aplikasi terakhir";
+            case KeyEvent.KEYCODE_SETTINGS: return "Pengaturan";
+            case KeyEvent.KEYCODE_NOTIFICATION: return "Notifikasi";
+            case KeyEvent.KEYCODE_CHANNEL_UP: return "Saluran naik";
+            case KeyEvent.KEYCODE_CHANNEL_DOWN: return "Saluran turun";
+            case KeyEvent.KEYCODE_GUIDE: return "Panduan";
+            case KeyEvent.KEYCODE_INFO: return "Info";
+            case KeyEvent.KEYCODE_SEARCH: return "Cari";
+            case KeyEvent.KEYCODE_VOICE_ASSIST: return "Suara";
+            case KeyEvent.KEYCODE_TV_POWER:
+            case KeyEvent.KEYCODE_POWER: return "Daya";
             default: return readable(code);
         }
     }

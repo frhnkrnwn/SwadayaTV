@@ -41,6 +41,7 @@ import java.security.MessageDigest;
 public class UpdateActivity extends Activity {
     static final String EXTRA_VERSION = "version", EXTRA_URL = "url", EXTRA_SIZE = "size", EXTRA_SHA = "sha256";
     private static final String ACTION_STATUS = "com.swadaya.tv.UPDATE_STATUS";
+    private static final long MAX_APK_BYTES = 200L << 20;
 
     private TextView title, status, primary, cancel;
     private String version, url, sha;
@@ -71,7 +72,7 @@ public class UpdateActivity extends Activity {
         buildCard();
         ContextCompat.registerReceiver(this, statusReceiver, new IntentFilter(ACTION_STATUS),
                 ContextCompat.RECEIVER_NOT_EXPORTED);
-        if (url == null || version == null) {
+        if (url == null || !url.startsWith("https://") || version == null) {
             fail("Tidak ada yang perlu diperbarui.");
         } else {
             begin();
@@ -120,15 +121,18 @@ public class UpdateActivity extends Activity {
     private void download() {
         File apk = new File(getCacheDir(), "update.apk");
         try {
+            if (url == null || !url.startsWith("https://")) throw new IllegalStateException("tautan tidak aman");
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(20_000);
             c.setReadTimeout(30_000);
             c.setRequestProperty("User-Agent", "tvhome");
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             long got = 0;
+            long total;
             try {
                 if (c.getResponseCode() != 200) throw new IllegalStateException("HTTP " + c.getResponseCode());
-                long total = size > 0 ? size : c.getContentLengthLong();
+                total = size > 0 ? size : c.getContentLengthLong();
+                if (total > MAX_APK_BYTES) throw new IllegalStateException("berkas terlalu besar");
                 int lastPct = -1;
                 try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
                     byte[] buf = new byte[32 * 1024];
@@ -137,6 +141,7 @@ public class UpdateActivity extends Activity {
                         out.write(buf, 0, r);
                         md.update(buf, 0, r);
                         got += r;
+                        if (got > MAX_APK_BYTES) throw new IllegalStateException("berkas terlalu besar");
                         int pct = total > 0 ? (int) (got * 100 / total) : -1;
                         if (pct != lastPct) {
                             lastPct = pct;
@@ -147,40 +152,59 @@ public class UpdateActivity extends Activity {
             } finally {
                 c.disconnect();
             }
-            if (size > 0 && got != size) throw new IllegalStateException("unduhan belum lengkap");
-            if (sha != null && !sha.equals(hex(md.digest()))) throw new IllegalStateException("berkas unduhan rusak");
+            if (cancelled) return;
+            if (got <= 0 || (total > 0 && got != total)) throw new IllegalStateException("unduhan belum lengkap");
+            if (sha != null && !sha.isEmpty() && !sha.equalsIgnoreCase(hex(md.digest()))) {
+                throw new IllegalStateException("berkas unduhan rusak");
+            }
             runOnUiThread(() -> show("Memasang…"));
             install(apk);
         } catch (Exception e) {
-            apk.delete();
             if (!cancelled) runOnUiThread(() -> fail("Unduhan gagal. Pastikan TV terhubung ke internet lalu coba lagi."));
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            apk.delete();
         }
     }
 
     private void install(File apk) throws Exception {
+        if (cancelled) return;
         PackageInstaller pi = getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         params.setAppPackageName(getPackageName());
         params.setSize(apk.length());
         int id = pi.createSession(params);
+        boolean committed = false;
         try (PackageInstaller.Session s = pi.openSession(id)) {
             try (InputStream in = new FileInputStream(apk); OutputStream out = s.openWrite("base.apk", 0, apk.length())) {
                 byte[] buf = new byte[64 * 1024];
-                for (int r; (r = in.read(buf)) > 0; ) out.write(buf, 0, r);
+                for (int r; (r = in.read(buf)) > 0; ) {
+                    if (cancelled) return;
+                    out.write(buf, 0, r);
+                }
                 s.fsync(out);
             }
+            if (cancelled) return;
             Intent cb = new Intent(ACTION_STATUS).setPackage(getPackageName());
             PendingIntent sender = PendingIntent.getBroadcast(this, id, cb,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
             s.commit(sender.getIntentSender());
+            committed = true;
+        } finally {
+            if (!committed) {
+                try {
+                    pi.abandonSession(id);
+                } catch (Exception ignored) {
+                }
+            }
         }
-        apk.delete();
     }
 
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
+            if (isFinishing() || isDestroyed()) return;
             int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             String msg = String.valueOf(i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
             switch (st) {
@@ -231,8 +255,8 @@ public class UpdateActivity extends Activity {
     }
 
     private static String hex(byte[] b) {
-        StringBuilder sb = new StringBuilder();
-        for (byte x : b) sb.append(String.format("%02x", x));
+        StringBuilder sb = new StringBuilder(b.length * 2);
+        for (byte x : b) sb.append(String.format(java.util.Locale.ROOT, "%02x", x));
         return sb.toString();
     }
 
@@ -307,13 +331,15 @@ public class UpdateActivity extends Activity {
     }
 
     private void show(String s) {
+        if (isFinishing() || isDestroyed()) return;
         status.setText(s);
     }
 
     private void fail(String s) {
+        if (isFinishing() || isDestroyed()) return;
         show(s);
         started = false;
-        if (url != null && !waitingForPermission) {
+        if (url != null && url.startsWith("https://") && !waitingForPermission) {
             button(primary, "Coba lagi", this::begin);
         }
         button(cancel, "Tutup", this::finish);

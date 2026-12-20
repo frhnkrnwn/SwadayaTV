@@ -5,7 +5,7 @@
     <string name="notifications">Notifikasi</string>
     <string name="wifi">Wi-Fi</string>
     <string name="remote_a11y_label">Remote HP SwadayaTV</string>
-    <string name="remote_a11y_description">Membuat remote HP bisa menekan Kembali dan Home di aplikasi apa pun, dan membuat tombol Masukan di remote membuka pemilih masukan. Bila Pemetaan tombol diatur di Pengaturan SwadayaTV, layanan ini juga memberi tombol pilihanmu aksi barunya. Layanan ini tidak membaca layar, dan tombol lain diteruskan apa adanya.</string>
+    <string name="remote_a11y_description">Membuat remote HP bisa menekan Kembali dan Beranda di aplikasi apa pun, dan membuat tombol Masukan di remote membuka pemilih masukan. Bila Pemetaan tombol diatur di Pengaturan SwadayaTV, layanan ini juga memberi tombol pilihanmu aksi barunya. Layanan ini tidak membaca layar, dan tombol lain diteruskan apa adanya.</string>
     <!-- The prayer city used until the TV's own is found: one of the cities in zones.xml. -->
     <string name="prayer_zone" translatable="false">Jakarta</string>
 </resources>

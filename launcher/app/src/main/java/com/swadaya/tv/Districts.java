@@ -81,8 +81,10 @@ final class Districts {
                         break;
                     case "R": {
                         int kind = Integer.parseInt(f[2]);
-                        regencies.add(REGENCY_PREFIX[kind] + f[3]);
-                        regencyProvince.add(provinceByCode.get(f[1].substring(0, 2)));
+                        String name = REGENCY_PREFIX[kind] + f[3];
+                        String prov = provinceByCode.get(f[1].substring(0, 2));
+                        regencies.add(name);
+                        regencyProvince.add(prov != null ? prov : "");
                         break;
                     }
                     case "D": {

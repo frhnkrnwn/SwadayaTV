@@ -44,6 +44,7 @@ public final class TrafficVpnService extends VpnService {
     private volatile android.net.Network latest, built;
     private final java.util.Set<android.net.Network> physicals = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private ConnectivityManager.NetworkCallback watcher;
+    private static final Object NATIVE_LOCK = new Object();
 
     // The native engine isn't in the APK: TrafficEngine.load() fetches, checks and loads it in run().
     private static native void nativeReset();
@@ -68,12 +69,16 @@ public final class TrafficVpnService extends VpnService {
                 .setOngoing(true).build();
         startForeground(8, notification);
         if (owned) return START_NOT_STICKY;
-        if (VpnService.prepare(this) != null) { // approval withdrawn meanwhile
+        if (Aktivasi.cekStatus(this) != Aktivasi.Status.AKTIF || VpnService.prepare(this) != null) {
             TrafficMonitor.preparing = false;
             stopForeground(true);
             stopSelf(); return START_NOT_STICKY;
         }
-        if (!BUSY.compareAndSet(false, true)) { stopForeground(true); stopSelf(); return START_NOT_STICKY; } // already running
+        if (!BUSY.compareAndSet(false, true)) {
+            if (!TrafficMonitor.running) TrafficMonitor.preparing = false;
+            stopForeground(true);
+            stopSelf(); return START_NOT_STICKY;
+        } // already running
         owned = true;
         stop = false;
         connectivity = getSystemService(ConnectivityManager.class);
@@ -106,13 +111,19 @@ public final class TrafficVpnService extends VpnService {
                     TrafficMonitor.preparing = false;
                     TrafficMonitor.running = true;
                     TrafficMonitor.status = "Memantau: koneksi TV melewati VPN lokal";
-                    LauncherSettings.setFlag(this, LauncherSettings.GLOBE_TRAFFIC, true);
+                    if (!getSharedPreferences("settings", MODE_PRIVATE).contains(LauncherSettings.GLOBE_TRAFFIC)) {
+                        LauncherSettings.setFlag(this, LauncherSettings.GLOBE_TRAFFIC, true);
+                    }
                     TrafficGeo lookup = geo;
                     snapshots = new Thread(() -> publish(lookup), "traffic-country");
                     snapshots.start();
                 }
-                nativeReset();
-                if (!changed()) {
+                boolean runTunnel;
+                synchronized (NATIVE_LOCK) {
+                    runTunnel = !stop && !changed();
+                    if (runTunnel) nativeReset();
+                }
+                if (runTunnel) {
                     int result = nativeRun(tunnel.getFd());
                     if (stop || !changed()) {
                         if (result != 0 && !stop) TrafficMonitor.status = "Monitor berhenti: penerusan gagal; jaringan normal dipulihkan";
@@ -130,8 +141,10 @@ public final class TrafficVpnService extends VpnService {
             if (!stop) TrafficMonitor.status = "Monitor berhenti: " + (e instanceof java.io.IOException
                     ? e.getMessage() : e.getClass().getSimpleName() + ": " + e.getMessage());
         } finally {
-            stop = true;
-            if (TrafficEngine.loaded()) nativeStop();
+            synchronized (NATIVE_LOCK) {
+                stop = true;
+                if (TrafficEngine.loaded()) nativeStop();
+            }
             // Removing the VPN restores normal routing even if a worker failed.
             if (tunnel != null) try { tunnel.close(); } catch (Exception ignored) {}
             if (snapshots != null) {
@@ -217,7 +230,9 @@ public final class TrafficVpnService extends VpnService {
         android.net.Network best = NetState.preferred(connectivity, physicals);
         if (best == null) return; // none for now: keep the tunnel until one comes back
         latest = best;
-        if (TrafficMonitor.running && !stop && changed() && TrafficEngine.loaded()) nativeStop();
+        synchronized (NATIVE_LOCK) {
+            if (TrafficMonitor.running && !stop && changed() && TrafficEngine.loaded()) nativeStop();
+        }
     }
 
     private void unwatchNetwork() {
@@ -320,9 +335,12 @@ public final class TrafficVpnService extends VpnService {
     }
 
     private void requestStop() {
-        if (owned) TrafficMonitor.stopping = true;
-        stop = true;
-        if (owned && TrafficEngine.loaded()) nativeStop();
+        synchronized (NATIVE_LOCK) {
+            if (owned) TrafficMonitor.stopping = true;
+            else if (!BUSY.get()) TrafficMonitor.stopping = TrafficMonitor.preparing = false;
+            stop = true;
+            if (owned && TrafficEngine.loaded()) nativeStop();
+        }
         if (worker != null) worker.interrupt();
         stopSelf();
     }

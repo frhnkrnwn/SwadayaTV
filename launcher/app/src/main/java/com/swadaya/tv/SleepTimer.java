@@ -14,7 +14,7 @@ final class SleepTimer {
     private final Context ctx;
     private final NetBanner banner;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private volatile long endsAt;
+    private volatile long endsAtRealtime;
 
     /** The one RemoteService keeps (also for the home screen's quick actions), or null before it starts. */
     // Holds only the application context (and the service's banner), and RemoteService clears it on destroy.
@@ -33,7 +33,10 @@ final class SleepTimer {
 
     /** When the TV will sleep (epoch ms), or 0 when no timer is set. */
     long endsAt() {
-        return endsAt;
+        long target = endsAtRealtime;
+        if (target <= 0) return 0;
+        long left = target - android.os.SystemClock.elapsedRealtime();
+        return left <= 0 ? 0 : System.currentTimeMillis() + left;
     }
 
     void set(int minutes) {
@@ -44,7 +47,7 @@ final class SleepTimer {
                 return;
             }
             long ms = minutes * 60_000L;
-            endsAt = System.currentTimeMillis() + ms;
+            endsAtRealtime = android.os.SystemClock.elapsedRealtime() + ms;
             if (ms > 60_000) main.postDelayed(warn, ms - 60_000);
             main.postDelayed(fire, ms);
             banner.showMessage(R.drawable.ic_uptime, 0xFFFFFFFF, "Timer tidur: TV mati dalam " + minutes + " mnt", 4000);
@@ -59,7 +62,7 @@ final class SleepTimer {
     private void cancelNow() {
         main.removeCallbacks(warn);
         main.removeCallbacks(fire);
-        endsAt = 0;
+        endsAtRealtime = 0;
     }
 
     private final Runnable warn = this::warnNow;
@@ -70,7 +73,7 @@ final class SleepTimer {
     }
 
     private void fireNow() {
-        endsAt = 0;
+        endsAtRealtime = 0;
         new Thread(() -> {
             if (!Power.sleep(ctx)) {
                 banner.showMessage(R.drawable.ic_uptime, 0xFFFF6B6B,

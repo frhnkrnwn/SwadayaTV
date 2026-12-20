@@ -48,14 +48,19 @@ final class SpeedTest {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean cancelled;
+    private volatile Thread runner;
 
     void cancel() {
         cancelled = true;
+        main.removeCallbacksAndMessages(null);
+        Thread t = runner;
+        if (t != null) t.interrupt();
     }
 
     void start(Listener l) {
         Thread t = new Thread(() -> runAll(l), "speedtest");
         t.setDaemon(true);
+        runner = t;
         t.start();
     }
 
@@ -64,28 +69,39 @@ final class SpeedTest {
             String[] down = netflixTargets();
             int ping = measurePing(down[0]);
             if (cancelled) return;
-            main.post(() -> l.onLatency(ping));
+            main.post(() -> {
+                if (!cancelled) l.onLatency(ping);
+            });
             double mbps = measureDown(down, l);
             if (cancelled) return;
             if (mbps <= 0) {
                 error(l, "Tidak ada data dari server tes");
                 return;
             }
-            main.post(() -> l.onResult(mbps, ping));
+            main.post(() -> {
+                if (!cancelled) l.onResult(mbps, ping);
+            });
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
             error(l, "Server tes tidak terjangkau");
         }
     }
 
     private void error(Listener l, String msg) {
-        if (!cancelled) main.post(() -> l.onError(msg));
+        if (!cancelled) main.post(() -> {
+            if (!cancelled) l.onError(msg);
+        });
     }
 
     /** fast.com's measurement URLs (Netflix servers, often inside the ISP on an Indonesian line). */
     private String[] netflixTargets() throws Exception {
         JSONArray t = new JSONObject(readBody(open(FAST))).getJSONArray("targets");
         List<String> urls = new ArrayList<>();
-        for (int i = 0; i < t.length(); i++) urls.add(t.getJSONObject(i).getString("url"));
+        for (int i = 0; i < t.length(); i++) {
+            String u = t.getJSONObject(i).optString("url", "").trim();
+            if (u.startsWith("https://")) urls.add(u);
+        }
         if (urls.isEmpty()) throw new java.io.IOException("no targets");
         return urls.toArray(new String[0]);
     }
@@ -141,22 +157,41 @@ final class SpeedTest {
             threads.add(t);
         }
         long t0 = System.nanoTime(), markNs = 0, markBytes = 0;
-        while (!cancelled) {
-            Thread.sleep(250);
-            long elapsed = System.nanoTime() - t0, b = bytes.get();
-            if (markNs == 0 && elapsed >= WARMUP_MS * 1_000_000L) {
-                markNs = elapsed;
-                markBytes = b;
+        long endElapsed = 0, endBytes = 0;
+        try {
+            while (!cancelled) {
+                Thread.sleep(250);
+                long elapsed = System.nanoTime() - t0, b = bytes.get();
+                endElapsed = elapsed;
+                endBytes = b;
+                if (markNs == 0 && elapsed >= WARMUP_MS * 1_000_000L) {
+                    markNs = elapsed;
+                    markBytes = b;
+                }
+                double mbps = (markNs > 0 && elapsed > markNs)
+                        ? (b - markBytes) * 8.0 / 1e6 / ((elapsed - markNs) / 1e9)
+                        : b * 8.0 / 1e6 / (elapsed / 1e9);
+                main.post(() -> {
+                    if (!cancelled) l.onProgress(mbps);
+                });
+                if (elapsed >= DOWN_MS * 1_000_000L) break;
             }
-            double mbps = b * 8.0 / 1e6 / (elapsed / 1e9);
-            main.post(() -> l.onProgress(mbps));
-            if (elapsed >= DOWN_MS * 1_000_000L) break;
+            endElapsed = System.nanoTime() - t0;
+            endBytes = bytes.get();
+        } finally {
+            stop.set(true);
+            for (Thread t : threads) t.interrupt();
         }
-        stop.set(true);
-        for (Thread t : threads) t.join(500);
-        long elapsed = System.nanoTime() - t0, b = bytes.get();
-        if (markNs > 0 && elapsed > markNs) return (b - markBytes) * 8.0 / 1e6 / ((elapsed - markNs) / 1e9);
-        return elapsed > 0 ? b * 8.0 / 1e6 / (elapsed / 1e9) : 0;
+        for (Thread t : threads) {
+            try {
+                t.join(500);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        if (markNs > 0 && endElapsed > markNs) return (endBytes - markBytes) * 8.0 / 1e6 / ((endElapsed - markNs) / 1e9);
+        return endElapsed > 0 ? endBytes * 8.0 / 1e6 / (endElapsed / 1e9) : 0;
     }
 
     /** Pulls bytes and discards them, reconnecting if a download ends before time's up. */
@@ -183,7 +218,10 @@ final class SpeedTest {
         c.setReadTimeout(TIMEOUT_MS);
         c.setUseCaches(false);
         int code = c.getResponseCode();
-        if (code != 200 && code != 206) throw new java.io.IOException("HTTP " + code);
+        if (code != 200 && code != 206) {
+            c.disconnect();
+            throw new java.io.IOException("HTTP " + code);
+        }
         return c;
     }
 }

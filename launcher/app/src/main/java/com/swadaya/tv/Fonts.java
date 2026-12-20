@@ -10,7 +10,7 @@ final class Fonts {
 
     private Fonts() {}
 
-    static Typeface outfit(Context context, int weight) {
+    static synchronized Typeface outfit(Context context, int weight) {
         Typeface tf = CACHE.get(weight);
         if (tf == null) {
             tf = new Typeface.Builder(context.getAssets(), "fonts/Outfit.ttf")

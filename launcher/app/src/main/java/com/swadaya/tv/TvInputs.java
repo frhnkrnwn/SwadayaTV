@@ -35,7 +35,8 @@ final class TvInputs {
         for (TvInputInfo info : list) {
             if (info.getParentId() != null || info.isHidden(ctx)) continue;
             CharSequence custom = info.loadCustomLabel(ctx);
-            String label = (custom != null ? custom : info.loadLabel(ctx)).toString();
+            CharSequence rawLabel = custom != null ? custom : info.loadLabel(ctx);
+            String label = rawLabel != null ? rawLabel.toString() : info.getId();
             if (info.isPassthroughInput()) {
                 Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(
                         TvContract.buildChannelUriForPassthroughInput(info.getId()),
@@ -48,14 +49,14 @@ final class TvInputs {
                 else other.add(new Item(label, i));
             } else if (tuner == null && info.getType() == TvInputInfo.TYPE_TUNER
                     && (info.getServiceInfo().applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
-                tuner = new Item("Live TV", new Intent(Intent.ACTION_VIEW).setDataAndType(
+                tuner = new Item("TV Langsung", new Intent(Intent.ACTION_VIEW).setDataAndType(
                         TvContract.buildChannelsUriForInput(info.getId()), "vnd.android.cursor.dir/channel"));
             }
         }
         out.addAll(hdmi);
         out.addAll(other);
         if (tuner != null) out.add(tuner);
-        if (out.isEmpty() && sourcePicker != null) out.add(new Item("Projector inputs", sourcePicker));
+        if (out.isEmpty() && sourcePicker != null) out.add(new Item("Masukan proyektor", sourcePicker));
         return out;
     }
 }

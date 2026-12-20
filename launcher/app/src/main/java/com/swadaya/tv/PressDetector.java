@@ -69,6 +69,7 @@ final class PressDetector {
 
     /** A key went down. True: it's taken (a remapped button). Presses that finish go to out. */
     boolean down(int key, long now, List<Fire> out) {
+        tick(now, out);
         if (!buttons.mapped(key)) {
             flush(out); // another key: a button waiting for its second press was a single press
             return false;
@@ -93,6 +94,7 @@ final class PressDetector {
 
     /** A key came up. True: it's taken. */
     boolean up(int key, long now, List<Fire> out) {
+        tick(now, out);
         if (key != code || !held) return false; // its down wasn't taken (pressed before it was mapped)
         held = false;
         if (longFired) {

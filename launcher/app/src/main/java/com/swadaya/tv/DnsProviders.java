@@ -123,9 +123,10 @@ final class DnsProviders {
         return labelFor(mode(ctx), specifier(ctx));
     }
 
-    /** Whether this app may write Global settings at all (the setup grant). */
+    /** Whether this app may write Private DNS settings (Android 9+ with the setup grant). */
     static boolean canWrite(Context ctx) {
-        return ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
+        return android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+                && ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
                 == PackageManager.PERMISSION_GRANTED;
     }
 
@@ -137,10 +138,11 @@ final class DnsProviders {
         if (index < 0 || index >= NAMES.length || !canWrite(ctx)) return false;
         try {
             ContentResolver cr = ctx.getContentResolver();
-            boolean ok = Settings.Global.putString(cr, KEY_MODE, modeFor(index));
+            boolean ok = true;
             if (index > OFF) {
                 ok &= Settings.Global.putString(cr, KEY_SPECIFIER, HOSTS[index]);
             }
+            ok &= Settings.Global.putString(cr, KEY_MODE, modeFor(index));
             return ok;
         } catch (SecurityException e) {
             return false;

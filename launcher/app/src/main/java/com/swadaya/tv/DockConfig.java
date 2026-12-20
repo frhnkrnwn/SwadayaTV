@@ -121,13 +121,21 @@ final class DockConfig {
 
     /** Writes through a temporary file, so a reader never sees half a dock. */
     private static boolean write(File f, String text) {
+        File parent = f.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return false;
         File tmp = new File(f.getPath() + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
         } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
             return false;
         }
-        return tmp.renameTo(f);
+        if (tmp.renameTo(f)) return true;
+        //noinspection ResultOfMethodCallIgnored
+        tmp.delete();
+        return false;
     }
 
     /** dock.txt's lines: trimmed, comments and blanks dropped, duplicates removed, order kept. */

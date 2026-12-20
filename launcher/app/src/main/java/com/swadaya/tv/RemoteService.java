@@ -52,8 +52,20 @@ public class RemoteService extends Service implements LauncherSettings.Listener 
     public void onCreate() {
         super.onCreate();
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Remote HP", NotificationManager.IMPORTANCE_MIN));
-        startForeground(1, notification());
+        if (nm != null) {
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Remote HP", NotificationManager.IMPORTANCE_MIN));
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(1, notification(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+            } else {
+                startForeground(1, notification());
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("TVHomeRemote", "startForeground denied", e);
+            stopSelf();
+            return;
+        }
         accessibilityKeeper = new AccessibilityKeeper(this);
         accessibilityKeeper.start();
         RemoteAccessibilityService.checkSoon(this); // after an update it may not be reconnected
@@ -108,7 +120,8 @@ public class RemoteService extends Service implements LauncherSettings.Listener 
                 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return;
         }
-        getSystemService(NotificationManager.class).notify(1, notification());
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null) nm.notify(1, notification());
     }
 
     @Override

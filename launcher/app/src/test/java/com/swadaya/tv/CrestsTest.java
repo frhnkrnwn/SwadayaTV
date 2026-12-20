@@ -1,5 +1,6 @@
 package com.swadaya.tv;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -45,5 +46,14 @@ public class CrestsTest {
         assertFalse(Crests.urlLogoSah("bukan url"));
         assertFalse(Crests.urlLogoSah(""));
         assertFalse(Crests.urlLogoSah(null));
+    }
+
+    @Test
+    public void warnaHandlesMinValueHashCodeSafely() {
+        // "polygenelubricants".hashCode() == Integer.MIN_VALUE in Java.
+        assertEquals(Integer.MIN_VALUE, "polygenelubricants".hashCode());
+        int c = Crests.warna("polygenelubricants");
+        assertTrue(c != 0);
+        assertTrue(Crests.warna(null) != 0);
     }
 }

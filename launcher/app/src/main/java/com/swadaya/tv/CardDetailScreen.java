@@ -62,6 +62,7 @@ final class CardDetailScreen {
     private final List<Integer> focusKinds = new ArrayList<>();
     private int focusIdx;
     private int tableOffset;
+    private boolean autoScrollFav;
     private List<View> tableRows = new ArrayList<>();
     private int tableFavIdx = -1;
     private TextView tablePos;
@@ -71,6 +72,10 @@ final class CardDetailScreen {
     private int wIdx;
     private boolean wWaiting;
     private String wParsedKey = "";
+    private Weather.Day wCachedDay;
+    private Weather.Now wCachedNow;
+    private Weather.Air wCachedAir;
+    private String wAirKey = "";
     private final List<Slot> wCachedSlots = new ArrayList<>();
     private final List<DayF> wCachedDays = new ArrayList<>();
 
@@ -117,6 +122,7 @@ final class CardDetailScreen {
         open = true;
         focusIdx = 0;
         tableOffset = 0;
+        autoScrollFav = true;
         if (card == WEATHER) initWeather();
         else if (card == SOCCER) initSoccer();
         else if (card == PRAYER) initPrayer();
@@ -128,7 +134,7 @@ final class CardDetailScreen {
 
     void hidden() {
         open = false;
-        main.removeCallbacks(tick);
+        main.removeCallbacksAndMessages(null);
     }
 
     /** A setting changed elsewhere (Settings, the phone remote): re-read and repaint. */
@@ -144,7 +150,10 @@ final class CardDetailScreen {
                 break;
             case LauncherSettings.SOCCER_LEAGUE:
             case LauncherSettings.SOCCER_TEAM:
-                if (card == SOCCER) initSoccer();
+                if (card == SOCCER) {
+                    autoScrollFav = true;
+                    initSoccer();
+                }
                 break;
             default:
                 return;
@@ -321,7 +330,12 @@ final class CardDetailScreen {
         else if (card == SOCCER) buildSoccer();
         else if (card == PRAYER) buildPrayer();
         focusIdx = clamp(keepFocus, Math.max(0, focusViews.size() - 1));
-        tableOffset = clamp(keepOffset, maxTableOffset());
+        if (card == SOCCER && autoScrollFav && !tableRows.isEmpty()) {
+            tableOffset = clamp(tableOffset, maxTableOffset());
+            autoScrollFav = false;
+        } else {
+            tableOffset = clamp(keepOffset, maxTableOffset());
+        }
         applyTableWindow();
         applyFocus();
     }
@@ -338,6 +352,13 @@ final class CardDetailScreen {
             if (wOptions.get(i).id.equals(cur)) {
                 wIdx = i;
                 break;
+            }
+        }
+        if (!cur.isEmpty() && wIdx == 0) {
+            Weather.Place custom = Weather.place(WeatherPanel.places(ctx), cur);
+            if (custom != null) {
+                wOptions.add(1, custom);
+                wIdx = 1;
             }
         }
         wWaiting = false;
@@ -361,14 +382,33 @@ final class CardDetailScreen {
     private void buildWeather() {
         beginPage();
         Weather.Place place = WeatherPanel.place(ctx, WeatherPanel.places(ctx));
-        Weather.Day day = WeatherPanel.dayFor(ctx);
-        Weather.Now now = WeatherPanel.nowFor(ctx);
-        Weather.Air air = WeatherPanel.airFor(ctx);
+        long age = WeatherPanel.forecastAge(ctx);
+        LocalDate today = LocalDate.now();
+        LocalDateTime nowHour = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.HOURS);
+        String fKey = (place != null ? place.id : "") + "@" + age + "@" + today;
+        if (!fKey.equals(wParsedKey)) {
+            wParsedKey = fKey;
+            String raw = WeatherPanel.forecastJson(ctx);
+            wCachedDay = place == null ? null : Weather.parseForecast(raw, place.id, today);
+            wCachedNow = place == null ? null : Weather.parseNow(raw, LocalDateTime.now());
+            wCachedSlots.clear();
+            wCachedDays.clear();
+            parseForecast(raw, wCachedSlots, wCachedDays);
+        } else if (place != null && (wCachedNow == null || !wCachedNow.time.truncatedTo(java.time.temporal.ChronoUnit.HOURS).equals(nowHour))) {
+            wCachedNow = WeatherPanel.nowFor(ctx);
+        }
+        String aKey = (place != null ? place.id : "") + "@" + nowHour;
+        if (!aKey.equals(wAirKey) || wCachedAir == null) {
+            wAirKey = aKey;
+            wCachedAir = WeatherPanel.airFor(ctx);
+        }
+        Weather.Day day = wCachedDay;
+        Weather.Now now = wCachedNow;
+        Weather.Air air = wCachedAir;
         String title = "Cuaca";
         if (place != null) title += " · " + place.name;
         String sub = "";
         if (day != null) sub = Weather.terjemah(day.summary);
-        long age = WeatherPanel.forecastAge(ctx);
         if (age > 0) sub += (sub.isEmpty() ? "" : " · ") + "BMKG "
                 + DateTimeFormatter.ofPattern("HH:mm").format(
                         Instant.ofEpochMilli(age).atZone(ZoneId.systemDefault()));
@@ -411,14 +451,6 @@ final class CardDetailScreen {
             big.addView(col, clp);
         }
 
-        // Parts of today + the coming hours + the coming days, memoized by (place, file age).
-        String fKey = (place != null ? place.id : "") + "@" + age;
-        if (!fKey.equals(wParsedKey)) {
-            wParsedKey = fKey;
-            wCachedSlots.clear();
-            wCachedDays.clear();
-            parseForecast(WeatherPanel.forecastJson(ctx), wCachedSlots, wCachedDays);
-        }
         List<Slot> slots = wCachedSlots;
         List<DayF> days = wCachedDays;
         if (day != null) {
@@ -477,7 +509,7 @@ final class CardDetailScreen {
                 r.addView(dn, new LinearLayout.LayoutParams(px(150), ViewGroup.LayoutParams.WRAP_CONTENT));
                 r.addView(text(Weather.terjemah(d.desc), 14, DIM, 400),
                         new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                r.addView(text(d.min + "–" + d.max + "°C", 14, TEXT, 600));
+                r.addView(text(d.min <= d.max ? d.min + "–" + d.max + "°C" : "–", 14, TEXT, 600));
                 page.addView(r);
             }
         }
@@ -521,7 +553,8 @@ final class CardDetailScreen {
                     Slot slot = new Slot();
                     slot.at = at;
                     slot.temp = sl.optInt("t");
-                    slot.desc = sl.optString("weather_desc_en", sl.optString("weather_desc"));
+                    String idDesc = sl.optString("weather_desc").trim();
+                    slot.desc = !idDesc.isEmpty() ? idDesc : sl.optString("weather_desc_en").trim();
                     slot.hu = sl.optInt("hu");
                     slot.ws = sl.optDouble("ws", Double.NaN);
                     slotsOut.add(slot);
@@ -585,12 +618,7 @@ final class CardDetailScreen {
     }
 
     private static boolean sameTeam(String a, String b) {
-        if (a == null || b == null) return false;
-        String x = a.trim().toLowerCase(Locale.ROOT), y = b.trim().toLowerCase(Locale.ROOT);
-        if (x.equals(y)) return true;
-        x = x.replaceAll(" (fc|afc|cf|sc)$", "");
-        y = y.replaceAll(" (fc|afc|cf|sc)$", "");
-        return x.equals(y) || x.contains(y) || y.contains(x);
+        return SoccerParse.samaTim(a, b);
     }
 
     private void buildSoccer() {
@@ -812,6 +840,10 @@ final class CardDetailScreen {
                     break;
                 }
             }
+            if (zIdx == 0 && !zone.isEmpty()) {
+                zOptions.add(1, new String[]{zone, WeatherPanel.zoneLabel(ctx, zone)});
+                zIdx = 1;
+            }
         }
     }
 
@@ -874,15 +906,17 @@ final class CardDetailScreen {
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 if (isNext) {
                     Duration d = Duration.between(now, t[i]);
-                    long m = d.toMinutes();
+                    long m = Math.max(1, (long) Math.ceil(d.getSeconds() / 60.0));
                     r.addView(text(m >= 60 ? (m / 60) + "j " + (m % 60) + "m lagi" : m + "m lagi",
                             14, ACCENT, 600));
                 }
                 list.addView(r);
             }
             if (next < 0 && t[0] != null) {
-                TextView note = text("Salat berikutnya: Subuh besok " + tf.format(t[0])
-                        + " (jadwal besok menyusul)", 13, DIM, 400);
+                LocalTime[] tom = PrayerPanel.cachedTimes(ctx, zone, today.plusDays(1));
+                LocalTime fajr = tom != null && tom[0] != null ? tom[0] : t[0];
+                TextView note = text("Salat berikutnya: Subuh besok " + tf.format(fajr)
+                        + (tom != null && tom[0] != null ? "" : " (perkiraan hari ini)"), 13, DIM, 400);
                 LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 np.topMargin = px(10);
@@ -921,12 +955,14 @@ final class CardDetailScreen {
                 sTeams = SoccerTeams.daftar(sData);
                 syncTeamIdx();
                 tableOffset = 0;
+                autoScrollFav = true;
                 build();
                 fetchSoccer(false);
             } else if (focusIdx == 1) {
                 int n = sTeams.size() + 1;
                 teamIdx = (teamIdx + dir + n) % n;
                 LauncherSettings.setSoccerTeam(ctx, teamIdx == 0 ? "" : sTeams.get(teamIdx - 1).name);
+                autoScrollFav = true;
                 build();
             }
         } else if (card == PRAYER) {

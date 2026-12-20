@@ -50,7 +50,8 @@ final class SysInfo {
      */
     static long[] ram(Context ctx) {
         ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-        ctx.getSystemService(ActivityManager.class).getMemoryInfo(mi);
+        ActivityManager am = ctx.getSystemService(ActivityManager.class);
+        if (am != null) am.getMemoryInfo(mi);
         long total = installedRam(mi.totalMem);
         return new long[] {total - mi.availMem, total};
     }
@@ -99,7 +100,9 @@ final class SysInfo {
     static Net network(Context ctx) {
         Net n = new Net();
         ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
-        NetworkCapabilities active = cm.getNetworkCapabilities(cm.getActiveNetwork());
+        if (cm == null) return n;
+        Network activeNet = cm.getActiveNetwork();
+        NetworkCapabilities active = activeNet == null ? null : cm.getNetworkCapabilities(activeNet);
         n.vpn = active != null && active.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
         Network net = NetState.physical(cm); // the Wi-Fi's address, not a VPN's
         NetworkCapabilities nc = net == null ? null : cm.getNetworkCapabilities(net);
@@ -120,16 +123,21 @@ final class SysInfo {
                 n.dnsAuto = n.dnsHost == null && lp.isPrivateDnsActive();
             }
         }
-        // The Private DNS choice itself, from Settings.Global: the card names what the user
-        // picked (a provider, Otomatis, Nonaktif), not just the server Android landed on.
-        n.dnsMode = DnsProviders.mode(ctx);
-        n.dnsChoice = n.dnsMode == null ? null : DnsProviders.currentLabel(ctx);
+        // The Private DNS choice itself, from Settings.Global (Android 9+ only).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            n.dnsMode = DnsProviders.mode(ctx);
+            n.dnsChoice = n.dnsMode == null ? null : DnsProviders.currentLabel(ctx);
+        }
         n.name = NetState.read(ctx).name;
         if (n.wifi) {
-            WifiInfo wi = ctx.getApplicationContext().getSystemService(WifiManager.class).getConnectionInfo();
-            if (wi != null) {
-                n.rssi = wi.getRssi();
-                n.linkMbps = Math.max(0, wi.getLinkSpeed());
+            try {
+                WifiManager wm = ctx.getApplicationContext().getSystemService(WifiManager.class);
+                WifiInfo wi = wm == null ? null : wm.getConnectionInfo();
+                if (wi != null) {
+                    n.rssi = wi.getRssi();
+                    n.linkMbps = Math.max(0, wi.getLinkSpeed());
+                }
+            } catch (SecurityException ignored) {
             }
         }
         return n;

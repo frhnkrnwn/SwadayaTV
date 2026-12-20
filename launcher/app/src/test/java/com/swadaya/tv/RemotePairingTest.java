@@ -136,4 +136,20 @@ public class RemotePairingTest {
         assertEquals(RemotePairing.LOCK_MAX_MS, RemotePairing.lockMs(RemotePairing.FAILS_BEFORE_LOCK + 10));
         assertEquals(RemotePairing.LOCK_MAX_MS, RemotePairing.lockMs(100));
     }
+
+    @Test
+    public void coldBootZeroRealtimeAndNtpWallJumpDoNotBreakPairing() {
+        realtime = 0;
+        wall = 94_694_400_000L; // 1973 before NTP sync
+        RemotePairing cold = new RemotePairing(new Random(3), () -> realtime, () -> wall);
+        assertFalse(cold.tooSoon());
+        String pin = cold.newPin();
+        for (int i = 0; i < RemotePairing.FAILS_BEFORE_LOCK; i++) {
+            cold.confirm(wrongFor(pin));
+        }
+        // NTP jumps wall clock forward to 2026, while monotonic realtime only moved 1s.
+        wall = 1_790_000_000_000L;
+        realtime += 1_000;
+        assertTrue(cold.blockedForMs() > 25_000);
+    }
 }

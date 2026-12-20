@@ -30,15 +30,16 @@ final class NetState {
      */
     @SuppressWarnings("deprecation") // getAllNetworks: its replacement needs a callback; this is a one-off look
     static Network physical(ConnectivityManager cm) {
+        if (cm == null) return null;
         Network active = cm.getActiveNetwork();
         NetworkCapabilities nc = active == null ? null : cm.getNetworkCapabilities(active);
         if (nc == null || !nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return active;
-        Network best = preferred(cm, java.util.Arrays.asList(cm.getAllNetworks()));
-        return best != null ? best : active;
+        return preferred(cm, java.util.Arrays.asList(cm.getAllNetworks()));
     }
 
     /** Of these networks, the physical one Android would use: Ethernet before Wi-Fi; null if none. */
     static Network preferred(ConnectivityManager cm, Iterable<Network> networks) {
+        if (cm == null || networks == null) return null;
         Network wifi = null;
         for (Network n : networks) {
             NetworkCapabilities c = cm.getNetworkCapabilities(n);
@@ -52,7 +53,8 @@ final class NetState {
 
     static NetState read(Context ctx) {
         ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
-        NetworkCapabilities nc = cm.getNetworkCapabilities(physical(cm));
+        Network net = physical(cm);
+        NetworkCapabilities nc = cm == null || net == null ? null : cm.getNetworkCapabilities(net);
         if (nc == null) return new NetState(DISCONNECTED, null, false, false);
         boolean wifi = nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
         boolean ethernet = nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
@@ -60,8 +62,13 @@ final class NetState {
         if (ethernet) {
             name = "Ethernet";
         } else if (wifi) {
-            WifiInfo info = ctx.getApplicationContext().getSystemService(WifiManager.class).getConnectionInfo();
-            String ssid = info == null ? null : info.getSSID();
+            String ssid = null;
+            try {
+                WifiManager wm = ctx.getApplicationContext().getSystemService(WifiManager.class);
+                WifiInfo info = wm == null ? null : wm.getConnectionInfo();
+                ssid = info == null ? null : info.getSSID();
+            } catch (SecurityException ignored) {
+            }
             name = ssid == null || ssid.isEmpty() || WifiManager.UNKNOWN_SSID.equals(ssid)
                     ? ctx.getString(R.string.wifi) : ssid.replaceAll("^\"|\"$", "");
         } else {

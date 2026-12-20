@@ -47,7 +47,7 @@ final class Wallpapers {
                             + "1920px-Lake_Seliger._Ostashkov._View_of_Voroniy_Island.jpg"),
             new Photo("sunrise", "Fajar Berkabut", "Dietmar Rabich · CC BY-SA 4.0",
                     "7/76/D%C3%BClmen%2C_Umland_--_2014_--_7056.jpg/1920px-D%C3%BClmen%2C_Umland_--_2014_--_7056.jpg"),
-            new Photo("m81", "Galaksi M81", "NASA, ESA, Hubble Heritage Team · public domain",
+            new Photo("m81", "Galaksi M81", "NASA, ESA, Hubble Heritage Team · domain publik",
                     "6/63/Messier_81_HST.jpg/1920px-Messier_81_HST.jpg"),
             new Photo("domecreek", "Danau Dome Creek", "Jakub Fryš · CC BY-SA 4.0",
                     "a/a3/Lake_in_Dome_Creek.jpg/1920px-Lake_in_Dome_Creek.jpg"),
@@ -109,12 +109,14 @@ final class Wallpapers {
 
     /** The file for a wallpaper choice, or null (none, not downloaded yet, no pushed picture). */
     static File file(Context ctx, String choice) {
+        if (choice == null) return null;
         if (CUSTOM.equals(choice)) return custom(ctx);
         if (BING.equals(choice)) return Bing.shown(ctx);
         if (choice.startsWith(FILE)) {
             String name = choice.substring(FILE.length());
+            if (!LiveWallpapers.safeFlatName(name)) return null;
             File f = new File(folder(), name);
-            return !name.contains("/") && f.isFile() ? f : null;
+            return f.isFile() ? f : null;
         }
         if (photo(choice) == null) return null;
         File f = cached(ctx, choice);

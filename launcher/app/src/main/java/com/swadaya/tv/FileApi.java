@@ -43,6 +43,7 @@ final class FileApi {
     private static final int MAX_ENTRIES = 2000;
     /** Sanity cap on an upload, on top of the free-space check. */
     private static final long MAX_UPLOAD = 16L * 1024 * 1024 * 1024;
+    private static final Object UPLOAD_LOCK = new Object();
 
     private final Context ctx;
 
@@ -81,7 +82,9 @@ final class FileApi {
                 File dir = v.isPrimary() ? Environment.getExternalStorageDirectory()
                         : v.getUuid() != null ? new File("/storage/" + v.getUuid()) : null;
                 if (dir == null || !dir.isDirectory()) continue;
-                String name = v.isPrimary() ? "Penyimpanan internal" : v.getDescription(ctx);
+                String desc = v.isPrimary() ? null : v.getDescription(ctx);
+                String name = v.isPrimary() ? "Penyimpanan internal"
+                        : (desc != null && !desc.trim().isEmpty() ? desc : "Penyimpanan USB");
                 out.add(new Root(name, canonical(dir)));
             }
         }
@@ -92,7 +95,13 @@ final class FileApi {
     JSONObject rootsJson() throws JSONException {
         JSONArray arr = new JSONArray();
         for (Root r : roots()) {
-            arr.put(new JSONObject().put("name", r.name).put("path", r.dir.getPath()).put("free", new StatFs(r.dir.getPath()).getAvailableBytes()));
+            long free = 0;
+            try {
+                free = new StatFs(r.dir.getPath()).getAvailableBytes();
+            } catch (IllegalArgumentException ignored) {
+                continue; // unmounted mid-request
+            }
+            arr.put(new JSONObject().put("name", r.name).put("path", r.dir.getPath()).put("free", free));
         }
         // Shortcut to the folder the TV's Settings → Wallpaper list reads.
         File walls = Wallpapers.folder();
@@ -165,12 +174,8 @@ final class FileApi {
                 .append("Referrer-Policy: no-referrer\r\n")
                 .append("Connection: close\r\n\r\n");
         out.write(head.toString().getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
-        try (InputStream in = new FileInputStream(f)) {
-            for (long skip = start; skip > 0; ) {
-                long n = in.skip(skip);
-                if (n <= 0) break;
-                skip -= n;
-            }
+        try (FileInputStream in = new FileInputStream(f)) {
+            if (start > 0) in.getChannel().position(start);
             byte[] buf = new byte[64 * 1024];
             for (long left = length; left > 0; ) {
                 int n = in.read(buf, 0, (int) Math.min(buf.length, left));
@@ -221,11 +226,21 @@ final class FileApi {
         if (length > MAX_UPLOAD) return result(413, "File itu terlalu besar untuk diunggah.");
         String name = cleanName(rawName);
         if (name.isEmpty()) return result(400, "Nama file tidak ada.");
-        long free = new StatFs(dir.getPath()).getAvailableBytes();
+        long free;
+        try {
+            free = new StatFs(dir.getPath()).getAvailableBytes();
+        } catch (IllegalArgumentException e) {
+            return result(500, "Penyimpanan itu sudah tidak terpasang.");
+        }
         if (length > free - 20L * 1024 * 1024) return result(507, "Ruang di TV tidak cukup (sisa " + human(free) + ").");
 
-        File target = unique(dir, name);
-        File part = new File(dir, "." + target.getName() + ".part");
+        File part;
+        try {
+            part = File.createTempFile(".upload-", ".part", dir);
+        } catch (IOException e) {
+            return result(500, dir.getPath().startsWith("/storage/emulated")
+                    ? "Tidak bisa menulis file." : "Android 10 tidak mengizinkan menulis ke USB ini.");
+        }
         long written = 0;
         try (OutputStream out = new FileOutputStream(part)) {
             byte[] buf = new byte[64 * 1024];
@@ -240,9 +255,17 @@ final class FileApi {
             return result(500, dir.getPath().startsWith("/storage/emulated")
                     ? "Tidak bisa menulis file." : "Android 10 tidak mengizinkan menulis ke USB ini.");
         }
-        if (written != length || !part.renameTo(target)) {
+        if (written != length) {
             part.delete();
             return result(500, "Unggahan terputus.");
+        }
+        File target;
+        synchronized (UPLOAD_LOCK) {
+            target = unique(dir, name);
+            if (!part.renameTo(target)) {
+                part.delete();
+                return result(500, "Unggahan terputus.");
+            }
         }
         return new Object[] {200, new JSONObject().put("ok", true).put("name", target.getName())};
     }
@@ -259,7 +282,12 @@ final class FileApi {
     Intent openIntent(File f) {
         String type = mime(f, null);
         if (type == null) return null;
-        Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".files", f);
+        Uri uri;
+        try {
+            uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".files", f);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
         Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
         PackageManager pm = ctx.getPackageManager();
@@ -295,8 +323,13 @@ final class FileApi {
      * refused. Takes the roots as an argument so it can be unit tested without a Context.
      */
     static File resolve(String path, List<File> roots) {
-        if (path == null || path.isEmpty()) return null;
-        File f = canonical(new File(path));
+        if (path == null || path.isEmpty() || roots == null) return null;
+        File f;
+        try {
+            f = new File(path).getCanonicalFile();
+        } catch (IOException e) {
+            return null;
+        }
         for (File root : roots) if (inside(f, root)) return f;
         return null;
     }

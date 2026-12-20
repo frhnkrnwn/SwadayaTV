@@ -25,6 +25,7 @@ final class MessageOverlay {
     private final WindowManager wm;
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile View view;
+    private volatile boolean stopped;
 
     MessageOverlay(Context ctx) {
         this.ctx = ctx;
@@ -32,7 +33,7 @@ final class MessageOverlay {
     }
 
     boolean canShow() {
-        return Settings.canDrawOverlays(ctx);
+        return wm != null && Settings.canDrawOverlays(ctx);
     }
 
     boolean isShowing() {
@@ -42,6 +43,7 @@ final class MessageOverlay {
     /** Shows {@code text}, replacing a message still on screen. */
     void show(String text) {
         main.post(() -> {
+            if (stopped || !canShow()) return;
             hideNow();
             float dp = ctx.getResources().getDisplayMetrics().density;
             LinearLayout card = new LinearLayout(ctx);
@@ -98,6 +100,11 @@ final class MessageOverlay {
     }
 
     void hide() {
+        main.post(this::hideNow);
+    }
+
+    void destroy() {
+        stopped = true;
         main.post(this::hideNow);
     }
 

@@ -119,8 +119,10 @@ final class UsageScores {
         int archivedBefore = archive.size();
         long sumBefore = sum(archive);
         if (merge(saved, days, first, today, archive)) {
-            writeHistory(ctx, saved);
-            if (archive.size() != archivedBefore || sum(archive) != sumBefore) writeTotal(ctx, archive);
+            boolean archiveChanged = archive.size() != archivedBefore || sum(archive) != sumBefore;
+            if (!archiveChanged || writeTotal(ctx, archive)) {
+                writeHistory(ctx, saved);
+            }
         }
 
         Set<String> excluded = LauncherSettings.usageExcluded(ctx); // Settings → Home screen
@@ -213,9 +215,9 @@ final class UsageScores {
         return out;
     }
 
-    private static void writeTotal(Context ctx, Map<String, Long> apps) {
+    private static boolean writeTotal(Context ctx, Map<String, Long> apps) {
+        File f = totalFile(ctx), tmp = new File(f.getPath() + ".tmp");
         try {
-            File f = totalFile(ctx), tmp = new File(f.getPath() + ".tmp");
             String since = LocalDate.now().toString();
             if (f.isFile()) {
                 try {
@@ -227,10 +229,16 @@ final class UsageScores {
             JSONObject a = new JSONObject();
             for (Map.Entry<String, Long> e : apps.entrySet()) a.put(e.getKey(), (long) e.getValue());
             JSONObject root = new JSONObject().put("since", since).put("apps", a);
-            Files.write(tmp.toPath(), root.toString().getBytes(StandardCharsets.UTF_8));
-            if (!tmp.renameTo(f)) tmp.delete();
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+                out.getFD().sync();
+            }
+            if (tmp.renameTo(f)) return true;
         } catch (Exception ignored) {
         }
+        //noinspection ResultOfMethodCallIgnored
+        tmp.delete();
+        return false;
     }
 
     private static File historyFile(Context ctx) {
@@ -261,6 +269,7 @@ final class UsageScores {
     }
 
     private static void writeHistory(Context ctx, Map<LocalDate, Map<String, Long>> days) {
+        File f = historyFile(ctx), tmp = new File(f.getPath() + ".tmp");
         try {
             JSONObject root = new JSONObject();
             for (Map.Entry<LocalDate, Map<String, Long>> d : days.entrySet()) {
@@ -268,10 +277,17 @@ final class UsageScores {
                 for (Map.Entry<String, Long> e : d.getValue().entrySet()) day.put(e.getKey(), (long) e.getValue());
                 root.put(d.getKey().toString(), day);
             }
-            File f = historyFile(ctx), tmp = new File(f.getPath() + ".tmp");
-            Files.write(tmp.toPath(), root.toString().getBytes(StandardCharsets.UTF_8));
-            if (!tmp.renameTo(f)) tmp.delete();
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+                out.getFD().sync();
+            }
+            if (!tmp.renameTo(f)) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            }
         } catch (Exception ignored) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
         }
     }
 

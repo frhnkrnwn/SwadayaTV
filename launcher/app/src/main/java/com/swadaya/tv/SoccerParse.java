@@ -312,13 +312,12 @@ final class SoccerParse {
             if (nm.contains("POSTPONED") || nm.contains("CANCEL") || nm.contains("SUSPENDED")
                     || nm.contains("ABANDON") || nm.contains("FORFEIT")) {
                 m.state = ST_OFF;
-                String desk = s(tipe, "description");
-                m.detail = desk.isEmpty() ? "Ditunda" : desk;
+                m.detail = terjemahStatusOff(nm);
             } else if ("in".equals(state)) {
                 m.state = ST_LIVE;
                 if (nm.contains("HALFTIME")) m.detail = "HT";
                 else if (!jam.isEmpty() && !jam.equals("0'")) m.detail = jam;
-                else m.detail = pendek.isEmpty() ? "LIVE" : pendek;
+                else m.detail = terjemahDetailLive(pendek);
             } else if ("post".equals(state) || selesai) {
                 m.state = ST_FINISHED;
                 m.detail = pendek.isEmpty() ? "FT" : pendek;
@@ -422,8 +421,7 @@ final class SoccerParse {
                     else if (mulai) {
                         m.state = ST_LIVE;
                         JSONObject lt = st.optJSONObject("liveTime");
-                        m.detail = s(lt, "short");
-                        if (m.detail.isEmpty()) m.detail = "LIVE";
+                        m.detail = terjemahDetailLive(s(lt, "short"));
                     }
                 } else {
                     m.utcTime = parseIso(s(o, "utcTime"));
@@ -574,17 +572,92 @@ final class SoccerParse {
         return out;
     }
 
+    static String terjemahStatusOff(String nm) {
+        String u = nm == null ? "" : nm.toUpperCase(Locale.ROOT);
+        if (u.contains("CANCEL")) return "Dibatalkan";
+        if (u.contains("SUSPENDED") || u.contains("ABANDON")) return "Dihentikan";
+        if (u.contains("FORFEIT")) return "WO";
+        return "Ditunda";
+    }
+
+    static String terjemahDetailLive(String detail) {
+        if (detail == null) return "";
+        String t = detail.trim();
+        if (t.isEmpty()) return "";
+        String u = t.toUpperCase(Locale.ROOT);
+        if (u.equals("LIVE") || u.equals("IN PROGRESS")) return "";
+        if (u.equals("HT") || u.contains("HALF TIME") || u.contains("HALFTIME")) return "HT";
+        if (u.contains("1ST HALF") || u.equals("1H")) return "Babak 1";
+        if (u.contains("2ND HALF") || u.equals("2H")) return "Babak 2";
+        if (u.contains("EXTRA TIME") || u.equals("ET") || u.equals("AET")) return "Babak tambahan";
+        if (u.contains("PENALT") || u.equals("PEN")) return "Penalti";
+        if (u.contains("END OF REGULATION") || u.contains("END OF SECOND HALF")) return "Akhir waktu normal";
+        if (u.contains("DELAYED")) return "Tertunda";
+        return t;
+    }
+
     private static String normal(String s) {
         return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
 
-    /** Nama tim cocok (abaikan huruf besar/spasi/tanda baca; bisa singkatan yang terkandung). */
+    private static List<String> kataTim(String s) {
+        List<String> out = new ArrayList<>();
+        if (s == null) return out;
+        for (String w : s.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
+            if (w.isEmpty() || w.equals("fc") || w.equals("afc") || w.equals("cf")
+                    || w.equals("sc") || w.equals("club") || w.equals("de") || w.equals("the")) {
+                continue;
+            }
+            out.add(w);
+        }
+        return out;
+    }
+
+    private static boolean punyaKata(List<String> kata, String w) {
+        return kata.contains(w);
+    }
+
+    /** Nama tim cocok (abaikan huruf besar/spasi/tanda baca; batas kata utuh, tanpa bentrok rival sekota). */
     static boolean samaTim(String a, String b) {
         String x = normal(a), y = normal(b);
         if (x.isEmpty() || y.isEmpty()) return false;
         if (x.equals(y)) return true;
-        if (x.length() >= 5 && y.contains(x)) return true;
-        return y.length() >= 5 && x.contains(y);
+        List<String> ka = kataTim(a), kb = kataTim(b);
+        if (ka.isEmpty() || kb.isEmpty()) return false;
+        if (ka.equals(kb)) return true;
+        // Rival sekota / pembeda klub yang tidak boleh saling mencocokkan lewat nama kota saja.
+        if (punyaKata(ka, "inter") != punyaKata(kb, "inter")
+                && (punyaKata(ka, "milan") || punyaKata(kb, "milan") || punyaKata(ka, "miami") || punyaKata(kb, "miami"))) {
+            return false;
+        }
+        if ((punyaKata(ka, "city") && punyaKata(kb, "united")) || (punyaKata(ka, "united") && punyaKata(kb, "city"))) {
+            return false;
+        }
+        if ((punyaKata(ka, "real") && punyaKata(kb, "atletico")) || (punyaKata(ka, "atletico") && punyaKata(kb, "real"))) {
+            return false;
+        }
+        if ((punyaKata(ka, "cp") || punyaKata(ka, "lisbon")) && punyaKata(kb, "braga")) return false;
+        if ((punyaKata(kb, "cp") || punyaKata(kb, "lisbon")) && punyaKata(ka, "braga")) return false;
+
+        List<String> pendek = ka.size() <= kb.size() ? ka : kb;
+        List<String> panjang = ka.size() <= kb.size() ? kb : ka;
+        // Nama satu kata generik ("Sporting", "United", "City", "Real") tidak cukup untuk mencocokkan klub dua kata.
+        if (pendek.size() == 1) {
+            String w = pendek.get(0);
+            if (w.length() < 5 || w.equals("sporting") || w.equals("united") || w.equals("city")
+                    || w.equals("real") || w.equals("athletic") || w.equals("atletico")
+                    || w.equals("dynamo") || w.equals("racing") || w.equals("union")) {
+                return false;
+            }
+            return panjang.contains(w);
+        }
+        int cocok = 0, panjangKarakter = 0;
+        for (String w : pendek) {
+            if (!panjang.contains(w)) return false;
+            cocok++;
+            panjangKarakter += w.length();
+        }
+        return cocok > 0 && panjangKarakter >= 5;
     }
 
     /** Semua laga tim favorit: yang sedang/akan main dulu, lalu hasil terbaru. */

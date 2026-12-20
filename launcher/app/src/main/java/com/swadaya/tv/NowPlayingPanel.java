@@ -147,7 +147,7 @@ final class NowPlayingPanel {
         public void run() {
             if (!started || helper != null) return;
             if (visibleOnScreen) main.postDelayed(this, DUMPSYS_EVERY_MS);
-            if (info == null && !audio.isMusicActive()) return;
+            if (info == null && (audio == null || !audio.isMusicActive())) return;
             int gen = generation;
             worker.execute(() -> {
                 Info i = readSession(ctx);
@@ -422,6 +422,7 @@ final class NowPlayingPanel {
     }
 
     private static void media(AudioManager am, int code) {
+        if (am == null) return;
         long t = SystemClock.uptimeMillis();
         am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
         am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
@@ -522,7 +523,7 @@ final class NowPlayingPanel {
     // ---------------------------------------------------------------- source 2: dumpsys
 
     private static final Pattern STATE = Pattern.compile(
-            "state=PlaybackState \\{state=(\\d+), position=(-?\\d+),.*?speed=([\\d.]+), updated=(\\d+), actions=(\\d+)");
+            "state=PlaybackState \\{state=(\\d+), position=(-?\\d+),.*?speed=(-?[\\d.]+), updated=(\\d+), actions=(\\d+)");
 
     /**
      * Best session from `dumpsys media_session` (needs DUMP), or null. Blocking: run off the main
@@ -531,8 +532,9 @@ final class NowPlayingPanel {
     static Info readSession(Context ctx) {
         Info best = null;
         int bestRank = 0;
+        Process p = null;
         try {
-            Process p = new ProcessBuilder("dumpsys", "media_session").redirectErrorStream(true).start();
+            p = new ProcessBuilder("dumpsys", "media_session").redirectErrorStream(true).start();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 Info cur = null;
                 boolean inStack = false;
@@ -574,8 +576,9 @@ final class NowPlayingPanel {
                     }
                 }
             }
-            p.destroy();
         } catch (Exception ignored) {
+        } finally {
+            if (p != null) p.destroy();
         }
         return best;
     }
@@ -776,7 +779,7 @@ final class NowPlayingPanel {
         coverKey = key;
         showAppIcon(i.pkg);
         String uri = i.artUri;
-        if (uri == null || !uri.startsWith("http")) return;
+        if (uri == null || !uri.startsWith("https://")) return;
         int size = px(58) * 2;
         worker.execute(() -> {
             Bitmap loaded = download(uri, size);
@@ -811,6 +814,7 @@ final class NowPlayingPanel {
             c = (HttpURLConnection) new URL(uri).openConnection();
             c.setConnectTimeout(8000);
             c.setReadTimeout(8000);
+            if (c.getResponseCode() != 200) return null;
             byte[] data;
             try (InputStream in = c.getInputStream()) {
                 java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();

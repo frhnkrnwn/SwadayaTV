@@ -43,6 +43,7 @@ final class PlayUpdates {
     /** Package -> when the Play Store first found its update (ms), from the log text. */
     static Map<String, Long> parse(String log) {
         Map<String, Long> out = new LinkedHashMap<>();
+        if (log == null || log.isEmpty()) return out;
         Matcher m = FOUND.matcher(log);
         while (m.find()) {
             try {
@@ -111,6 +112,17 @@ final class PlayUpdates {
     private static String readLog(Context ctx) {
         String own = readOwnLog(ctx);
         if (own != null && own.contains("UCtl:")) return own;
+        AdbKeys adb = AdbKeys.get(ctx);
+        adb.ensure();
+        long until = System.currentTimeMillis() + 3_000;
+        while (adb.state() == AdbKeys.State.CONNECTING && System.currentTimeMillis() < until) {
+            try {
+                Thread.sleep(150);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
         String shell = AppManager.run(ctx, "logcat -d -v brief -s Finsky:I"); // null without USB debugging
         return shell != null ? shell : own;
     }
@@ -119,8 +131,9 @@ final class PlayUpdates {
     private static String readOwnLog(Context ctx) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
                 && ctx.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED) {
+            Process p = null;
             try {
-                Process p = new ProcessBuilder("logcat", "-d", "-v", "brief", "-s", "Finsky:I")
+                p = new ProcessBuilder("logcat", "-d", "-v", "brief", "-s", "Finsky:I")
                         .redirectErrorStream(true).start();
                 StringBuilder sb = new StringBuilder();
                 try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
@@ -128,10 +141,11 @@ final class PlayUpdates {
                         if (line.contains("UCtl:")) sb.append(line).append('\n');
                     }
                 }
-                p.destroy();
                 return sb.toString();
             } catch (Exception e) {
                 return null;
+            } finally {
+                if (p != null) p.destroy();
             }
         }
         return null;

@@ -29,14 +29,14 @@ final class Power {
             Log.i(TAG, "power: sleep (accessibility)");
             return true;
         }
-        boolean ok = AppManager.run(ctx, "input keyevent KEYCODE_SLEEP") != null;
+        boolean ok = ensureAdb(ctx) && AppManager.run(ctx, "input keyevent KEYCODE_SLEEP") != null;
         Log.i(TAG, "power: sleep (ADB) " + (ok ? "ok" : "unavailable"));
         return ok;
     }
 
     /** Restarts or turns off the TV over ADB; without ADB, opens the TV's power menu instead (MENU). */
     static int restart(Context ctx, boolean shutDown) {
-        if (AdbKeys.get(ctx).state() == AdbKeys.State.READY
+        if (ensureAdb(ctx)
                 && AppManager.run(ctx, shutDown ? "reboot -p" : "reboot") != null) {
             Log.i(TAG, "power: " + (shutDown ? "shut down" : "restart") + " (ADB)");
             return DONE;
@@ -45,5 +45,22 @@ final class Power {
         Log.i(TAG, "power: " + (shutDown ? "shut down" : "restart") + " without ADB: the TV's power menu "
                 + (menu ? "opened" : "unavailable"));
         return menu ? MENU : FAILED;
+    }
+
+    private static boolean ensureAdb(Context ctx) {
+        AdbKeys adb = AdbKeys.get(ctx);
+        adb.ensure();
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            long until = System.currentTimeMillis() + 3_000;
+            while (adb.state() == AdbKeys.State.CONNECTING && System.currentTimeMillis() < until) {
+                try {
+                    Thread.sleep(150);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        return adb.state() == AdbKeys.State.READY;
     }
 }

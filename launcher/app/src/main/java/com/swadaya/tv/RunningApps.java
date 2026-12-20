@@ -104,8 +104,9 @@ final class RunningApps {
             if (slash > 0) launchable.remove(svc.substring(0, slash));
         }
         Map<String, App> byPkg = new LinkedHashMap<>();
+        Process p = null;
         try {
-            Process p = new ProcessBuilder("dumpsys", "activity", "lru").redirectErrorStream(true).start();
+            p = new ProcessBuilder("dumpsys", "activity", "lru").redirectErrorStream(true).start();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 for (String line; (line = r.readLine()) != null; ) {
                     ProcessRow row = parseLine(line);
@@ -124,8 +125,9 @@ final class RunningApps {
                     }
                 }
             }
-            p.destroy();
         } catch (Exception ignored) {
+        } finally {
+            if (p != null) p.destroy();
         }
         List<App> out = new ArrayList<>(byPkg.values());
         Set<String> hidden = hidden(ctx);
@@ -163,7 +165,7 @@ final class RunningApps {
         StringBuilder cmd = new StringBuilder("for p in");
         for (App a : apps) for (int pid : a.pids) cmd.append(' ').append(pid);
         cmd.append("; do echo $p $(grep VmRSS /proc/$p/status); done");
-        AdbKeys.Hid h = adb.shell("sh -c '" + cmd + "'");
+        AdbKeys.Hid h = adb.shell("timeout 10 sh -c '" + cmd + "'");
         if (h == null) return;
         Map<Integer, Long> byPid = new HashMap<>();
         try {
@@ -186,7 +188,7 @@ final class RunningApps {
         String pkg = app.entry.pkg;
         AdbKeys adb = AdbKeys.get(ctx);
         if (adb.state() == AdbKeys.State.READY) {
-            AdbKeys.Hid h = adb.shell("am force-stop " + pkg);
+            AdbKeys.Hid h = adb.shell("timeout 10 am force-stop " + pkg);
             if (h != null) {
                 try {
                     while (h.stream.getSource().readUtf8Line() != null) { /* until it exits */ }
@@ -197,7 +199,8 @@ final class RunningApps {
                 return app.entry.label + " ditutup";
             }
         }
-        ctx.getSystemService(ActivityManager.class).killBackgroundProcesses(pkg);
+        ActivityManager am = ctx.getSystemService(ActivityManager.class);
+        if (am != null) am.killBackgroundProcesses(pkg);
         for (App a : list(ctx)) {
             if (a.entry.pkg.equals(pkg)) {
                 return app.entry.label + " masih berjalan. Nyalakan debugging USB untuk menutup aplikasi yang sedang diputar atau tampil di layar.";

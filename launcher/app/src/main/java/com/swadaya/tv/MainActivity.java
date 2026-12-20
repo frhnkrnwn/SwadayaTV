@@ -393,8 +393,8 @@ public class MainActivity extends Activity {
                 sysCard, prayerCard, dailyCard, weatherCard, soccerCard, findViewById(R.id.peekFade), nowCard};
         system = new SystemPanel(this, sysCard, worker);
         nowPlaying = new NowPlayingPanel(this, nowCard, worker, shown -> {
-            // Playback ended while its buttons had focus: back to the dock.
-            if (!shown && section == NOW && !dock.isEmpty()) moveFocus(DOCK, dockIdx);
+            // Playback ended while its buttons had focus: back to the dock (or top bar if dock is empty).
+            if (!shown && section == NOW) focusHomeAnchor();
             showDaily(); // Now Playing takes the Daily card's spot while something plays
         });
         prayer = new PrayerPanel(this, prayerCard, hijri, worker);
@@ -762,9 +762,12 @@ public class MainActivity extends Activity {
         }
         dock = newDock;
         apps = newApps;
+        tilesDropped = false;
         applyCompactCards(!dock.isEmpty());
 
         stopWiggle();
+        editMode = EDIT_NONE;
+        replaceWith = null;
         dockRow.removeAllViews();
         dockTiles.clear();
         for (AppEntry e : dock) {
@@ -1622,9 +1625,26 @@ public class MainActivity extends Activity {
         } else if (section == DETAIL) {
             if (detailScreen.back()) moveFocus(CARD, cardIdx);
         } else if (section == UP) moveFocus(TOP, topIdx);
-        else if (section == GRID || section == TOP || section == NOW || section == CARD) {
-            if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
+        else if (section == GRID || section == NOW || section == CARD) {
+            focusHomeAnchor();
+        } else if (section == TOP && !dock.isEmpty()) {
+            moveFocus(DOCK, dockIdx);
         }
+    }
+
+    private void focusHomeAnchor() {
+        if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
+        else moveFocus(TOP, topIdx);
+    }
+
+    private void cancelEditForIntent() {
+        if (editMode == EDIT_MOVE) {
+            finishMove();
+        } else if (editMode == EDIT_REPLACE) {
+            editMode = EDIT_NONE;
+            replaceWith = null;
+        }
+        if (section == MENU) closeMenu();
     }
 
     private void startSafely(Intent intent) {
@@ -2297,6 +2317,11 @@ public class MainActivity extends Activity {
     /** Countdown to the next major Islamic holiday (pre-parsed static dates; zero per-minute parsing). */
     private void updateHolidayCountdown(java.time.LocalDate today) {
         if (holidayCountdown == null) return;
+        if (today == null || today.getYear() < 2025) {
+            holidayCountdown.setText("");
+            holidayCountdown.setVisibility(View.GONE);
+            return;
+        }
         java.time.LocalDate next = null;
         String name = null;
         for (int i = 0; i < HOLIDAY_DATES.length; i++) {
@@ -2585,15 +2610,18 @@ public class MainActivity extends Activity {
         });
     }
 
+    private Surface videoSurface;
+
     private void mulaiPlayer() {
         File f = videoWantedFile;
         String identity = videoWanted;
-        if (f == null || identity == null || !videoSurfaceReady) return;
+        if (f == null || identity == null || !videoSurfaceReady || videoView.getSurfaceTexture() == null) return;
         lepasPlayer();
         MediaPlayer mp = new MediaPlayer();
         videoPlayer = mp;
         try {
-            mp.setSurface(new Surface(videoView.getSurfaceTexture()));
+            videoSurface = new Surface(videoView.getSurfaceTexture());
+            mp.setSurface(videoSurface);
             mp.setDataSource(f.getPath());
             mp.setLooping(true);
             mp.setVolume(0f, 0f); // a wallpaper never makes a sound
@@ -2684,6 +2712,12 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
             videoPlayer = null;
         }
+        if (videoSurface != null) {
+            try {
+                videoSurface.release();
+            } catch (Exception ignored) {}
+            videoSurface = null;
+        }
         videoPrepared = false;
     }
 
@@ -2694,32 +2728,38 @@ public class MainActivity extends Activity {
         super.onStart();
         main.removeCallbacks(dropTiles);
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
-        netCallback = new ConnectivityManager.NetworkCallback() {
-            @Override
-            public void onAvailable(@NonNull Network network) {
-                main.post(MainActivity.this::updateNetwork);
-                main.removeCallbacks(netRecheck);
-                main.postDelayed(netRecheck, 1500);
-            }
+        if (cm != null) {
+            netCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(@NonNull Network network) {
+                    main.post(MainActivity.this::updateNetwork);
+                    main.removeCallbacks(netRecheck);
+                    main.postDelayed(netRecheck, 1500);
+                }
 
-            @Override
-            public void onLost(@NonNull Network network) {
-                main.post(MainActivity.this::updateNetwork);
-                main.removeCallbacks(netRecheck);
-                main.postDelayed(netRecheck, 1500);
-            }
+                @Override
+                public void onLost(@NonNull Network network) {
+                    main.post(MainActivity.this::updateNetwork);
+                    main.removeCallbacks(netRecheck);
+                    main.postDelayed(netRecheck, 1500);
+                }
 
-            @Override
-            public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities caps) {
-                main.post(MainActivity.this::updateNetwork);
-            }
+                @Override
+                public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities caps) {
+                    main.post(MainActivity.this::updateNetwork);
+                }
 
-            @Override
-            public void onLinkPropertiesChanged(@NonNull Network network, @NonNull android.net.LinkProperties lp) {
-                main.post(MainActivity.this::updateNetwork);
+                @Override
+                public void onLinkPropertiesChanged(@NonNull Network network, @NonNull android.net.LinkProperties lp) {
+                    main.post(MainActivity.this::updateNetwork);
+                }
+            };
+            try {
+                cm.registerDefaultNetworkCallback(netCallback);
+            } catch (RuntimeException e) {
+                netCallback = null;
             }
-        };
-        cm.registerDefaultNetworkCallback(netCallback);
+        }
     }
 
     @Override
@@ -2727,20 +2767,31 @@ public class MainActivity extends Activity {
         super.onResume();
         if (wantInputs) {
             wantInputs = false;
-            main.postDelayed(this::openMenu, 400);
+            main.postDelayed(() -> {
+                if (!resumed || isFinishing() || isDestroyed()) return;
+                cancelEditForIntent();
+                if (section == SETTINGS || section == DETAIL || section == UP || section == GRID) {
+                    moveFocus(TOP, PILL_INPUTS);
+                }
+                openMenu();
+            }, 400);
         }
         if (wantQuickMenu) {
             wantQuickMenu = false;
             main.postDelayed(() -> {
-                if (section == MENU) closeMenu();
-                if (section == SETTINGS || section == UP) moveFocus(TOP, PILL_SETTINGS);
+                if (!resumed || isFinishing() || isDestroyed()) return;
+                cancelEditForIntent();
+                if (section == SETTINGS || section == DETAIL || section == UP || section == GRID) {
+                    moveFocus(TOP, PILL_SETTINGS);
+                }
                 openQuickMenu();
             }, 400);
         }
         if (wantSettings) {
             wantSettings = false;
             main.postDelayed(() -> {
-                if (section == MENU) closeMenu();
+                if (!resumed || isFinishing() || isDestroyed()) return;
+                cancelEditForIntent();
                 if (section == SETTINGS) return; // already open
                 settingsScreen.open();
                 moveFocus(SETTINGS, 0);
@@ -2749,12 +2800,14 @@ public class MainActivity extends Activity {
         if (wantNetTraffic) {
             wantNetTraffic = false;
             main.postDelayed(() -> {
+                if (!resumed || isFinishing() || isDestroyed()) return;
+                cancelEditForIntent();
                 settingsScreen.openNetTraffic();
                 moveFocus(SETTINGS, 0);
             }, 400);
         }
         resumed = true;
-        if (section == SETTINGS) settingsScreen.refreshRows(); // settings may have changed while away
+        if (section == SETTINGS) settingsScreen.onResume(); // settings may have changed while away
         hiddenSinceResume = false;
         IntentFilter tf = new IntentFilter(Intent.ACTION_TIME_TICK);
         tf.addAction(Intent.ACTION_TIME_CHANGED);
@@ -2772,7 +2825,7 @@ public class MainActivity extends Activity {
             loadApps(); // re-renders the tiles dropped by onTrimMemory
         }
         // Back from an app (e.g. after "Open app"): the dock, not the card's buttons.
-        if (section == NOW && !dock.isEmpty()) moveFocus(DOCK, dockIdx);
+        if (section == NOW) focusHomeAnchor();
         refreshUsage();
         RemoteBridge.attach(remoteKeys);
     }
@@ -2787,13 +2840,6 @@ public class MainActivity extends Activity {
 
     private void dropGridTiles() {
         if (resumed || !appsLoaded || tilesDropped) return;
-        // Detach the images from every grid view first (on screen and in the recycle pool), then
-        // free them now rather than whenever the GC gets round to it.
-        for (int i = 0; i < grid.getChildCount(); i++) {
-            RecyclerView.ViewHolder vh = grid.getChildViewHolder(grid.getChildAt(i));
-            if (vh instanceof Holder) ((Holder) vh).tile.setImageDrawable(null);
-        }
-        grid.getRecycledViewPool().clear();
         java.util.Set<Bitmap> free = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (AppEntry e : apps) {
             if (dock.contains(e) || e.tile == null) continue;
@@ -2802,6 +2848,14 @@ public class MainActivity extends Activity {
             AppEntry r = rendered.remove(e.cacheKey);
             if (r != null) r.tile = null;
         }
+        // Detach the images from every grid view (on screen, off-screen mCachedViews, and the
+        // recycle pool) BEFORE recycling bitmaps so no cached Holder retains a recycled Bitmap.
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            RecyclerView.ViewHolder vh = grid.getChildViewHolder(grid.getChildAt(i));
+            if (vh instanceof Holder) ((Holder) vh).tile.setImageDrawable(null);
+        }
+        adapter.notifyDataSetChanged();
+        grid.getRecycledViewPool().clear();
         for (Bitmap b : free) b.recycle();
         tilesDropped = true;
     }
@@ -2895,10 +2949,11 @@ public class MainActivity extends Activity {
             else moveFocus(TOP, topIdx);
             return;
         }
-        // Home pressed while already home: close the menu and go back to the dock.
+        // Home pressed while already home: close the menu and go back to the dock (or top bar if dock is empty).
         if (!hiddenSinceResume) {
             if (section == MENU) closeMenu();
-            if (section != DOCK && !dock.isEmpty()) moveFocus(DOCK, dockIdx);
+            int anchor = dock.isEmpty() ? TOP : DOCK;
+            if (section != anchor) focusHomeAnchor();
         }
     }
 
@@ -2906,7 +2961,11 @@ public class MainActivity extends Activity {
     protected void onPause() {
         resumed = false;
         RemoteBridge.detach(remoteKeys);
-        unregisterReceiver(timeReceiver);
+        try {
+            unregisterReceiver(timeReceiver);
+        } catch (RuntimeException ignored) {
+        }
+        if (settingsScreen != null) settingsScreen.onPause();
         updateLive();
         saveFocus();
         super.onPause();
@@ -2917,7 +2976,13 @@ public class MainActivity extends Activity {
         hiddenSinceResume = true;
         main.postDelayed(dropTiles, 30_000);
         if (netCallback != null) {
-            getSystemService(ConnectivityManager.class).unregisterNetworkCallback(netCallback);
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            if (cm != null) {
+                try {
+                    cm.unregisterNetworkCallback(netCallback);
+                } catch (RuntimeException ignored) {
+                }
+            }
             netCallback = null;
         }
         super.onStop();
@@ -2929,14 +2994,33 @@ public class MainActivity extends Activity {
         // and netRecheck all touch views. onStop normally unregisters the network callback; be
         // defensive for the paths where destroy arrives without it.
         main.removeCallbacksAndMessages(null);
+        stopWiggle();
+        if (glowAnim != null) {
+            glowAnim.cancel();
+            glowAnim = null;
+        }
         if (netCallback != null) {
-            getSystemService(ConnectivityManager.class).unregisterNetworkCallback(netCallback);
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            if (cm != null) {
+                try {
+                    cm.unregisterNetworkCallback(netCallback);
+                } catch (RuntimeException ignored) {
+                }
+            }
             netCallback = null;
         }
         DockConfig.removeListener(dockChanged);
         LauncherSettings.removeListener(settingsChanged);
         Alerts.get().removeListener(alertsChanged);
-        unregisterReceiver(packageReceiver);
+        try {
+            unregisterReceiver(packageReceiver);
+        } catch (RuntimeException ignored) {
+        }
+        if (settingsScreen != null) settingsScreen.hidden();
+        if (detailScreen != null) detailScreen.hidden();
+        if (up != null) up.resetStatus();
+        if (nowPlaying != null) nowPlaying.stop();
+        if (system != null) system.onPause();
         if (soccer != null) soccer.stop();
         lepasPlayer();
         worker.shutdownNow();

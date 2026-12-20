@@ -124,7 +124,29 @@ public final class MediaHelper {
                     String artUri = text(bestMeta, MediaMetadata.METADATA_KEY_ART_URI,
                             MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI);
                     if (artUri != null) o.put("artUri", artUri);
-                    int artId = art == null ? 0 : art.getWidth() * 31 + art.getHeight() * 17 + art.getPixel(art.getWidth() / 2, art.getHeight() / 2);
+                    int artId = 0;
+                    String encodedArt = null;
+                    if (art != null && art.getWidth() > 0 && art.getHeight() > 0) {
+                        Bitmap sw = null;
+                        try {
+                            Bitmap readable = art;
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
+                                    && art.getConfig() == Bitmap.Config.HARDWARE) {
+                                sw = art.copy(Bitmap.Config.ARGB_8888, false);
+                                readable = sw;
+                            }
+                            if (readable != null && readable.getWidth() > 0 && readable.getHeight() > 0) {
+                                artId = readable.getWidth() * 31 + readable.getHeight() * 17
+                                        + readable.getPixel(readable.getWidth() / 2, readable.getHeight() / 2);
+                                if (artId != lastArt) encodedArt = encode(readable);
+                            }
+                        } catch (Throwable ignored) {
+                            artId = 0;
+                            encodedArt = null;
+                        } finally {
+                            if (sw != null && sw != art) sw.recycle();
+                        }
+                    }
                     o.put("artId", artId);
                     // Position moves every second: only report it again when it jumps (seek, new track).
                     JSONObject k = new JSONObject(o.toString());
@@ -133,7 +155,7 @@ public final class MediaHelper {
                     long expect = lastPos + (long) ((bestState.getLastPositionUpdateTime() - lastUpdated) * lastSpeed);
                     if (Math.abs(bestState.getPosition() - expect) > 3000) k.put("jump", bestState.getPosition());
                     String key = k.toString();
-                    if (art != null && artId != lastArt) o.put("art", encode(art));
+                    if (encodedArt != null) o.put("art", encodedArt);
                     if (!key.equals(last) || forcePrint) {
                         out.println(o.toString());
                         out.flush();
@@ -155,6 +177,7 @@ public final class MediaHelper {
                 out.println("{\"error\":" + JSONObject.quote(String.valueOf(e)) + "}");
                 out.flush();
             }
+            if (out.checkError()) break;
             SystemClock.sleep(2000);
         }
     }
@@ -183,13 +206,15 @@ public final class MediaHelper {
                 }
             }
         } catch (Throwable ignored) {
+        } finally {
+            System.exit(0);
         }
     }
 
-    /** A controller's no-arg int getter (getShuffleMode/getRepeatMode), or null when absent. */
+    /** A controller's int getter (getShuffleMode/getRepeatMode), across Android 8–16 signatures. */
     private static Integer mode(Object controller, String getter) {
         try {
-            Object v = controller.getClass().getMethod(getter).invoke(controller);
+            Object v = callController(controller, getter, null);
             return v instanceof Integer ? (Integer) v : null;
         } catch (Throwable e) {
             return null;
@@ -198,16 +223,55 @@ public final class MediaHelper {
 
     private static void invoke(Object controller, String method) {
         try {
-            controller.getClass().getMethod(method).invoke(controller);
+            callController(controller, method, null);
         } catch (Throwable ignored) {
         }
     }
 
     private static void invoke(Object controller, String method, int arg) {
         try {
-            controller.getClass().getMethod(method, int.class).invoke(controller, arg);
+            callController(controller, method, arg);
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * Invokes an ISessionController method across Android versions: Android 8–10 takes () or (int),
+     * while Android 11+ prepends caller package attribution (String) or callback parameters.
+     */
+    private static Object callController(Object controller, String method, Integer intArg) throws Exception {
+        try {
+            if (intArg == null) {
+                return controller.getClass().getMethod(method).invoke(controller);
+            }
+            return controller.getClass().getMethod(method, int.class).invoke(controller, intArg.intValue());
+        } catch (NoSuchMethodException ignored) {
+        }
+        for (Method m : controller.getClass().getMethods()) {
+            if (!m.getName().equals(method)) continue;
+            Class<?>[] pts = m.getParameterTypes();
+            Object[] args = new Object[pts.length];
+            boolean intUsed = intArg == null;
+            boolean ok = true;
+            for (int i = 0; i < pts.length; i++) {
+                Class<?> p = pts[i];
+                if (p == String.class) {
+                    args[i] = "com.android.shell";
+                } else if (p == int.class || p == Integer.class) {
+                    args[i] = intArg != null ? intArg : 0;
+                    intUsed = true;
+                } else if (p == boolean.class || p == Boolean.class) {
+                    args[i] = Boolean.FALSE;
+                } else if (!p.isPrimitive()) {
+                    args[i] = null;
+                } else {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok && intUsed) return m.invoke(controller, args);
+        }
+        return null;
     }
 
     private static String text(MediaMetadata m, String... keys) {

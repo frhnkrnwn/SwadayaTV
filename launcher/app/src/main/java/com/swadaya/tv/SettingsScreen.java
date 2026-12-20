@@ -277,6 +277,8 @@ final class SettingsScreen {
     }
 
     /** Opened from the gear: categories, on the last category used. */
+    private android.app.AlertDialog activeDialog;
+
     void open() {
         shown = true;
         col = 0;
@@ -288,23 +290,55 @@ final class SettingsScreen {
         render();
     }
 
-    /** Settings closed (or left): Button Mapper works again, and stop waiting for a button. */
-    void hidden() {
-        shown = false;
+    /** Home went behind another app while Settings stayed selected: stop key capture and bandwidth tests. */
+    void onPause() {
         RemoteAccessibilityService.editing = false;
         if (capturing) {
             main.removeCallbacks(captureTimeout);
             RemoteAccessibilityService.capture(null);
             capturing = false;
         }
-        if (speedTest != null) { // a running test: let it go, don't keep saturating the line
+        if (speedTest != null) {
             speedTest.cancel();
             speedTest = null;
             speedRunning = false;
         }
         main.removeCallbacks(speedTick);
+        main.removeCallbacks(netTick);
+    }
+
+    void onResume() {
+        if (!shown) return;
+        RemoteAccessibilityService.editing = cat == BUTTONS;
+        refreshRows();
+    }
+
+    /** Settings closed (or left): Button Mapper works again, and stop waiting for a button. */
+    void hidden() {
+        shown = false;
+        onPause();
+        dismissDialog();
+        main.removeCallbacksAndMessages(null);
         // Drop heavyweight wallpaper preview thumbnails once Settings closes (reloaded on demand).
         thumbs.clear();
+    }
+
+    private void showDialog(android.app.AlertDialog.Builder builder) {
+        dismissDialog();
+        try {
+            activeDialog = builder.show();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private void dismissDialog() {
+        if (activeDialog != null) {
+            try {
+                if (activeDialog.isShowing()) activeDialog.dismiss();
+            } catch (RuntimeException ignored) {
+            }
+            activeDialog = null;
+        }
     }
 
     /** Memory pressure while Home is in background: release cached Settings bitmaps and detached rows. */
@@ -502,9 +536,17 @@ final class SettingsScreen {
                 + (pro ? "" : " · Fitur Pro");
         always.on = () -> LauncherSettings.flag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON);
         always.action = () -> {
-            boolean on = !LauncherSettings.flag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON);
+            boolean cur = LauncherSettings.flag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON);
+            if (!cur && !pro) {
+                showProDialog("Pantau jaringan adalah fitur Pro",
+                        "Aktifkan SwadayaTV untuk memakai fitur Pantau jaringan. "
+                                + "Semua fitur lain — launcher, remote HP, Globe — tetap gratis. "
+                                + "Aktivasi ini juga bentuk dukungan untuk pengembang.");
+                return;
+            }
+            boolean on = !cur;
             LauncherSettings.setFlag(ctx, LauncherSettings.TRAFFIC_ALWAYS_ON, on);
-            if (on && pro && !TrafficMonitor.running && !TrafficMonitor.preparing) host.startNetTraffic();
+            if (on && !TrafficMonitor.running && !TrafficMonitor.preparing) host.startNetTraffic();
             refreshRows();
         };
         out.add(always);
@@ -610,7 +652,7 @@ final class SettingsScreen {
         }
         items.add(detail("Negara", country != null ? country : "Tidak diketahui", "Perkiraan, dari alamat IP"));
         long now = android.os.SystemClock.elapsedRealtime(), wall = System.currentTimeMillis();
-        SimpleDateFormat t = new SimpleDateFormat(LauncherSettings.use24h(ctx) ? "HH.mm.ss" : "h.mm.ss a", LOCALE_ID);
+        SimpleDateFormat t = new SimpleDateFormat(LauncherSettings.use24h(ctx) ? "HH.mm.ss" : "h.mm.ss", LOCALE_ID);
         String first = e.firstSeen < 0 ? "—" : t.format(new Date(wall - Math.max(0, now - e.firstSeen)));
         items.add(detail("Terlihat", first + " – " + t.format(new Date(wall - Math.max(0, now - e.lastSeen))),
                 e.connections + " koneksi dimulai" + " dalam 30 menit terakhir"));
@@ -712,7 +754,7 @@ final class SettingsScreen {
             } else {
                 run.sub = "Mengukur unduhan… tinggalkan halaman ini untuk berhenti";
                 run.value = () -> speedLiveMbps <= 0 ? speedLivePing + " ms"
-                        : String.format(Locale.US, "%.1f Mbps", speedLiveMbps);
+                        : String.format(LOCALE_ID, "%.1f Mbps", speedLiveMbps);
             }
         } else if (confirmSpeed) {
             run.sub = "Ada yang sedang diputar — tes bisa membuatnya tersendat. Tekan OK lagi untuk tetap menjalankan";
@@ -720,7 +762,7 @@ final class SettingsScreen {
         } else {
             run.sub = speedError != null ? speedError
                     : last == null ? "Kecepatan unduh dan latensi" : "Terakhir dijalankan " + speedAgo(last.timeMs);
-            run.value = () -> last == null ? "" : String.format(Locale.US, "%.0f Mbps", last.downMbps);
+            run.value = () -> last == null ? "" : String.format(LOCALE_ID, "%.0f Mbps", last.downMbps);
         }
         run.action = this::runSpeedTest;
         out.add(run);
@@ -732,7 +774,7 @@ final class SettingsScreen {
         if (!speedResults.isEmpty()) {
             for (int i = 0; i < speedResults.size(); i++) {
                 SpeedHistory.Result r = speedResults.get(i);
-                Row h = new Row(INFO, String.format(Locale.US, "%.1f Mbps · %d ms", r.downMbps, r.pingMs));
+                Row h = new Row(INFO, String.format(LOCALE_ID, "%.1f Mbps · %d ms", r.downMbps, r.pingMs));
                 if (i == 0) h.heading = "Riwayat";
                 String net = r.ethernet ? "Ethernet" : r.netName.isEmpty() ? "Wi-Fi" : "Wi-Fi (" + r.netName + ")";
                 h.sub = (r.source.isEmpty() ? "" : r.source + " · ") + net + " · " + speedAgo(r.timeMs);
@@ -808,7 +850,7 @@ final class SettingsScreen {
     }
 
     private String waktuSingkat(long epochMs) {
-        return new SimpleDateFormat(LauncherSettings.use24h(ctx) ? "HH.mm" : "h.mm a", LOCALE_ID)
+        return new SimpleDateFormat(LauncherSettings.use24h(ctx) ? "HH.mm" : "h.mm", LOCALE_ID)
                 .format(new Date(epochMs));
     }
 
@@ -971,12 +1013,11 @@ final class SettingsScreen {
         un.action = () -> {
             android.widget.EditText input = new android.widget.EditText(ctx);
             input.setText(LauncherSettings.userName(ctx));
-            new android.app.AlertDialog.Builder(ctx)
+            showDialog(new android.app.AlertDialog.Builder(ctx)
                     .setTitle("Nama pengguna")
                     .setView(input)
                     .setPositiveButton("Simpan", (d, w) -> LauncherSettings.setUserName(ctx, input.getText().toString()))
-                    .setNegativeButton("Batal", null)
-                    .show();
+                    .setNegativeButton("Batal", null));
         };
         out.add(un);
         out.add(choice(LauncherSettings.APPS_PER_ROW, "Aplikasi per baris", "Dock dan daftar aplikasi. Makin banyak aplikasi, ubin makin kecil",
@@ -1249,16 +1290,19 @@ final class SettingsScreen {
     /** A Pro feature (Aktivasi) without a licence: the action explains instead of running, and
      *  offers the trip to About → Activation, where the code is entered. */
     private void showProDialog(String title, String message) {
-        new android.app.AlertDialog.Builder(ctx)
+        showDialog(new android.app.AlertDialog.Builder(ctx)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton("Buka Aktivasi", (d, w) -> {
+                    if (inWallpaperList()) host.previewWallpaper(null);
+                    picker = null;
+                    pickerStack.clear();
+                    col = 1;
                     cat = ABOUT;
-                    row = 0;
+                    row = 3;
                     render();
                 })
-                .setNegativeButton("Batal", null)
-                .show();
+                .setNegativeButton("Batal", null));
     }
 
     /** "Add a button": the next key pressed (RemoteAccessibilityService) is the one, for 10 s. */
@@ -1486,7 +1530,7 @@ final class SettingsScreen {
     private void enterActivationCode() {
         android.widget.EditText input = new android.widget.EditText(ctx);
         input.setHint("Ketik atau tempel kode aktivasi");
-        new android.app.AlertDialog.Builder(ctx)
+        showDialog(new android.app.AlertDialog.Builder(ctx)
                 .setTitle("Kode aktivasi")
                 .setView(input)
                 .setPositiveButton("Aktifkan", (d, w) -> {
@@ -1500,8 +1544,7 @@ final class SettingsScreen {
                     Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show();
                     refreshRows();
                 })
-                .setNegativeButton("Batal", null)
-                .show();
+                .setNegativeButton("Batal", null));
     }
 
     /** Settings → About → Activation → How to pay: the developer's QRIS drawn by the app's own
@@ -1531,11 +1574,10 @@ final class SettingsScreen {
                 + "4. Masukkan kode aktivasi yang kamu terima lewat \"Masukkan kode aktivasi\".");
         steps.setPadding(0, pad, 0, 0);
         box.addView(steps);
-        new android.app.AlertDialog.Builder(ctx)
+        showDialog(new android.app.AlertDialog.Builder(ctx)
                 .setTitle("Bayar via QRIS")
                 .setView(box)
-                .setPositiveButton("Selesai", null)
-                .show();
+                .setPositiveButton("Selesai", null));
     }
 
     /** Settings → About → Usage access: Android's Usage access list, where this app is turned on. */
@@ -1650,8 +1692,23 @@ final class SettingsScreen {
         cari.sub = "7.285 kecamatan se-Indonesia · nama kecamatan, kabupaten/kota, atau kode pos";
         cari.action = () -> searchDistricts(true);
         items.add(cari);
+        if (!auto && Districts.isAdm4(zone)) {
+            Districts.District d = WeatherPanel.district(ctx, zone);
+            if (d != null) {
+                Row pin = new Row(CHECK, d.label());
+                pin.sub = placeSub(d.postals, d.province, d.id);
+                pin.checked = true;
+                pin.action = () -> {
+                    LauncherSettings.setZone(ctx, d.id);
+                    closePicker();
+                };
+                items.add(pin);
+                focus = items.size() - 1;
+            }
+        }
         for (String e : ctx.getResources().getStringArray(R.array.prayer_zones)) {
             String[] z = e.split("\\|", 3); // state | code | areas
+            if (z.length < 3) continue;
             Row r = new Row(CHECK, z[2]);
             r.sub = z[0] + " · " + z[1];
             r.checked = !auto && z[1].equals(zone);
@@ -1703,8 +1760,8 @@ final class SettingsScreen {
     // ---------------------------------------------------------------- pemilih tim favorit
 
     private static final String TEAM_TITLE = "Tim favorit";
-    private final Map<String, Bitmap> teamCrests = new HashMap<>();
-    private final Set<String> teamCrestGagal = new HashSet<>();
+    private final Map<String, Bitmap> teamCrests = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Set<String> teamCrestGagal = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private int teamPickerLeagueId = -1; // liga yang daftarnya sedang tampil (penjaga hasil async)
 
     /** Liga yang sedang dipilih di baris "Liga sepak bola". */
@@ -1888,15 +1945,14 @@ final class SettingsScreen {
     private void ketikTimManual() {
         android.widget.EditText input = new android.widget.EditText(ctx);
         input.setText(LauncherSettings.soccerTeam(ctx));
-        new android.app.AlertDialog.Builder(ctx)
+        showDialog(new android.app.AlertDialog.Builder(ctx)
                 .setTitle("Tim favorit")
                 .setView(input)
                 .setPositiveButton("Simpan", (d, w) -> {
                     LauncherSettings.setSoccerTeam(ctx, input.getText().toString());
                     refreshRows();
                 })
-                .setNegativeButton("Batal", null)
-                .show();
+                .setNegativeButton("Batal", null));
     }
 
     /** Every Indonesian city, with Auto (the city nearest the TV) first. */
@@ -1971,7 +2027,7 @@ final class SettingsScreen {
     private void searchDistricts(boolean forZone) {
         android.widget.EditText input = new android.widget.EditText(ctx);
         input.setHint("Nama kecamatan, kabupaten/kota, atau kode pos");
-        new android.app.AlertDialog.Builder(ctx)
+        showDialog(new android.app.AlertDialog.Builder(ctx)
                 .setTitle("Cari kecamatan / kode pos")
                 .setView(input)
                 .setPositiveButton("Cari", (d, w) -> {
@@ -1983,8 +2039,7 @@ final class SettingsScreen {
                     }
                     openPicker(forZone ? "Zona" : "Lokasi", districtRows(found, forZone), 0);
                 })
-                .setNegativeButton("Batal", null)
-                .show();
+                .setNegativeButton("Batal", null));
     }
 
     private List<Row> districtRows(List<Districts.District> found, boolean forZone) {
@@ -1999,7 +2054,7 @@ final class SettingsScreen {
             r.action = () -> {
                 if (forZone) LauncherSettings.setZone(ctx, d.id);
                 else LauncherSettings.setWeatherPlace(ctx, d.id);
-                closePicker();
+                while (picker != null) closePicker();
             };
             items.add(r);
         }
@@ -2031,11 +2086,11 @@ final class SettingsScreen {
      * couldn't be fetched). Leaving meanwhile is fine: the result is kept for next time.
      */
     private static final String WALLPAPER_TITLE = "Wallpaper";
-    private final Map<String, Bitmap> thumbs = new HashMap<>();
-    private final Set<String> failed = new HashSet<>();
+    private final Map<String, Bitmap> thumbs = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Set<String> failed = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private boolean fetchingWallpapers;
     /** Catalogue videos being downloaded from the picker: choice id → percent (-1: unknown). */
-    private final Map<String, Integer> liveProgress = new HashMap<>();
+    private final Map<String, Integer> liveProgress = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** "Hujan · siang/malam": when the Ikut cuaca mode would pick this video. */
     private static String tagsLabel(LiveWallpapers.Entry e) {
@@ -2118,7 +2173,7 @@ final class SettingsScreen {
                 r.sub = "Tidak bisa mengunduh. Periksa koneksi internet";
             } else {
                 long bytes = cached ? LiveWallpapers.videoFile(ctx, e).length() : e.size;
-                r.sub = "Video · " + String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
+                r.sub = "Video · " + String.format(LOCALE_ID, "%.1f MB", bytes / 1048576.0)
                         + " · " + tagsLabel(e);
             }
             r.thumbSlot = true;
@@ -2132,7 +2187,7 @@ final class SettingsScreen {
         for (File f : mine) {
             String id = Wallpapers.FILE + f.getName();
             Row r = new Row(CHECK, baseName(f.getName()));
-            r.sub = "Folder Wallpaper · " + String.format(Locale.US, "%.1f MB", f.length() / 1048576.0);
+            r.sub = "Folder Wallpaper · " + String.format(LOCALE_ID, "%.1f MB", f.length() / 1048576.0);
             r.thumbSlot = true;
             r.thumb = thumbs.get(thumbKey(f));
             r.checked = id.equals(current);
@@ -2150,7 +2205,7 @@ final class SettingsScreen {
             String id = LiveWallpapers.LIVE_FILE + f.getName();
             Row r = new Row(CHECK, baseName(f.getName()));
             r.sub = "Videomu · folder Wallpaper · "
-                    + String.format(Locale.US, "%.1f MB", f.length() / 1048576.0);
+                    + String.format(LOCALE_ID, "%.1f MB", f.length() / 1048576.0);
             r.thumbSlot = true;
             r.thumb = thumbs.get(thumbKey(f));
             r.checked = id.equals(current);
@@ -2237,7 +2292,10 @@ final class SettingsScreen {
                 File tf = LiveWallpapers.thumbFile(ctx, e);
                 if (tf != null && tf.isFile()) {
                     Bitmap t = thumbnail(tf);
-                    if (t != null) thumbs.put(id, t);
+                    if (t != null) {
+                        if (shown) thumbs.put(id, t);
+                        else t.recycle();
+                    }
                 }
                 if (inWallpaperList()) pickWallpaper(id); // cached now: this sets it
                 else refreshWallpaperRows();
@@ -2249,9 +2307,15 @@ final class SettingsScreen {
         return picker != null && WALLPAPER_TITLE.equals(pickerTitle);
     }
 
+    private void cacheThumb(String key, Bitmap t) {
+        if (t == null) return;
+        if (shown) thumbs.put(key, t);
+        else t.recycle();
+    }
+
     /** Rebuilds the wallpaper list in place if it's still open (download finished, choice made). */
     private void refreshWallpaperRows() {
-        if (picker == null || !WALLPAPER_TITLE.equals(pickerTitle)) return;
+        if (!shown || picker == null || !WALLPAPER_TITLE.equals(pickerTitle)) return;
         picker = wallpaperRows();
         renderRows();
     }
@@ -2269,7 +2333,7 @@ final class SettingsScreen {
                 if (!thumbs.containsKey(key)) {
                     Bitmap t = thumbnail(bf);
                     main.post(() -> {
-                        if (t != null) thumbs.put(key, t);
+                        cacheThumb(key, t);
                         refreshWallpaperRows();
                     });
                 }
@@ -2281,7 +2345,7 @@ final class SettingsScreen {
                 if (thumbs.containsKey(key)) continue;
                 Bitmap t = thumbnail(f);
                 main.post(() -> {
-                    if (t != null) thumbs.put(key, t);
+                    cacheThumb(key, t);
                     refreshWallpaperRows();
                 });
             }
@@ -2290,7 +2354,7 @@ final class SettingsScreen {
                 if (thumbs.containsKey(key)) continue;
                 Bitmap t = videoThumbnail(f);
                 main.post(() -> {
-                    if (t != null) thumbs.put(key, t);
+                    cacheThumb(key, t);
                     refreshWallpaperRows();
                 });
             }
@@ -2301,7 +2365,7 @@ final class SettingsScreen {
                 Bitmap t = f != null && !thumbs.containsKey(id) ? thumbnail(f) : null;
                 main.post(() -> {
                     if (!ok) failed.add(id);
-                    if (t != null) thumbs.put(id, t);
+                    cacheThumb(id, t);
                     refreshWallpaperRows();
                 });
             }
@@ -2316,7 +2380,7 @@ final class SettingsScreen {
                     }
                     Bitmap thumb = t;
                     main.post(() -> {
-                        if (thumb != null) thumbs.put(id, thumb);
+                        cacheThumb(id, thumb);
                         refreshWallpaperRows();
                     });
                 }
@@ -2431,6 +2495,7 @@ final class SettingsScreen {
         rowList.removeAllViews();
         rowViews.clear();
         List<Row> list = current();
+        row = list.isEmpty() ? 0 : Math.max(0, Math.min(row, list.size() - 1));
         for (int i = 0; i < list.size(); i++) {
             Row r = list.get(i);
             if (r.heading != null) rowList.addView(heading(r.heading), new LinearLayout.LayoutParams(

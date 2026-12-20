@@ -23,17 +23,20 @@ final class PinOverlay {
     private final Runnable autoHide = this::hideNow;
     private View view;
 
+    private volatile boolean stopped;
+
     PinOverlay(Context ctx) {
         this.ctx = ctx;
         wm = ctx.getSystemService(WindowManager.class);
     }
 
     boolean canShow() {
-        return Settings.canDrawOverlays(ctx);
+        return wm != null && Settings.canDrawOverlays(ctx);
     }
 
     void show(String pin, String url, String from, long millis) {
         main.post(() -> {
+            if (stopped || !canShow()) return;
             hideNow();
             float dp = ctx.getResources().getDisplayMetrics().density;
             LinearLayout card = new LinearLayout(ctx);
@@ -65,6 +68,11 @@ final class PinOverlay {
     }
 
     void hide() {
+        main.post(this::hideNow);
+    }
+
+    void destroy() {
+        stopped = true;
         main.post(this::hideNow);
     }
 

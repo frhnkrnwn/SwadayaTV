@@ -52,6 +52,8 @@ public class RemoteAccessibilityService extends AccessibilityService {
 
     /** The next key goes to l (its keycode, on release) instead of anywhere else; null stops. */
     static void capture(java.util.function.IntConsumer l) {
+        RemoteAccessibilityService s = instance;
+        if (s != null) s.captureDown = -1;
         capture = l;
     }
 
@@ -108,9 +110,13 @@ public class RemoteAccessibilityService extends AccessibilityService {
         reconnected = true;
         try {
             Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, others.toString());
+            String component = ours.flattenToString();
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 try {
-                    Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, all);
+                    String latest = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                    Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                            AccessibilityServiceList.add(latest, component));
+                    Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1);
                 } catch (SecurityException ignored) {
                 }
             }, 1_000);

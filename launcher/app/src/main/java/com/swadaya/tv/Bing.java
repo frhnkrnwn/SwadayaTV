@@ -101,7 +101,9 @@ final class Bing {
      * last feed started at its "fullstartdate" (UTC), and the next one follows 24 h later.
      */
     static boolean due(Context ctx) {
-        return cached(ctx).isEmpty() || System.currentTimeMillis() >= prefs(ctx).getLong("next_at", 0);
+        long now = System.currentTimeMillis();
+        if (now < prefs(ctx).getLong("retry_at", 0)) return false;
+        return cached(ctx).isEmpty() || now >= prefs(ctx).getLong("next_at", 0);
     }
 
     /** Downloads the week's scenic pictures, keeps the 7 newest. Blocking: call off the main thread. */
@@ -124,7 +126,7 @@ final class Bing {
                 String urlbase = img.optString("urlbase", "");       // "/th?id=OHR.Name_EN-US…"
                 String title = img.optString("title", "").trim();
                 String copyright = img.optString("copyright", "").trim();
-                if (date.length() != 8 || urlbase.isEmpty()) continue;
+                if (!date.matches("\\d{8}") || !urlbase.startsWith("/")) continue;
                 try {
                     long start = LocalDateTime.parse(img.optString("fullstartdate", ""), FULL)
                             .toInstant(ZoneOffset.UTC).toEpochMilli();
@@ -159,11 +161,13 @@ final class Bing {
             SharedPreferences.Editor e = prefs(ctx).edit().putStringSet("skipped", stillSkipped);
             // The next picture is due 24 h after the newest one started (unknown: try again in an hour).
             long next = newestStart > 0 ? newestStart + DAY_MS : System.currentTimeMillis() + DAY_MS / 24;
-            e.putLong("next_at", next).apply();
+            e.putLong("next_at", next).putLong("retry_at", cached(ctx).isEmpty()
+                    ? System.currentTimeMillis() + 30 * 60_000L : 0).apply();
             Log.i(TAG, "refreshed (" + (gotNew ? "new picture" : "nothing new") + "); next picture due "
                     + java.time.Instant.ofEpochMilli(next));
             return gotNew;
         } catch (Exception e) {
+            prefs(ctx).edit().putLong("retry_at", System.currentTimeMillis() + 15 * 60_000L).apply();
             Log.w(TAG, "refresh failed: " + e);
             return false;
         }
@@ -187,6 +191,7 @@ final class Bing {
         Bitmap b = BitmapFactory.decodeByteArray(jpg, 0, jpg.length, o);
         if (b == null) return -1;
         try {
+            if (b.getWidth() < 2 || b.getHeight() < 1) return -1;
             if (b.getWidth() % 2 != 0) { // the detector needs an even width
                 Bitmap even = Bitmap.createBitmap(b, 0, 0, b.getWidth() - 1, b.getHeight());
                 b.recycle();

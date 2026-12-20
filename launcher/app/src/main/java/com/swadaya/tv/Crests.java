@@ -51,7 +51,8 @@ final class Crests {
 
     /** Berkas cache untuk satu URL logo (nama sama seperti yang selalu dipakai kartu bola). */
     static File berkasCache(Context ctx, String url) {
-        return new File(ctx.getCacheDir(), "crest-" + Math.abs(url.hashCode()) + ".png");
+        int h = url == null ? 0 : (url.hashCode() == Integer.MIN_VALUE ? 0 : Math.abs(url.hashCode()));
+        return new File(ctx.getCacheDir(), "crest-" + h + ".png");
     }
 
     /**
@@ -60,7 +61,7 @@ final class Crests {
      * thread latar, jangan dari UI thread.
      */
     static Bitmap ambil(Context ctx, String url) {
-        if (url == null || url.isEmpty()) return null;
+        if (!urlLogoSah(url)) return null;
         File cache = berkasCache(ctx, url);
         if (cache.isFile()) {
             Bitmap b = BitmapFactory.decodeFile(cache.getPath());
@@ -73,21 +74,27 @@ final class Crests {
             conn.setReadTimeout(8000);
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android TV) SwadayaTV");
             if (conn.getResponseCode() != 200) return null;
-            InputStream in = conn.getInputStream();
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                bos.write(buf, 0, n);
-                if (bos.size() > 1_000_000) break; // crest kecil; pengaman saja
+            byte[] bytes;
+            try (InputStream in = conn.getInputStream();
+                 ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    bos.write(buf, 0, n);
+                    if (bos.size() > 1_000_000) return null; // crest kecil; pengaman saja
+                }
+                bytes = bos.toByteArray();
             }
-            in.close();
-            byte[] bytes = bos.toByteArray();
             Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
             if (bmp != null) {
-                FileOutputStream out = new FileOutputStream(cache);
-                out.write(bytes);
-                out.close();
+                File tmp = File.createTempFile("crest-", ".tmp", ctx.getCacheDir());
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    out.write(bytes);
+                }
+                if (!tmp.renameTo(cache)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
             }
             return bmp;
         } catch (Exception e) {
@@ -112,7 +119,9 @@ final class Crests {
 
     /** Warna lencana huruf awal untuk satu nama tim (stabil per nama). */
     static int warna(String nama) {
-        return WARNA_LENCANA[Math.abs((nama == null ? "" : nama).hashCode()) % WARNA_LENCANA.length];
+        int h = (nama == null ? "" : nama).hashCode();
+        int idx = (h == Integer.MIN_VALUE ? 0 : Math.abs(h)) % WARNA_LENCANA.length;
+        return WARNA_LENCANA[idx];
     }
 
     /** Lencana lingkaran berisi huruf awal tim, sebagai bitmap (pengganti logo yang gagal). */

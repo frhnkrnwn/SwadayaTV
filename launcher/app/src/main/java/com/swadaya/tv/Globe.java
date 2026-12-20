@@ -117,7 +117,7 @@ final class Globe {
     }
 
     // Each Indonesian city: where the globe marks "you" and starts the qibla arc.
-    private static final Map<String, double[]> ZONES = new HashMap<>();
+    private static final Map<String, double[]> ZONES = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static void zone(String code, double lat, double lon) {
         ZONES.put(code, new double[]{lat, lon});
@@ -191,12 +191,12 @@ final class Globe {
     }
 
     static boolean knowsZone(String code) {
-        return ZONES.containsKey(code);
+        return code != null && ZONES.containsKey(code);
     }
 
     /** Teaches the globe a district zone (its adm4 → its point), from Districts' data. */
     static void registerZone(String code, double lat, double lon) {
-        ZONES.put(code, new double[]{lat, lon});
+        if (code != null) ZONES.put(code, new double[]{lat, lon});
     }
 
     /** A dot from a feed: where, when (ms), how big (magnitude; 0 when not a quake), and a line of text. */

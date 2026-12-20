@@ -251,13 +251,19 @@ final class Countries {
 
     static java.util.Map<String, Shape> shapesFromBytes(byte[] bytes) {
         java.util.Map<String, Shape> out = new java.util.HashMap<>();
+        if (bytes == null) return out;
         try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.ByteArrayInputStream(bytes))) {
             int count = in.readInt();
+            if (count < 0 || count > 10_000) return new java.util.HashMap<>();
             for (int i = 0; i < count; i++) {
                 String name = in.readUTF();
-                float[][] rings = new float[in.readInt()][];
+                int ringCount = in.readInt();
+                if (ringCount < 0 || ringCount > bytes.length / 4) return new java.util.HashMap<>();
+                float[][] rings = new float[ringCount][];
                 for (int k = 0; k < rings.length; k++) {
-                    float[] r = new float[in.readInt() * 2];
+                    int pts = in.readInt();
+                    if (pts < 0 || pts > bytes.length / 4) return new java.util.HashMap<>();
+                    float[] r = new float[pts * 2];
                     for (int j = 0; j < r.length; j += 2) {
                         r[j] = in.readShort() / 300f;
                         r[j + 1] = in.readShort() / 150f;

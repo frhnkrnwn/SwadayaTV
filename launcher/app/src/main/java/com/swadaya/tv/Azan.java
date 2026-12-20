@@ -33,6 +33,7 @@ final class Azan {
     private LocalDate timesDay;
     private String timesZone;
     private LocalTime[] times;
+    private long lastLoadMs;
     private String lastPlayed = "";   // "2026-10-23#3": each prayer plays once a day
     private String lastReminded = ""; // same, for the reminder banner
     private MediaPlayer player;
@@ -56,6 +57,8 @@ final class Azan {
         if (LauncherSettings.PRAYER_SUBUH_OFFSET.equals(key) || LauncherSettings.ZONE.equals(key)) {
             timesDay = null;
             timesZone = null;
+            times = null;
+            lastLoadMs = 0;
             return;
         }
         if (!LauncherSettings.AZAN_TEST.equals(key) || player != null) return;
@@ -87,10 +90,14 @@ final class Azan {
             if (now.getYear() < 2025) return; // clock not set yet after a cold boot
             LocalDate today = now.toLocalDate();
             String zone = LauncherSettings.zone(ctx);
-            if (!today.equals(timesDay) || !zone.equals(timesZone)) {
+            if (!today.equals(timesDay) || !zone.equals(timesZone)
+                    || (times == null && System.currentTimeMillis() - lastLoadMs >= 60_000)) {
+                lastLoadMs = System.currentTimeMillis();
                 times = PrayerPanel.cachedTimes(ctx, zone, today);
-                timesDay = today;
-                timesZone = zone;
+                if (times != null) {
+                    timesDay = today;
+                    timesZone = zone;
+                }
             }
             if (times == null) return;
             PowerManager pm = ctx.getSystemService(PowerManager.class);
@@ -124,11 +131,15 @@ final class Azan {
     }
 
     private String format(LocalTime t) {
-        return t.format(DateTimeFormatter.ofPattern(LauncherSettings.use24h(ctx) ? "HH:mm" : "h:mm a"));
+        return t.format(DateTimeFormatter.ofPattern(LauncherSettings.use24h(ctx) ? "HH:mm" : "h:mm"));
     }
 
     private void play(String prayer, LocalTime at) {
         String time = format(at);
+        if (audio == null) {
+            banner.showMessage(PrayerPanel.icon(prayer), 0xFFFFC857, "Azan " + prayer + " · " + time, 10_000);
+            return;
+        }
         AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -154,7 +165,7 @@ final class Azan {
             player = null;
         }
         if (focus != null) {
-            audio.abandonAudioFocusRequest(focus);
+            if (audio != null) audio.abandonAudioFocusRequest(focus);
             focus = null;
         }
     }

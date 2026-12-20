@@ -224,6 +224,9 @@ final class ButtonActions implements PressDetector.Buttons {
         if (TrafficMonitor.running || TrafficMonitor.preparing) {
             TrafficMonitor.stop(ctx);
             toast("Lalu lintas jaringan: berhenti");
+        } else if (Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
+            toast("Lalu lintas jaringan membutuhkan SwadayaTV Pro");
+            start(new Intent(ctx, MainActivity.class).setAction(MainActivity.ACTION_NET_TRAFFIC));
         } else if (android.net.VpnService.prepare(ctx) == null) {
             TrafficMonitor.start(ctx);
             toast("Lalu lintas jaringan: mulai");

@@ -163,4 +163,16 @@ public class DistrictsTest {
             assertNotNull(p.id + " (" + p.name + ")", Districts.byId(all, p.id));
         }
     }
+
+    @Test
+    public void malformedRegencyOrMissingProvinceNeverDesyncsOrCrashesSearch() {
+        String damaged = String.join("\n",
+                "R|9|1|RusakPendek",
+                "R|99.01|1|Kota Tanpa Provinsi",
+                "D|99.01.01.1001|Kecamatan Uji|0|-610000|10680000|12345");
+        List<Districts.District> list = Districts.parse(damaged);
+        assertEquals(1, list.size());
+        assertEquals("", list.get(0).province);
+        assertEquals("Kecamatan Uji", Districts.search(list, "uji", 10).get(0).name);
+    }
 }

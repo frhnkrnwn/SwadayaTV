@@ -78,6 +78,7 @@ final class AlertSources {
 
     /** Play updates switched on/off in Settings: re-read (or clear) right away. */
     private final LauncherSettings.Listener settingsListener = this::onSettingChanged;
+    private volatile boolean running;
 
     private void onSettingChanged(String key) {
         if (LauncherSettings.ALERT_UPDATE.equals(key)) {
@@ -90,6 +91,7 @@ final class AlertSources {
     }
 
     void start() {
+        running = true;
         updateAsked = false; // the first look, a minute in, always asks
         LauncherSettings.addListener(settingsListener);
         main.post(playCheck);
@@ -112,11 +114,16 @@ final class AlertSources {
     }
 
     void stop() {
+        running = false;
         LauncherSettings.removeListener(settingsListener);
         main.removeCallbacksAndMessages(null);
+        btPendingDown.clear();
         if (tim != null) tim.unregisterCallback(tvCallback);
         try {
             ctx.unregisterReceiver(btReceiver);
+        } catch (RuntimeException ignored) {
+        }
+        try {
             ctx.unregisterReceiver(packageReceiver);
         } catch (RuntimeException ignored) {
         }
@@ -137,16 +144,22 @@ final class AlertSources {
                 if (ask) updateAsked = true;
                 // Not due: the saved answer (a release found earlier still shows in the bell).
                 UpdateCheck.Release r = !on ? null : ask ? UpdateCheck.newer(ctx) : UpdateCheck.lastFound();
+                if (!running) return;
+                boolean stillOn = LauncherSettings.flag(ctx, LauncherSettings.ALERT_UPDATE);
                 List<Alerts.Alert> now = new ArrayList<>();
-                if (r != null) {
+                if (stillOn && r != null) {
                     now.add(new Alerts.Alert("update:" + r.version, Alerts.UPDATE,
                             "SwadayaTV " + r.version + " tersedia", "Buka untuk memperbarui (pengaturanmu tetap tersimpan)",
                             System.currentTimeMillis(), UpdateActivity.intent(ctx, r)));
                     SharedPreferences p = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE);
                     if (!r.version.equals(p.getString("update_banner", null))) {
                         p.edit().putString("update_banner", r.version).apply();
-                        main.post(() -> banner.showMessage(R.drawable.ic_update, NetState.GREEN,
-                                "SwadayaTV " + r.version + " tersedia · buka lonceng untuk memperbarui", 6000));
+                        main.post(() -> {
+                            if (running && LauncherSettings.flag(ctx, LauncherSettings.ALERT_UPDATE)) {
+                                banner.showMessage(R.drawable.ic_update, NetState.GREEN,
+                                        "SwadayaTV " + r.version + " tersedia · buka lonceng untuk memperbarui", 6000);
+                            }
+                        });
                     }
                 }
                 alerts.sync(Alerts.UPDATE, now);
@@ -167,8 +180,12 @@ final class AlertSources {
         public void run() {
             // Switched off in Settings: clear any shown update alerts and stop reading.
             boolean on = LauncherSettings.flag(ctx, LauncherSettings.ALERT_PLAY);
-            Thread t = new Thread(() -> alerts.sync(Alerts.PLAY,
-                    on ? readPlay() : new ArrayList<>()), "alerts-play");
+            Thread t = new Thread(() -> {
+                List<Alerts.Alert> found = on ? readPlay() : new ArrayList<>();
+                if (!running) return;
+                alerts.sync(Alerts.PLAY, LauncherSettings.flag(ctx, LauncherSettings.ALERT_PLAY)
+                        ? found : new ArrayList<>());
+            }, "alerts-play");
             t.setDaemon(true);
             t.start();
             main.postDelayed(this, PLAY_EVERY_MS);
@@ -210,8 +227,9 @@ final class AlertSources {
 
     private List<Alerts.Alert> readPlayUpdates() {
         List<Alerts.Alert> out = new ArrayList<>();
+        Process p = null;
         try {
-            Process p = new ProcessBuilder("dumpsys", "notification", "--noredact").redirectErrorStream(true).start();
+            p = new ProcessBuilder("dumpsys", "notification", "--noredact").redirectErrorStream(true).start();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 String key = null, title = null, text = null;
                 long when = 0;
@@ -239,8 +257,9 @@ final class AlertSources {
                 }
                 if (match && title != null) out.add(playAlert(key, title, text, when));
             }
-            p.destroy();
         } catch (Exception ignored) {
+        } finally {
+            if (p != null) p.destroy();
         }
         return out;
     }
@@ -339,10 +358,12 @@ final class AlertSources {
             } catch (SecurityException e) {
                 name = null;
             }
-            if (name == null || name.isEmpty()) name = dev.getAddress();
+            String addr = dev.getAddress();
+            if (addr == null || addr.isEmpty()) return;
+            if (name == null || name.isEmpty()) name = addr;
             // The TV remote sleeps and reconnects all day: not news.
             if (REMOTE.matcher(name).find()) return;
-            String addr = dev.getAddress(), shown = name;
+            String shown = name;
             long now = System.currentTimeMillis();
             if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(intent.getAction())) {
                 Runnable pending = btPendingDown.remove(addr);
@@ -381,21 +402,23 @@ final class AlertSources {
             PowerManager pm = ctx.getSystemService(PowerManager.class);
             if (pm == null || pm.isInteractive()) {
                 ActivityManager am = ctx.getSystemService(ActivityManager.class);
-                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-                am.getMemoryInfo(mi);
-                float used = mi.totalMem > 0 ? (mi.totalMem - mi.availMem) / (float) mi.totalMem : 0;
-                float high = LauncherSettings.choice(ctx, LauncherSettings.MEMORY_LEVEL) / 100f;
-                boolean on = LauncherSettings.flag(ctx, LauncherSettings.ALERT_MEMORY);
-                if (on && memoryArmed && used >= high) {
-                    memoryArmed = false;
-                    int pct = Math.round(used * 100);
-                    Intent clean = ctx.getPackageManager().getLeanbackLaunchIntentForPackage("com.xiaomi.mitv.tvmanager");
-                    long now = System.currentTimeMillis();
-                    alerts.add(new Alerts.Alert("mem@" + now, Alerts.MEMORY, "Memori terpakai " + pct + "%",
-                            clean != null ? "Buka Manajer TV untuk melegakan memori" : "Tutup aplikasi yang tidak dipakai", now, clean));
-                    banner.showMessage(R.drawable.ic_ram, 0xFFFFB340, "Memori terpakai " + pct + "%", 4000);
-                } else if (!memoryArmed && used < high - MEMORY_REARM_GAP) {
-                    memoryArmed = true;
+                if (am != null) {
+                    ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                    am.getMemoryInfo(mi);
+                    float used = mi.totalMem > 0 ? (mi.totalMem - mi.availMem) / (float) mi.totalMem : 0;
+                    float high = LauncherSettings.choice(ctx, LauncherSettings.MEMORY_LEVEL) / 100f;
+                    boolean on = LauncherSettings.flag(ctx, LauncherSettings.ALERT_MEMORY);
+                    if (on && memoryArmed && used >= high) {
+                        memoryArmed = false;
+                        int pct = Math.round(used * 100);
+                        Intent clean = ctx.getPackageManager().getLeanbackLaunchIntentForPackage("com.xiaomi.mitv.tvmanager");
+                        long now = System.currentTimeMillis();
+                        alerts.add(new Alerts.Alert("mem@" + now, Alerts.MEMORY, "Memori terpakai " + pct + "%",
+                                clean != null ? "Buka Manajer TV untuk melegakan memori" : "Tutup aplikasi yang tidak dipakai", now, clean));
+                        banner.showMessage(R.drawable.ic_ram, 0xFFFFB340, "Memori terpakai " + pct + "%", 4000);
+                    } else if (!memoryArmed && used < high - MEMORY_REARM_GAP) {
+                        memoryArmed = true;
+                    }
                 }
             }
             main.postDelayed(this, MEMORY_EVERY_MS);

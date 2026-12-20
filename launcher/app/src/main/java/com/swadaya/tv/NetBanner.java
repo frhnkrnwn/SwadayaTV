@@ -62,17 +62,28 @@ final class NetBanner {
         wm = ctx.getSystemService(WindowManager.class);
     }
 
+    private boolean active;
+
     void start() {
+        active = true;
         NetState s = NetState.read(ctx);
         announced = s.state; // the state at start isn't news
         lastWifi = s.wifi;
-        cm.registerDefaultNetworkCallback(callback);
+        if (cm != null) {
+            try {
+                cm.registerDefaultNetworkCallback(callback);
+            } catch (RuntimeException ignored) {
+            }
+        }
     }
 
     void stop() {
-        try {
-            cm.unregisterNetworkCallback(callback);
-        } catch (RuntimeException ignored) {
+        active = false;
+        if (cm != null) {
+            try {
+                cm.unregisterNetworkCallback(callback);
+            } catch (RuntimeException ignored) {
+            }
         }
         main.removeCallbacksAndMessages(null);
         hideNow();
@@ -80,6 +91,7 @@ final class NetBanner {
 
     private void changed() {
         main.post(() -> {
+            if (!active) return;
             changedAt = System.currentTimeMillis();
             main.removeCallbacks(evaluate);
             main.postDelayed(evaluate, SETTLE_MS);
@@ -87,6 +99,7 @@ final class NetBanner {
     }
 
     private void evaluate() {
+        if (!active) return;
         NetState s = NetState.read(ctx);
         if (s.state == announced) return;
         // Just connected and not validated yet: give Android's internet check time to finish.
@@ -112,7 +125,7 @@ final class NetBanner {
     }
 
     private void showNow(int iconRes, int iconColor, String text, long millis) {
-        if (!Settings.canDrawOverlays(ctx)) return;
+        if (!active || wm == null || !Settings.canDrawOverlays(ctx)) return;
         hideNow();
         float dp = ctx.getResources().getDisplayMetrics().density;
         LinearLayout card = new LinearLayout(ctx);

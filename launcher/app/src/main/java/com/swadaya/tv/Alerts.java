@@ -94,6 +94,9 @@ final class Alerts {
             next.sort((x, y) -> Long.compare(y.time, x.time));
             items.clear();
             items.addAll(next.subList(0, Math.min(MAX, next.size())));
+            Set<String> active = new HashSet<>();
+            for (Alert a : items) active.add(a.id);
+            seen.retainAll(active);
         }
         changed();
     }

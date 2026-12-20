@@ -147,6 +147,7 @@ final class WeatherEffects extends View {
     }
 
     private void settle() {
+        removeCallbacks(nextFrame);
         sliders.clear(); // a running drop doesn't freeze big on the glass: it's gone, its trail stays
         commit();
         playing = false;
@@ -157,6 +158,7 @@ final class WeatherEffects extends View {
 
     /** The rain stopped: the glass clears, then its memory goes. */
     private void dry() {
+        removeCallbacks(nextFrame);
         playing = false;
         sliders.clear();
         stamps.clear();
@@ -385,7 +387,7 @@ final class WeatherEffects extends View {
             tc.restore();
             tiles[i].prepareToDraw();
         }
-        blur.recycle();
+        if (blur != lens) blur.recycle();
         stamps.clear();
         clears.clear();
         sliders.clear();
@@ -468,6 +470,16 @@ final class WeatherEffects extends View {
             flashPaint.setAlpha(Math.round(255 * Math.min(1f, f)));
             c.drawRect(0, 0, getWidth(), getHeight(), flashPaint);
         }
-        if (playing) postOnAnimationDelayed(nextFrame, FRAME_MS); // about 30 a second: enough for rain
+        if (playing) {
+            removeCallbacks(nextFrame);
+            postOnAnimationDelayed(nextFrame, FRAME_MS); // about 30 a second: enough for rain
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(nextFrame);
+        freeGlass();
+        super.onDetachedFromWindow();
     }
 }

@@ -31,9 +31,10 @@ final class RemotePairing {
     private String pin;
     private long pinUntil;
     private int tries;
-    private long lastRequest;
+    private long lastRequest = -REQUEST_GAP_MS;
     private int failures;
     private long blockedUntil;
+    private boolean locked;
 
     RemotePairing(Random random) {
         this(random, SystemClock::elapsedRealtime, System::currentTimeMillis);
@@ -47,8 +48,11 @@ final class RemotePairing {
 
     /** Millis pairing is still locked for, or 0. */
     synchronized long blockedForMs() {
-        long left = blockedUntil - wall.getAsLong();
-        return left > 0 ? left : 0;
+        if (!locked) return 0;
+        long left = blockedUntil - realtime.getAsLong();
+        if (left > 0) return left;
+        locked = false;
+        return 0;
     }
 
     /** True while a PIN was requested less than {@link #REQUEST_GAP_MS} ago. */
@@ -88,13 +92,15 @@ final class RemotePairing {
             pin = null;
             failures = 0;
             blockedUntil = 0;
+            locked = false;
             return Result.OK;
         }
         tries++;
         failures++;
         if (failures >= FAILS_BEFORE_LOCK) {
             pin = null;
-            blockedUntil = wall.getAsLong() + lockMs(failures);
+            locked = true;
+            blockedUntil = realtime.getAsLong() + lockMs(failures);
             return Result.LOCKED;
         }
         if (tries >= PIN_TRIES) {

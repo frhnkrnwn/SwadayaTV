@@ -168,21 +168,28 @@ public class RemoteWallpaperActivity extends Activity {
     // ---------------------------------------------------------------- code
 
     private void newCode() {
-        code = String.format(Locale.US, "%06d", RANDOM.nextInt(1_000_000));
+        final String next;
         synchronized (this) {
+            next = String.format(Locale.US, "%06d", RANDOM.nextInt(1_000_000));
+            code = next;
             wrong = 0;
         }
-        if (codeView != null) codeView.setText(code);
+        if (codeView != null) codeView.setText(next);
     }
 
     /** 0: right, 1: wrong, 2: five wrong tries (a new code is on the TV now). */
     synchronized int check(String given) {
-        if (given != null && given.trim().equals(code)) {
+        if (code != null && given != null && given.trim().equals(code)) {
             wrong = 0;
             return 0;
         }
         if (++wrong >= 5) {
-            runOnUiThread(this::newCode);
+            final String next = String.format(Locale.US, "%06d", RANDOM.nextInt(1_000_000));
+            code = next;
+            wrong = 0;
+            runOnUiThread(() -> {
+                if (codeView != null) codeView.setText(next);
+            });
             return 2;
         }
         return 1;
@@ -203,6 +210,7 @@ public class RemoteWallpaperActivity extends Activity {
 
     static class WebServer extends NanoHTTPD {
         private final RemoteWallpaperActivity owner;
+        private final java.util.concurrent.Semaphore uploadGate = new java.util.concurrent.Semaphore(1);
 
         WebServer(RemoteWallpaperActivity owner) {
             super(PORT);
@@ -213,7 +221,8 @@ public class RemoteWallpaperActivity extends Activity {
         public Response serve(IHTTPSession session) {
             // Only a plain IP address in Host: a name that resolves to the TV (DNS rebinding) can't
             // drive this page from a website the user happens to have open on the phone.
-            if (!isIpHost(session.getHeaders().get("host"))) {
+            String host = session.getHeaders().get("host");
+            if (!isIpHost(host)) {
                 return page(Response.Status.FORBIDDEN, form("Buka alamat yang tampil di TV "
                         + "(http://<IP TV>:" + PORT + "), bukan nama."));
             }
@@ -222,10 +231,16 @@ public class RemoteWallpaperActivity extends Activity {
                 if (session.getMethod() != Method.POST) {
                     return page(Response.Status.METHOD_NOT_ALLOWED, form("Pakai formulir di halaman ini."));
                 }
+                if (!RemoteServer.allowedBrowserRequest(host,
+                        session.getHeaders().get("origin"),
+                        session.getHeaders().get("sec-fetch-site"))) {
+                    return page(Response.Status.FORBIDDEN, form("Permintaan lintas situs tidak diizinkan."));
+                }
                 return upload(session);
             } catch (Exception e) {
+                android.util.Log.w("TvHome", "wallpaper upload failed", e);
                 return page(Response.Status.INTERNAL_ERROR,
-                        form("TV tidak bisa menyelesaikan itu: " + e.getMessage()));
+                        form("TV tidak bisa memproses unggahan itu. Coba lagi."));
             }
         }
 
@@ -235,43 +250,55 @@ public class RemoteWallpaperActivity extends Activity {
                 size = Long.parseLong(session.getHeaders().get("content-length"));
             } catch (Exception ignored) {
             }
+            if (size <= 0) {
+                return page(Response.Status.BAD_REQUEST, form("Pilih gambar dulu."));
+            }
             if (size > MAX_UPLOAD) {
                 return page(Response.Status.BAD_REQUEST,
                         form("Gambar itu terlalu besar. Pakai yang di bawah 24 MB."));
             }
-            Map<String, String> files = new HashMap<>();
-            session.parseBody(files);
-            Map<String, String> params = session.getParms();
-            int check = owner.check(params.get("code"));
-            if (check != 0) {
-                return page(Response.Status.FORBIDDEN, form(check == 2
-                        ? "Terlalu banyak kode salah. Kode baru sudah tampil di TV."
-                        : "Kode itu tidak cocok dengan yang di TV."));
+            if (!uploadGate.tryAcquire()) {
+                return page(Response.Status.SERVICE_UNAVAILABLE,
+                        form("Unggahan lain sedang diproses. Tunggu sebentar lalu coba lagi."));
             }
-            String temp = files.get("picture");
-            if (temp == null) return page(Response.Status.BAD_REQUEST, form("Pilih gambar dulu."));
-            File tmp = new File(temp);
-            if (!tmp.isFile() || tmp.length() == 0) {
-                return page(Response.Status.BAD_REQUEST, form("Pilih gambar dulu."));
+            try {
+                Map<String, String> files = new HashMap<>();
+                session.parseBody(files);
+                Map<String, String> params = session.getParms();
+                int check = owner.check(params.get("code"));
+                if (check != 0) {
+                    return page(Response.Status.FORBIDDEN, form(check == 2
+                            ? "Terlalu banyak kode salah. Kode baru sudah tampil di TV."
+                            : "Kode itu tidak cocok dengan yang di TV."));
+                }
+                String temp = files.get("picture");
+                if (temp == null) return page(Response.Status.BAD_REQUEST, form("Pilih gambar dulu."));
+                File tmp = new File(temp);
+                if (!tmp.isFile() || tmp.length() == 0) {
+                    return page(Response.Status.BAD_REQUEST, form("Pilih gambar dulu."));
+                }
+                if (extOf(tmp) == null) {
+                    return page(Response.Status.BAD_REQUEST,
+                            form("Itu bukan gambar JPEG, PNG, atau WebP. Coba yang lain."));
+                }
+                if (!FileApi.hasAllFilesAccess()) {
+                    return page(Response.Status.FORBIDDEN, form("TV belum bisa menulis ke folder Wallpapers-nya. "
+                            + "Di TV buka Pengaturan → Tentang → Akses semua file, aktifkan, lalu coba lagi."));
+                }
+                File dir = Wallpapers.folder();
+                if (!dir.isDirectory() && !dir.mkdirs()) {
+                    return page(Response.Status.INTERNAL_ERROR, form("TV tidak bisa membuka folder Wallpapers-nya."));
+                }
+                String name = save(tmp, dir, params.get("name"));
+                if (name == null) {
+                    return page(Response.Status.INTERNAL_ERROR, form("TV tidak bisa menyimpan gambar itu."));
+                }
+                android.content.Context appCtx = owner.getApplicationContext();
+                owner.runOnUiThread(() -> LauncherSettings.setWallpaper(appCtx, Wallpapers.FILE + name));
+                return page(Response.Status.OK, done(name));
+            } finally {
+                uploadGate.release();
             }
-            if (extOf(tmp) == null) {
-                return page(Response.Status.BAD_REQUEST,
-                        form("Itu bukan gambar JPEG, PNG, atau WebP. Coba yang lain."));
-            }
-            if (!FileApi.hasAllFilesAccess()) {
-                return page(Response.Status.FORBIDDEN, form("TV belum bisa menulis ke folder Wallpapers-nya. "
-                        + "Di TV buka Pengaturan → Tentang → Akses semua file, aktifkan, lalu coba lagi."));
-            }
-            File dir = Wallpapers.folder();
-            if (!dir.isDirectory() && !dir.mkdirs()) {
-                return page(Response.Status.INTERNAL_ERROR, form("TV tidak bisa membuka folder Wallpapers-nya."));
-            }
-            String name = save(tmp, dir, params.get("name"));
-            if (name == null) {
-                return page(Response.Status.INTERNAL_ERROR, form("TV tidak bisa menyimpan gambar itu."));
-            }
-            owner.runOnUiThread(() -> LauncherSettings.setWallpaper(owner, Wallpapers.FILE + name));
-            return page(Response.Status.OK, done(name));
         }
 
         /**
@@ -314,7 +341,7 @@ public class RemoteWallpaperActivity extends Activity {
             return null;
         }
 
-        /** True when the Host header is a bare IP address, with or without a port ([::1]:8080). */
+        /** True when the Host header is a bare IP address, with or without a valid port ([::1]:8080). */
         static boolean isIpHost(String host) {
             if (host == null) return false;
             String h = host.trim();
@@ -323,7 +350,9 @@ public class RemoteWallpaperActivity extends Activity {
                 int close = h.indexOf(']');
                 if (close < 0) return false;
                 String rest = h.substring(close + 1);
-                if (!rest.isEmpty() && !(rest.startsWith(":") && rest.length() > 1)) return false;
+                if (!rest.isEmpty()) {
+                    if (!rest.startsWith(":") || !validPort(rest.substring(1))) return false;
+                }
                 String v6 = h.substring(1, close);
                 if (!v6.contains(":")) return false;
                 for (int i = 0; i < v6.length(); i++) {
@@ -334,11 +363,7 @@ public class RemoteWallpaperActivity extends Activity {
             }
             int colon = h.indexOf(':');
             if (colon >= 0) {
-                String port = h.substring(colon + 1);
-                if (port.isEmpty()) return false;
-                for (int i = 0; i < port.length(); i++) {
-                    if (!Character.isDigit(port.charAt(i))) return false;
-                }
+                if (!validPort(h.substring(colon + 1))) return false;
                 h = h.substring(0, colon);
             }
             String[] parts = h.split("\\.", -1);
@@ -353,9 +378,22 @@ public class RemoteWallpaperActivity extends Activity {
             return true;
         }
 
+        private static boolean validPort(String port) {
+            if (port.isEmpty() || port.length() > 5) return false;
+            for (int i = 0; i < port.length(); i++) {
+                if (!Character.isDigit(port.charAt(i))) return false;
+            }
+            int p = Integer.parseInt(port);
+            return p >= 1 && p <= 65535;
+        }
+
         private Response page(Response.Status status, String html) {
             Response r = newFixedLengthResponse(status, "text/html; charset=utf-8", html);
             r.addHeader("Cache-Control", "no-store");
+            r.addHeader("X-Content-Type-Options", "nosniff");
+            r.addHeader("Referrer-Policy", "no-referrer");
+            r.addHeader("Content-Security-Policy",
+                    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
             return r;
         }
 

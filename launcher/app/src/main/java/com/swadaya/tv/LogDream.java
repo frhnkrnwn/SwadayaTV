@@ -68,10 +68,19 @@ public class LogDream extends SaverDream {
         void stop() {
             running = false;
             if (view != null) view.stop();
+            Thread t = reader;
+            reader = null;
+            if (t != null) t.interrupt();
             Process p = process;
             if (p != null) p.destroy(); // unblocks the reader
             AdbKeys.Hid h = hid;
-            if (h != null) AdbKeys.get(ctx()).stop(h);
+            hid = null;
+            if (h != null) {
+                Context app = ctx().getApplicationContext();
+                Thread closer = new Thread(() -> AdbKeys.get(app).stop(h), "dream-log-stop");
+                closer.setDaemon(true);
+                closer.start();
+            }
             main.removeCallbacksAndMessages(null);
         }
 
@@ -79,7 +88,9 @@ public class LogDream extends SaverDream {
             while (running) {
                 boolean read = readOwn() || readOverAdb();
                 if (!running) break;
-                if (!read) main.post(() -> view.setLogMode(false)); // the big clock
+                if (!read) main.post(() -> {
+                    if (running && view != null) view.setLogMode(false); // the big clock
+                });
                 try {
                     Thread.sleep(read ? 1_000 : RETRY_MS);
                 } catch (InterruptedException e) {
@@ -154,7 +165,7 @@ public class LogDream extends SaverDream {
                 batch = new ArrayList<>(pending);
                 pending.clear();
             }
-            if (batch.isEmpty() || view == null) return;
+            if (!running || batch.isEmpty() || view == null) return;
             view.setLogMode(true);
             view.add(batch);
         }

@@ -105,10 +105,11 @@ final class LiveWallpapers {
                 if (o == null) continue;
                 String id = o.optString("id").trim();
                 String file = o.optString("file").trim();
-                if (id.isEmpty() || file.isEmpty() || file.contains("/") || id.contains("/")) continue;
+                String thumb = o.optString("thumb").trim();
+                if (!safeFlatName(id) || !safeFlatName(file) || (!thumb.isEmpty() && !safeFlatName(thumb))) continue;
                 String title = o.optString("judul").trim();
                 out.add(new Entry(id, title.isEmpty() ? id : title, file,
-                        o.optString("thumb").trim(), Math.max(0, o.optLong("ukuran")),
+                        thumb, Math.max(0, o.optLong("ukuran")),
                         tags(o.optJSONArray("kondisi")), tags(o.optJSONArray("fase"))));
             }
         } catch (Exception e) {
@@ -249,10 +250,18 @@ final class LiveWallpapers {
         }
         String name = fileName(choice);
         if (name != null) {
+            if (!safeFlatName(name)) return null;
             File f = new File(Wallpapers.folder(), name);
-            return !name.contains("/") && f.isFile() ? f : null;
+            return f.isFile() ? f : null;
         }
         return null;
+    }
+
+    /** True for a single path segment with no slashes or dot-directory traversal. */
+    static boolean safeFlatName(String name) {
+        if (name == null || name.isEmpty()) return false;
+        if (name.equals(".") || name.equals("..")) return false;
+        return name.indexOf('/') < 0 && name.indexOf('\\') < 0 && name.indexOf('\0') < 0;
     }
 
     /** Your own videos in the Wallpapers folder, A–Z. */

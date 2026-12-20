@@ -214,8 +214,9 @@ final class SystemPanel {
             // A choice was made (here or in Android Settings): name it, as it was picked.
             boolean dot = DnsProviders.MODE_HOSTNAME.equals(n.dnsMode);
             boolean tls = DnsProviders.MODE_AUTO.equals(n.dnsMode);
+            boolean activeDot = dot && n.ip != null && n.dnsHost != null;
             dns.set(n.dnsChoice, dot ? "DNS · DoT" : tls ? "DNS · TLS" : "DNS",
-                    dot ? GOOD : TEXT, -1);
+                    activeDot ? GOOD : TEXT, -1);
         } else if (n.dnsHost != null) {
             dns.set(n.dnsHost.contains("adguard") ? "AdGuard" : n.dnsHost, "DNS · DoT", GOOD, -1);
         } else if (n.dnsAuto) {
@@ -234,7 +235,9 @@ final class SystemPanel {
         // Network ADB port: a system property, readable through getprop. Off the main thread.
         worker.execute(() -> {
             String port = SysInfo.adbPort();
-            main.post(() -> adb.set("AKTIF", adbLabel(port), WARN, -1));
+            main.post(() -> {
+                if (SysInfo.adbOn(ctx)) adb.set("AKTIF", adbLabel(port), WARN, -1);
+            });
         });
     }
 

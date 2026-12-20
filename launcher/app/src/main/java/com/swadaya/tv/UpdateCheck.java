@@ -70,10 +70,10 @@ final class UpdateCheck {
         android.content.SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         lastAt = p.getLong("at", 0);
         lastFailed = p.getBoolean("failed", false);
-        String v = p.getString("version", null), current = installedVersion(ctx);
-        if (v != null && current != null
+        String v = p.getString("version", null), u = p.getString("url", null), current = installedVersion(ctx);
+        if (v != null && u != null && u.startsWith("https://") && current != null
                 && isNewer(v, p.getLong("code", 0), current, installedVersionCode(ctx))) {
-            lastFound = new Release(v, p.getString("url", ""), p.getLong("size", 0),
+            lastFound = new Release(v, u, p.getLong("size", 0),
                     p.getString("sha256", null), p.getLong("code", 0));
         }
     }
@@ -116,7 +116,7 @@ final class UpdateCheck {
      * Settings → About → Check for updates: the newer release, or null when this is the latest;
      * throws when GitHub can't be reached (or for a debug build, which couldn't take it). Blocks.
      */
-    static Release check(Context ctx) throws Exception {
+    static synchronized Release check(Context ctx) throws Exception {
         try {
             Release r = fetch(ctx);
             lastFound = r;
@@ -134,10 +134,10 @@ final class UpdateCheck {
 
     private static Release fetch(Context ctx) throws Exception {
         if ((ctx.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            throw new IllegalStateException("a debug build can't take updates");
+            throw new IllegalStateException("versi debug tidak menerima pembaruan");
         }
         String current = installedVersion(ctx);
-        if (current == null) throw new IllegalStateException("no version");
+        if (current == null) throw new IllegalStateException("versi aplikasi tidak diketahui");
         long currentCode = installedVersionCode(ctx);
         try {
             return fromSite(current, currentCode);
@@ -160,14 +160,14 @@ final class UpdateCheck {
     private static Release fromSite(String current, long currentCode) throws Exception {
         JSONObject r = new JSONObject(get(SITE, null));
         String version = r.optString("versionName", "").trim();
-        if (version.isEmpty()) throw new IllegalStateException("no version in version.json");
+        if (version.isEmpty()) throw new IllegalStateException("versi tidak ada di version.json");
         // version.json's versionCode is the build number of the APK it names (build.yml writes
         // both from the same build), so it — not the versionName alone — settles "newer".
         long code = r.optLong("versionCode", r.optLong("build", 0));
         if (!isNewer(version, code, current, currentCode)) return null;
         String url = r.optString("apkUrl", "").trim();
         if (!url.startsWith("https://") || !url.endsWith(".apk")) {
-            throw new IllegalStateException("no APK in version.json");
+            throw new IllegalStateException("APK tidak ada di version.json");
         }
         String sha = r.optString("apkSha256", "").trim().toLowerCase(java.util.Locale.ROOT);
         if (!sha.matches("[0-9a-f]{64}")) sha = null; // the installer still verifies the key
@@ -179,16 +179,20 @@ final class UpdateCheck {
         JSONObject r = new JSONObject(get(LATEST, "application/vnd.github+json"));
         String tag = r.optString("tag_name");
         String version = versionFromTag(tag);
-        if (version.isEmpty()) throw new IllegalStateException("no release");
+        if (version.isEmpty()) throw new IllegalStateException("rilis tidak ditemukan");
         if (!isNewer(version, buildFromTag(tag), current, currentCode)) return null;
         JSONArray assets = r.optJSONArray("assets");
         for (int i = 0; assets != null && i < assets.length(); i++) {
             JSONObject a = assets.getJSONObject(i);
             String name = a.optString("name");
             if (!name.startsWith("tvhome-") || !name.endsWith(".apk")) continue;
-            String digest = a.optString("digest", "");
-            String sha = digest.startsWith("sha256:") ? digest.substring(7).toLowerCase(java.util.Locale.ROOT) : null;
-            return new Release(version, a.optString("browser_download_url"), a.optLong("size"), sha, buildFromTag(tag));
+            String url = a.optString("browser_download_url", "").trim();
+            if (!url.startsWith("https://")) continue;
+            String digest = a.optString("digest", "").trim();
+            String sha = digest.regionMatches(true, 0, "sha256:", 0, 7)
+                    ? digest.substring(7).toLowerCase(java.util.Locale.ROOT) : null;
+            if (sha != null && !sha.matches("[0-9a-f]{64}")) sha = null;
+            return new Release(version, url, a.optLong("size"), sha, buildFromTag(tag));
         }
         return null; // a newer release without its APK yet (CI still building): nothing to install
     }
@@ -248,13 +252,23 @@ final class UpdateCheck {
      * Blocks.
      */
     static String siteTag(String version) {
+        return siteTag(version, 0);
+    }
+
+    static String siteTag(String version, long versionCode) {
         try {
             JSONObject r = new JSONObject(get(SITE, null));
             String tag = r.optString("tag", "").trim();
-            return version.equals(r.optString("versionName", "")) && tag.startsWith("v") ? tag : null;
+            long code = r.optLong("versionCode", r.optLong("build", 0));
+            boolean codeOk = versionCode <= 0 || code <= 0 || code == versionCode || buildFromTag(tag) == versionCode;
+            return version.equals(r.optString("versionName", "")) && codeOk && validTag(tag) ? tag : null;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    static boolean validTag(String tag) {
+        return tag != null && tag.matches("v[0-9A-Za-z._-]+");
     }
 
     /**
@@ -262,10 +276,24 @@ final class UpdateCheck {
      * can't name it (an older build, or offline). Null when neither knows. Blocks.
      */
     static String releaseTag(String version) {
-        String tag = siteTag(version);
+        return releaseTag(version, 0);
+    }
+
+    static String releaseTag(String version, long versionCode) {
+        String tag = siteTag(version, versionCode);
         if (tag != null) return tag;
         try {
-            return tagFor(new JSONArray(get(RELEASES, "application/vnd.github+json")), version);
+            JSONArray arr = new JSONArray(get(RELEASES, "application/vnd.github+json"));
+            if (versionCode > 0) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject r = arr.optJSONObject(i);
+                    if (r == null || r.optBoolean("draft") || r.optBoolean("prerelease")) continue;
+                    String t = r.optString("tag_name");
+                    if (version.equals(versionFromTag(t)) && buildFromTag(t) == versionCode && validTag(t)) return t;
+                }
+            }
+            String fallback = tagFor(arr, version);
+            return validTag(fallback) ? fallback : null;
         } catch (Exception e) {
             return null;
         }
@@ -321,7 +349,7 @@ final class UpdateCheck {
                 byte[] buf = new byte[16 * 1024];
                 for (int r; (r = in.read(buf)) > 0; ) {
                     out.write(buf, 0, r);
-                    if (out.size() > 2_000_000) throw new IllegalStateException("response too large");
+                    if (out.size() > 2_000_000) throw new IllegalStateException("respons terlalu besar");
                 }
                 return out.toString(StandardCharsets.UTF_8.name());
             }

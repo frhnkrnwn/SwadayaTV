@@ -59,6 +59,10 @@ public class ButtonMapTest {
         assertEquals("Buka Netflix", ButtonMap.name(ButtonMap.APP + "com.netflix.ninja", p -> "Netflix"));
         assertEquals("OK", ButtonMap.keyName(KeyEvent.KEYCODE_DPAD_CENTER));
         assertEquals("Merah", ButtonMap.keyName(KeyEvent.KEYCODE_PROG_RED));
+        assertEquals("Volume naik", ButtonMap.keyName(KeyEvent.KEYCODE_VOLUME_UP));
+        assertEquals("Saluran naik", ButtonMap.keyName(KeyEvent.KEYCODE_CHANNEL_UP));
+        assertEquals("Pengaturan", ButtonMap.keyName(KeyEvent.KEYCODE_SETTINGS));
+        assertEquals("Aplikasi terakhir", ButtonMap.keyName(KeyEvent.KEYCODE_APP_SWITCH));
         // Android's own names aren't available in unit tests (android.jar stubs): a number.
         assertEquals("Tombol 9999", ButtonMap.readable(9999));
     }

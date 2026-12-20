@@ -56,6 +56,7 @@ final class WeatherPanel {
     private static final int SKY_ACCENT = 0xFF68D6FF, SKY_BG = 0x2E38BDF8, GOLD = 0xFFFFD166;
     private static final String NONE = "–";
     private static final Locale LOCALE_ID = new Locale("id", "ID");
+    private static final java.time.ZoneId JAKARTA_ZONE = java.time.ZoneId.of("Asia/Jakarta");
     /** One thread for all weather fetches (the card's and Settings'), apart from the app's worker. */
     private static final ExecutorService NET = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "weather");
@@ -257,13 +258,14 @@ final class WeatherPanel {
             boolean pmKnown = !Double.isNaN(air.pm25);
             int pb = pmKnown ? Weather.pm25Band(air.pm25) : 0;
             String haze = Double.isNaN(air.haze) ? "" : String.format(Locale.ROOT, "Kabut %.2f", air.haze);
+            LocalDateTime airLocal = airLocalTime(air);
             pm25.set(pmKnown ? "PM2.5 " + Math.round(air.pm25) : "PM2.5 –",
                     pmKnown ? Weather.US_SHORT[pb] : "", Weather.US_COLORS[pb], haze, DIM,
-                    "COPERNICUS" + (air.time != null ? " · " + clock(air.time) : ""), old);
+                    "COPERNICUS" + (airLocal != null ? " · " + clock(airLocal) : ""), old);
             int ab = Weather.band(air.aqi, Weather.US_TOP);
             aqi.set("AQI " + air.aqi, Weather.US_SHORT[ab], Weather.US_COLORS[ab],
                     pmKnown ? "PM2.5 " + Math.round(air.pm25) : "", DIM,
-                    "COPERNICUS" + (air.time != null ? " · " + clock(air.time) : ""), old);
+                    "COPERNICUS" + (airLocal != null ? " · " + clock(airLocal) : ""), old);
         } else {
             pm25.none("PM2.5 –", "COPERNICUS");
             aqi.none("AQI –", "COPERNICUS");
@@ -491,14 +493,22 @@ final class WeatherPanel {
         if (now - f.lastModified() > FORECAST_EVERY_MS
                 || forecastCache.get(f, today.toString(),
                 json -> Weather.parseForecast(json, p.id, today)) == null) return true;
-        return airDue(ctx, p, now);
+        return !Double.isNaN(p.lat) && !Double.isNaN(p.lon) && airDue(ctx, p, now, airCache);
+    }
+
+    /** AIR requests Asia/Jakarta (WIB); convert to the TV's local zone so WITA/WIT clocks & hourlyDue match. */
+    private static LocalDateTime airLocalTime(Weather.Air a) {
+        if (a == null || a.time == null) return null;
+        return a.time.atZone(JAKARTA_ZONE)
+                .withZoneSameInstant(java.time.ZoneId.systemDefault())
+                .toLocalDateTime();
     }
 
     /** Copernicus's values for the city: a new hour has begun (or there's none yet). */
-    private static boolean airDue(Context ctx, Weather.Place p, long now) {
+    private static boolean airDue(Context ctx, Weather.Place p, long now, WeatherFileCache<Weather.Air> cache) {
         File f = file(ctx, airName(p.id));
-        Weather.Air a = Weather.parseAir(read(f));
-        LocalDateTime have = a == null || Double.isNaN(a.haze) ? null : a.time;
+        Weather.Air a = cache != null ? cache.get(f, "", Weather::parseAir) : Weather.parseAir(read(f));
+        LocalDateTime have = a == null || Double.isNaN(a.haze) ? null : airLocalTime(a);
         return Weather.hourlyDue(have, LocalDateTime.now(), AIR_MINUTE, now - f.lastModified(), HOURLY_RETRY_MS);
     }
 
@@ -510,14 +520,14 @@ final class WeatherPanel {
         File f = file(ctx, forecastName(p.id));
         if (now - f.lastModified() > FORECAST_EVERY_MS
                 || Weather.parseForecast(read(f), p.id, LocalDate.now()) == null) {
-            deleteOthers(ctx, "forecast-", f.getName());
             fetchTo(ctx, BMKG + "?adm4=" + p.id, f.getName());
+            if (f.isFile()) deleteOthers(ctx, "forecast-", f.getName());
         }
-        if (airDue(ctx, p, now)) {
+        if (!Double.isNaN(p.lat) && !Double.isNaN(p.lon) && airDue(ctx, p, now, null)) {
             File a = file(ctx, airName(p.id));
-            deleteOthers(ctx, "air-", a.getName());
             fetchTo(ctx, AIR + String.format(Locale.ROOT, "&latitude=%.4f&longitude=%.4f", p.lat, p.lon),
                     a.getName());
+            if (a.isFile()) deleteOthers(ctx, "air-", a.getName());
         }
     }
 

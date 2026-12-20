@@ -177,8 +177,8 @@ final class GlobeView extends GLSurfaceView {
         double[] home = Globe.zonePlace(LauncherSettings.zone(ctx));
         homeLat = home[0];
         homeLon = home[1];
-        double degrees = Math.toDegrees(Math.acos(dot3(Globe.vector(homeLat, homeLon),
-                Globe.vector(Globe.MAKKAH_LAT, Globe.MAKKAH_LON))));
+        double dot = dot3(Globe.vector(homeLat, homeLon), Globe.vector(Globe.MAKKAH_LAT, Globe.MAKKAH_LON));
+        double degrees = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, dot))));
         // A dot every 1.2° (about 130 km) along the way to Makkah.
         qibla = Globe.greatCircle(homeLat, homeLon, Globe.MAKKAH_LAT, Globe.MAKKAH_LON, (int) Math.max(2, degrees / 1.2));
         startFrom = facing(homeLat, homeLon, System.currentTimeMillis());

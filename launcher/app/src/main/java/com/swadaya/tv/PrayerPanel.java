@@ -239,8 +239,9 @@ final class PrayerPanel {
         } else {
             next = 0;
             JSONObject tomorrow = entryFor(today.plusDays(1));
-            LocalTime fajr = tomorrow != null ? parse(tomorrow.optString(KEYS[0])) : t[0];
-            if (subuhOffset && fajr != null) fajr = fajr.plusMinutes(8);
+            LocalTime fajr = tomorrow != null ? parse(tomorrow.optString(KEYS[0])) : null;
+            if (tomorrow != null && subuhOffset && fajr != null) fajr = fajr.plusMinutes(8);
+            if (fajr == null) fajr = t[0]; // t[0] already includes subuhOffset when enabled
             target = fajr == null ? null : today.plusDays(1).atTime(fajr);
         }
         for (int i = 0; i < KEYS.length; i++) {
@@ -275,13 +276,24 @@ final class PrayerPanel {
         if (month == null || !YearMonth.from(date).equals(monthKey)) return null;
         for (int i = 0; i < month.length(); i++) {
             JSONObject o = month.optJSONObject(i);
-            String d = o == null ? "" : o.optString("date"); // e.g. "20-10-2026"
-            if (d.length() >= 2 && TextUtils.isDigitsOnly(d.substring(0, 2))
-                    && Integer.parseInt(d.substring(0, 2)) == date.getDayOfMonth()) {
-                return o;
-            }
+            String d = o == null ? "" : o.optString("date"); // e.g. "20-10-2026" or "1-10-2026"
+            if (matchesDay(d, date.getDayOfMonth())) return o;
         }
         return null;
+    }
+
+    /** True when an Aladhan DD-MM-YYYY or D-M-YYYY date string starts with {@code dayOfMonth}. */
+    static boolean matchesDay(String dateField, int dayOfMonth) {
+        if (dateField == null || dateField.isEmpty() || dayOfMonth < 1 || dayOfMonth > 31) return false;
+        int dash = dateField.indexOf('-');
+        String head = dash > 0 ? dateField.substring(0, dash)
+                : (dateField.length() >= 2 ? dateField.substring(0, 2) : dateField);
+        if (head.isEmpty() || head.length() > 2) return false;
+        for (int i = 0; i < head.length(); i++) {
+            char c = head.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return Integer.parseInt(head) == dayOfMonth;
     }
 
     private static LocalTime parse(String hms) {
@@ -292,9 +304,9 @@ final class PrayerPanel {
         }
     }
 
-    /** "1448-05-08" -> "8 Jamadilawal 1448H". */
     /** "1448-05-19" -> "19 Jumadil Awal 1448H". */
     static String hijri(String raw) {
+        if (raw == null) return "";
         String[] p = raw.split("-");
         if (p.length != 3) return raw;
         try {
@@ -326,8 +338,7 @@ final class PrayerPanel {
             for (int i = 0; i < month.length(); i++) {
                 JSONObject o = month.optJSONObject(i);
                 String d = o == null ? "" : o.optString("date"); // e.g. "20-10-2026"
-                if (d.length() >= 2 && TextUtils.isDigitsOnly(d.substring(0, 2))
-                        && Integer.parseInt(d.substring(0, 2)) == date.getDayOfMonth()) {
+                if (matchesDay(d, date.getDayOfMonth())) {
                     LocalTime[] t = new LocalTime[KEYS.length];
                     boolean subuhOffset = LauncherSettings.flag(ctx, LauncherSettings.PRAYER_SUBUH_OFFSET);
                     for (int k = 0; k < KEYS.length; k++) {
@@ -356,8 +367,7 @@ final class PrayerPanel {
             for (int i = 0; i < month.length(); i++) {
                 JSONObject o = month.optJSONObject(i);
                 String d = o == null ? "" : o.optString("date");
-                if (d.length() >= 2 && TextUtils.isDigitsOnly(d.substring(0, 2))
-                        && Integer.parseInt(d.substring(0, 2)) == date.getDayOfMonth()) {
+                if (matchesDay(d, date.getDayOfMonth())) {
                     String h = o.optString("hijri");
                     return h.isEmpty() ? null : hijri(h);
                 }
@@ -415,7 +425,9 @@ final class PrayerPanel {
                         JSONObject greg = dateObj.optJSONObject("gregorian");
                         JSONObject hijri = dateObj.optJSONObject("hijri");
                         JSONObject entry = new JSONObject();
-                        String day = greg != null ? greg.optString("day") : String.valueOf(i + 1);
+                        String day = greg != null && !greg.optString("day").isEmpty()
+                                ? greg.optString("day")
+                                : String.format(java.util.Locale.ROOT, "%02d", i + 1);
                         entry.put("date", day + "-" + ym.getMonthValue() + "-" + ym.getYear());
                         String[] ks = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
                         for (int k = 0; k < KEYS.length; k++) {
@@ -458,11 +470,24 @@ final class PrayerPanel {
     }
 
     private void writeCache(String z, YearMonth ym, JSONArray arr) throws IOException {
-        File[] old = ctx.getFilesDir().listFiles((d, n) -> n.startsWith("prayer-"));
-        if (old != null) for (File f : old) f.delete();
-        try (FileOutputStream out = new FileOutputStream(cacheFile(z, ym))) {
+        File target = cacheFile(z, ym);
+        File tmp = new File(ctx.getFilesDir(), target.getName() + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(arr.toString().getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            throw e;
         }
+        if (!tmp.renameTo(target)) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            throw new IOException("couldn't replace prayer cache");
+        }
+        File[] old = ctx.getFilesDir().listFiles((d, n) -> n.startsWith("prayer-") && !n.equals(target.getName()));
+        if (old != null) for (File f : old) //noinspection ResultOfMethodCallIgnored
+            f.delete();
     }
 
     // ---------------------------------------------------------------- helpers

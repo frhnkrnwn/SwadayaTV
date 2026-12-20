@@ -92,9 +92,21 @@ final class AppManager {
         byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
         for (File f : new File[] {log(ctx), sharedLog(ctx)}) {
             if (f == null) continue;
-            try (FileOutputStream out = new FileOutputStream(f)) {
-                out.write(bytes);
+            File tmp = new File(f.getPath() + ".tmp");
+            try {
+                File parent = f.getParentFile();
+                if (parent != null && !parent.isDirectory()) parent.mkdirs();
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    out.write(bytes);
+                    out.getFD().sync();
+                }
+                if (!tmp.renameTo(f)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
             } catch (Exception ignored) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
             }
         }
     }

@@ -364,6 +364,7 @@ final class SoccerPanel {
             render(r2);
         } else {
             jadwalkanSegar();
+            jadwalkanLive();
         }
     }
 

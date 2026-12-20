@@ -43,45 +43,54 @@ final class TrafficGeo implements AutoCloseable {
 
     private static void build(File file) throws Exception {
         File tmp = new File(file.getPath() + ".tmp");
-        // SQLite keeps the index on disk; don't load multi-megabyte IP lists into the Java heap.
-        SQLiteDatabase out = SQLiteDatabase.openOrCreateDatabase(tmp, null);
+        boolean done = false;
         try {
-            out.execSQL("DROP TABLE IF EXISTS ranges");
-            out.execSQL("CREATE TABLE ranges(f INTEGER,s TEXT,e TEXT,c TEXT,PRIMARY KEY(f,s)) WITHOUT ROWID");
-            out.beginTransaction();
-            try (SQLiteStatement insert = out.compileStatement("INSERT OR REPLACE INTO ranges VALUES(?,?,?,?)")) {
-                for (int family : new int[] {4, 6}) {
-                    TrafficMonitor.status = "Mengunduh data negara (IPv" + family + ")…";
-                    HttpURLConnection c = (HttpURLConnection) new URL(SOURCE + "server-country-ipv" + family + "-num.csv").openConnection();
-                    c.setConnectTimeout(15000); c.setReadTimeout(20000);
-                    try {
-                        if (c.getResponseCode() != 200) throw new java.io.IOException("basis data negara HTTP " + c.getResponseCode());
-                        int rows = 0;
-                        long size = 0;
-                        try (BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8), 32768)) {
-                            for (String line; (line = in.readLine()) != null;) {
-                                if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-                                size += line.length() + 1;
-                                if (size > 64L * 1024 * 1024 || line.length() > 256) throw new java.io.IOException("basis data negara terlalu besar");
-                                String[] p = line.split(",", -1);
-                                if (p.length != 3 || !p[2].matches("[A-Z]{2}")) continue;
-                                BigInteger start = new BigInteger(p[0]), end = new BigInteger(p[1]);
-                                int bits = family == 4 ? 32 : 128;
-                                if (start.signum() < 0 || end.compareTo(start) < 0 || end.bitLength() > bits) throw new java.io.IOException("rentang alamat IP tidak valid");
-                                insert.bindLong(1, family); insert.bindString(2, hex(start));
-                                insert.bindString(3, hex(end)); insert.bindString(4, p[2]); insert.executeInsert();
-                                rows++;
+            // SQLite keeps the index on disk; don't load multi-megabyte IP lists into the Java heap.
+            SQLiteDatabase out = SQLiteDatabase.openOrCreateDatabase(tmp, null);
+            try {
+                out.execSQL("DROP TABLE IF EXISTS ranges");
+                out.execSQL("CREATE TABLE ranges(f INTEGER,s TEXT,e TEXT,c TEXT,PRIMARY KEY(f,s)) WITHOUT ROWID");
+                out.beginTransaction();
+                try (SQLiteStatement insert = out.compileStatement("INSERT OR REPLACE INTO ranges VALUES(?,?,?,?)")) {
+                    for (int family : new int[] {4, 6}) {
+                        TrafficMonitor.status = "Mengunduh data negara (IPv" + family + ")…";
+                        HttpURLConnection c = (HttpURLConnection) new URL(SOURCE + "server-country-ipv" + family + "-num.csv").openConnection();
+                        c.setConnectTimeout(15000); c.setReadTimeout(20000);
+                        try {
+                            if (c.getResponseCode() != 200) throw new java.io.IOException("basis data negara HTTP " + c.getResponseCode());
+                            int rows = 0;
+                            long size = 0;
+                            try (BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8), 32768)) {
+                                for (String line; (line = in.readLine()) != null;) {
+                                    if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+                                    size += line.length() + 1;
+                                    if (size > 64L * 1024 * 1024 || line.length() > 256) throw new java.io.IOException("basis data negara terlalu besar");
+                                    String[] p = line.split(",", -1);
+                                    if (p.length != 3 || !p[2].matches("[A-Z]{2}")) continue;
+                                    BigInteger start = new BigInteger(p[0]), end = new BigInteger(p[1]);
+                                    int bits = family == 4 ? 32 : 128;
+                                    if (start.signum() < 0 || end.compareTo(start) < 0 || end.bitLength() > bits) throw new java.io.IOException("rentang alamat IP tidak valid");
+                                    insert.bindLong(1, family); insert.bindString(2, hex(start));
+                                    insert.bindString(3, hex(end)); insert.bindString(4, p[2]); insert.executeInsert();
+                                    rows++;
+                                }
                             }
-                        }
-                        if (rows < 1000) throw new java.io.IOException("basis data negara belum lengkap");
-                    } finally { c.disconnect(); }
-                }
-                out.setTransactionSuccessful();
-            } finally { out.endTransaction(); }
-        } finally { out.close(); }
-        if (!tmp.renameTo(file)) throw new java.io.IOException("gagal menyimpan basis data negara");
-        //noinspection ResultOfMethodCallIgnored
-        new File(tmp.getPath() + "-journal").delete(); // SQLite's leftover from building it
+                            if (rows < 1000) throw new java.io.IOException("basis data negara belum lengkap");
+                        } finally { c.disconnect(); }
+                    }
+                    out.setTransactionSuccessful();
+                } finally { out.endTransaction(); }
+            } finally { out.close(); }
+            if (!tmp.renameTo(file)) throw new java.io.IOException("gagal menyimpan basis data negara");
+            done = true;
+        } finally {
+            if (!done) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            }
+            //noinspection ResultOfMethodCallIgnored
+            new File(tmp.getPath() + "-journal").delete(); // SQLite's leftover from building it
+        }
     }
 
     private static String hex(BigInteger value) {

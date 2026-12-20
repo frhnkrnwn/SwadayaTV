@@ -54,6 +54,25 @@ public class LiveWallpapersTest {
     }
 
     @Test
+    public void parseDropsPathTraversalInIdFileOrThumb() {
+        String evil = "{\"versi\":1,\"video\":["
+                + "{\"id\":\"ok\",\"judul\":\"Aman\",\"file\":\"aman.mp4\",\"thumb\":\"../../evil.jpg\"},"
+                + "{\"id\":\"..\",\"judul\":\"DotDot\",\"file\":\"aman.mp4\",\"thumb\":\"\"},"
+                + "{\"id\":\"ok2\",\"judul\":\"Backslash\",\"file\":\"sub\\\\aman.mp4\",\"thumb\":\"\"},"
+                + "{\"id\":\"ok3\",\"judul\":\"ThumbSlash\",\"file\":\"aman.mp4\",\"thumb\":\"sub/t.jpg\"},"
+                + "{\"id\":\"aman\",\"judul\":\"Bersih\",\"file\":\"aman.mp4\",\"thumb\":\"aman.jpg\"}"
+                + "]}";
+        List<LiveWallpapers.Entry> parsed = LiveWallpapers.parseCatalog(evil);
+        assertEquals(1, parsed.size());
+        assertEquals("aman", parsed.get(0).id);
+        assertFalse(LiveWallpapers.safeFlatName(".."));
+        assertFalse(LiveWallpapers.safeFlatName("."));
+        assertFalse(LiveWallpapers.safeFlatName("../x.mp4"));
+        assertFalse(LiveWallpapers.safeFlatName("a\\b.mp4"));
+        assertTrue(LiveWallpapers.safeFlatName("liburan-keluarga.mp4"));
+    }
+
+    @Test
     public void entryFindsById() {
         List<LiveWallpapers.Entry> all = LiveWallpapers.parseCatalog(KATALOG);
         assertEquals("Laut Pagi", LiveWallpapers.entry(all, "laut-pagi").title);

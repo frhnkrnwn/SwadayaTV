@@ -40,12 +40,12 @@ abstract class SaverDream extends DreamService implements Saver.Host {
     @Override
     public void onDreamingStarted() {
         super.onDreamingStarted();
-        saver.start();
+        if (saver != null) saver.start();
     }
 
     @Override
     public void onDreamingStopped() {
-        saver.stop();
+        if (saver != null) saver.stop();
         super.onDreamingStopped();
     }
 

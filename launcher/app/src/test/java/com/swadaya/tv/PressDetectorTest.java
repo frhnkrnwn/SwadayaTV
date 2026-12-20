@@ -94,4 +94,22 @@ public class PressDetectorTest {
         d.up(BLUE, 100, out);
         assertEquals(350, d.deadline());
     }
+
+    @Test public void delayedLooperTickDoesNotMergeSlowTapsOrDropLongPress() {
+        // Second tap arrives well after the 350ms double window without tick() running first.
+        d.down(BLUE, 0, out);
+        d.up(BLUE, 80, out);
+        d.down(BLUE, 600, out);
+        assertEquals(List.of(fire(BLUE, ButtonMap.SINGLE)), out);
+        out.clear();
+        d.up(BLUE, 680, out);
+        d.tick(1100, out);
+        assertEquals(List.of(fire(BLUE, ButtonMap.SINGLE)), out);
+
+        // Release arrives after the 600ms hold threshold before the scheduled tick runnable ran.
+        out.clear();
+        d.down(BLUE, 2000, out);
+        d.up(BLUE, 2700, out);
+        assertEquals(List.of(fire(BLUE, ButtonMap.LONG)), out);
+    }
 }

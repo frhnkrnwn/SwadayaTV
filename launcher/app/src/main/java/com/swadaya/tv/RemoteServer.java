@@ -93,7 +93,11 @@ final class RemoteServer {
                 socket = s;
                 while (running) {
                     Socket c = s.accept();
-                    pool.execute(() -> handle(c));
+                    try {
+                        pool.execute(() -> handle(c));
+                    } catch (java.util.concurrent.RejectedExecutionException e) {
+                        Http.closeQuietly(c);
+                    }
                 }
             } catch (IOException e) {
                 if (running) SystemClock.sleep(5000); // port busy or network change: retry
@@ -140,17 +144,14 @@ final class RemoteServer {
                 if (colon > 0) headers.put(line.substring(0, colon).trim().toLowerCase(Locale.ROOT), line.substring(colon + 1).trim());
             }
             String host = headers.get("host");
-            if (host == null || !host.matches(IP_HOST)) {
+            if (!RemoteWallpaperActivity.WebServer.isIpHost(host)) {
                 Http.json(out, 403, Http.err("Buka remote dengan alamat IP TV."));
                 c.close();
                 return;
             }
-            // A web page on another site can't drive the remote: its requests either don't carry the
-            // cookie (SameSite=Strict) or are flagged here. The IP-only Host check above already
-            // stops DNS rebinding.
-            String origin = headers.get("origin");
-            if ("cross-site".equals(headers.get("sec-fetch-site"))
-                    || (origin != null && !origin.matches("(?i)https?://" + IP_HOST))) {
+            // A web page on another site (or another port on this IP) can't drive the remote:
+            // Sec-Fetch-Site must be same-origin/none, and Origin must match http://<Host>.
+            if (!allowedBrowserRequest(host, headers.get("origin"), headers.get("sec-fetch-site"))) {
                 Http.json(out, 403, Http.err("Permintaan lintas situs tidak diizinkan."));
                 c.close();
                 return;
@@ -193,13 +194,19 @@ final class RemoteServer {
                 return;
             }
             byte[] body = new byte[(int) length];
-            for (int read = 0; read < length; ) {
+            int read = 0;
+            while (read < length) {
                 int n = in.read(body, read, (int) length - read);
                 if (n < 0) break;
                 read += n;
             }
-            // Downloads and screenshots are slow too: same separate pool.
-            if (path.equals("/api/files/raw") || path.equals("/api/screenshot")) {
+            if (read < length) {
+                c.close();
+                return;
+            }
+            // Downloads, screenshots, crests and wallpaper video-frame thumbs are slow: separate pool.
+            if (path.equals("/api/files/raw") || path.equals("/api/screenshot")
+                    || path.equals("/api/wallpaper/thumb") || path.equals("/api/crest")) {
                 final String m = method, p = path, ip = clientIp;
                 final Map<String, String> h = headers, qy = query;
                 final byte[] b = body;
@@ -222,16 +229,33 @@ final class RemoteServer {
 
     /** Runs a slow transfer on the IO pool, then closes the socket. */
     private void offload(Socket c, IoBody task) {
-        ioPool.execute(() -> {
-            try {
-                task.run();
-            } catch (IOException | RuntimeException | JSONException e) {
-                // A partial body may already be on the wire, so only log it.
-                Log.w(TAG, "transfer failed: " + e);
-            } finally {
-                Http.closeQuietly(c);
-            }
-        });
+        try {
+            ioPool.execute(() -> {
+                try {
+                    task.run();
+                } catch (IOException | RuntimeException | JSONException e) {
+                    // A partial body may already be on the wire, so only log it.
+                    Log.w(TAG, "transfer failed: " + e);
+                } finally {
+                    Http.closeQuietly(c);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            Http.closeQuietly(c);
+        }
+    }
+
+    /** True only when Fetch Metadata and Origin match this server's own plain-HTTP IP:port origin. */
+    static boolean allowedBrowserRequest(String host, String origin, String secFetchSite) {
+        if (!RemoteWallpaperActivity.WebServer.isIpHost(host)) return false;
+        if (secFetchSite != null && !secFetchSite.isEmpty()
+                && !"same-origin".equals(secFetchSite) && !"none".equals(secFetchSite)) {
+            return false;
+        }
+        if (origin != null && !origin.isEmpty()) {
+            return origin.equalsIgnoreCase("http://" + host.trim());
+        }
+        return true;
     }
 
     private interface IoBody {

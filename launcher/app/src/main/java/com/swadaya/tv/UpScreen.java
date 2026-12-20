@@ -205,6 +205,8 @@ final class UpScreen {
 
     /** Back to the hint when the screen is left. */
     void resetStatus() {
+        main.removeCallbacksAndMessages(null);
+        busy = false;
         status.setText(HINT);
         status.setTextColor(DIM);
         showHidden = false;
@@ -301,7 +303,7 @@ final class UpScreen {
     }
 
     private static String mb(long kb) {
-        return kb >= 1024 * 1024 ? String.format(Locale.US, "%.1f GB", kb / 1048576.0) : (kb / 1024) + " MB";
+        return kb >= 1024 * 1024 ? String.format(new java.util.Locale("id", "ID"), "%.1f GB", kb / 1048576.0) : (kb / 1024) + " MB";
     }
 
     private int px(float dps) {

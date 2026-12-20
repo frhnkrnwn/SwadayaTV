@@ -30,6 +30,7 @@ final class Grib {
     /** Every field in the file it can read; broken or unsupported messages are left out. */
     static List<Field> read(byte[] b) {
         List<Field> out = new ArrayList<>();
+        if (b == null) return out;
         int i = 0;
         while (i + 16 <= b.length) {
             if (b[i] != 'G' || b[i + 1] != 'R' || b[i + 2] != 'I' || b[i + 3] != 'B') {
@@ -54,20 +55,25 @@ final class Grib {
         boolean bitmap = false;
         int j = start + 16, end = start + total - 4;
         while (j + 5 <= end) {
-            int len = (int) u(b, j, 4), sec = b[j + 4] & 0xFF;
-            if (len < 5) break;
+            long rawLen = u(b, j, 4);
+            int sec = b[j + 4] & 0xFF;
+            if (rawLen < 5 || rawLen > end - j) break;
+            int len = (int) rawLen;
             if (sec == 3) {
-                if (u(b, j + 12, 2) != 0) return null; // only the regular lat/lon grid
+                if (len < 38 || u(b, j + 12, 2) != 0) return null; // only the regular lat/lon grid
                 nx = (int) u(b, j + 30, 4);
                 ny = (int) u(b, j + 34, 4);
             } else if (sec == 4) {
+                if (len < 11) return null;
                 category = b[j + 9] & 0xFF;
                 number = b[j + 10] & 0xFF;
             } else if (sec == 5) {
+                if (len < 20) return null;
                 npts = (int) u(b, j + 5, 4);
                 template5 = (int) u(b, j + 9, 2);
                 s5 = j;
             } else if (sec == 6) {
+                if (len < 6) return null;
                 bitmap = (b[j + 5] & 0xFF) != 255;
             } else if (sec == 7) {
                 s7 = j;
@@ -75,7 +81,9 @@ final class Grib {
             }
             j += len;
         }
-        if (s5 < 0 || s7 < 0 || bitmap || npts != nx * ny || npts == 0) return null;
+        long expected = (long) nx * (long) ny;
+        if (s5 < 0 || s7 < 0 || bitmap || nx <= 0 || ny <= 0 || expected != npts
+                || npts <= 0 || npts > 4_000_000) return null;
         float[] v;
         if (template5 == 3) v = complex(b, s5, s7 + 5, len7 - 5, npts);
         else if (template5 == 0) v = simple(b, s5, s7 + 5, npts);
@@ -96,17 +104,22 @@ final class Grib {
 
     /** Template 5.3: groups of values, each with its own reference and width, then undifferenced. */
     private static float[] complex(byte[] b, int s5, int data, int dataLen, int npts) {
+        if (s5 + 49 > b.length) throw new IllegalArgumentException("short section 5");
         float r = Float.intBitsToFloat((int) u(b, s5 + 11, 4));
         int e = signed(b, s5 + 15, 2), d = signed(b, s5 + 17, 2), nbits = b[s5 + 19] & 0xFF;
         int missing = b[s5 + 22] & 0xFF;
         if (missing != 0) throw new IllegalArgumentException("missing values not handled");
         int ng = (int) u(b, s5 + 31, 4);
+        if (ng < 0 || ng > npts) throw new IllegalArgumentException("invalid group count");
         int widthRef = b[s5 + 35] & 0xFF, widthBits = b[s5 + 36] & 0xFF;
         long lengthRef = u(b, s5 + 37, 4);
         int lengthInc = b[s5 + 41] & 0xFF;
         long lastLength = u(b, s5 + 42, 4);
         int lengthBits = b[s5 + 46] & 0xFF, order = b[s5 + 47] & 0xFF, extra = b[s5 + 48] & 0xFF;
         if (order < 1 || order > 2) throw new IllegalArgumentException("spatial differencing order " + order);
+        if (extra > 8 || data + extra * (order == 2 ? 3L : 2L) > b.length) {
+            throw new IllegalArgumentException("invalid extra bytes");
+        }
 
         int p = data;
         long ival1 = signed(b, p, extra), ival2 = 0;

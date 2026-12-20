@@ -52,8 +52,9 @@ final class RemoteApi {
     private final SecureRandom random = new SecureRandom();
     private final Map<String, byte[]> banners = new HashMap<>();
     private final Object shotLock = new Object();
+    private final Object appLock = new Object();
 
-    // App list cache (banner lookups), guarded by this.
+    // App list cache (banner lookups), guarded by appLock.
     private List<AppEntry> appCache;
     private int appCacheDock;
     private long appCacheAt;
@@ -75,7 +76,7 @@ final class RemoteApi {
         synchronized (banners) {
             banners.clear();
         }
-        synchronized (this) {
+        synchronized (appLock) {
             appCache = null;
         }
         settings.trim();
@@ -83,7 +84,8 @@ final class RemoteApi {
 
     /** Hides anything this API put over the TV. */
     void hide() {
-        overlay.hide();
+        overlay.destroy();
+        messages.destroy();
     }
 
     boolean authorised(String token) {
@@ -461,26 +463,28 @@ final class RemoteApi {
     // ---------------------------------------------------------------- actions
 
     /** Dock first (launcher order), then the rest most-used first, like the grid. */
-    private synchronized List<AppEntry> apps(boolean fresh) {
-        long now = SystemClock.elapsedRealtime();
-        if (fresh || appCache == null || now - appCacheAt > 30_000) {
-            List<AppEntry> all = AppRepository.load(ctx);
-            Map<String, AppEntry> byPkg = new HashMap<>();
-            for (AppEntry e : all) byPkg.put(e.pkg, e);
-            List<AppEntry> ordered = new ArrayList<>();
-            for (String pkg : DockConfig.load(ctx)) {
-                AppEntry e = byPkg.get(pkg);
-                if (e != null && !ordered.contains(e) && ordered.size() < DockConfig.size(ctx)) ordered.add(e);
+    private List<AppEntry> apps(boolean fresh) {
+        synchronized (appLock) {
+            long now = SystemClock.elapsedRealtime();
+            if (fresh || appCache == null || now - appCacheAt > 30_000) {
+                List<AppEntry> all = AppRepository.load(ctx);
+                Map<String, AppEntry> byPkg = new HashMap<>();
+                for (AppEntry e : all) byPkg.put(e.pkg, e);
+                List<AppEntry> ordered = new ArrayList<>();
+                for (String pkg : DockConfig.load(ctx)) {
+                    AppEntry e = byPkg.get(pkg);
+                    if (e != null && !ordered.contains(e) && ordered.size() < DockConfig.size(ctx)) ordered.add(e);
+                }
+                appCacheDock = ordered.size();
+                List<AppEntry> rest = new ArrayList<>(all);
+                rest.removeAll(ordered);
+                UsageScores.sort(rest, UsageScores.allTime(ctx)); // same order as the TV's grid
+                ordered.addAll(rest);
+                appCache = ordered;
+                appCacheAt = now;
             }
-            appCacheDock = ordered.size();
-            List<AppEntry> rest = new ArrayList<>(all);
-            rest.removeAll(ordered);
-            UsageScores.sort(rest, UsageScores.allTime(ctx)); // same order as the TV's grid
-            ordered.addAll(rest);
-            appCache = ordered;
-            appCacheAt = now;
+            return appCache;
         }
-        return appCache;
     }
 
     private AppEntry find(String pkg) {
@@ -510,7 +514,7 @@ final class RemoteApi {
             for (String p : saved) if (known.contains(p) && shownBefore.size() < max && !shownBefore.contains(p)) shownBefore.add(p);
             pkgs = DockConfig.keepHidden(pkgs, saved, shownBefore, known);
             if (!DockConfig.save(ctx, pkgs)) return new Object[] {500, Http.err("Tidak bisa menyimpan dock.")};
-            synchronized (this) {
+            synchronized (appLock) {
                 appCache = null;
             }
             return new Object[] {200, Http.ok()};
@@ -521,9 +525,10 @@ final class RemoteApi {
 
     private JSONObject appsJson() {
         JSONArray arr = new JSONArray();
-        List<AppEntry> list = apps(true);
+        List<AppEntry> list;
         int dock;
-        synchronized (this) {
+        synchronized (appLock) {
+            list = apps(true);
             dock = appCacheDock;
         }
         for (int i = 0; i < list.size(); i++) {
@@ -673,8 +678,9 @@ final class RemoteApi {
             return new Object[] {400, Http.err("Hanya tautan web (http atau https) yang bisa dibuka.")};
         }
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
-        String app = host.endsWith("youtube.com") || host.equals("youtu.be") ? "com.google.android.youtube.tv"
-                : host.endsWith("netflix.com") ? "com.netflix.ninja" : null;
+        boolean yt = host.equals("youtube.com") || host.endsWith(".youtube.com") || host.equals("youtu.be");
+        boolean nf = host.equals("netflix.com") || host.endsWith(".netflix.com");
+        String app = yt ? "com.google.android.youtube.tv" : nf ? "com.netflix.ninja" : null;
         Intent view = new Intent(Intent.ACTION_VIEW, uri);
         if (app != null) {
             Object[] r = start(new Intent(view).setPackage(app));
@@ -753,20 +759,25 @@ final class RemoteApi {
         }
         byte[] png = null;
         synchronized (shotLock) {
-            java.io.File f = new java.io.File(android.os.Environment.getExternalStorageDirectory(), ".tvhome-screenshot.png");
+            java.io.File dir = ctx.getExternalCacheDir();
+            if (dir == null) dir = android.os.Environment.getExternalStorageDirectory();
+            java.io.File f = new java.io.File(dir, ".tvhome-screenshot.png");
             f.delete();
-            AdbKeys.Hid h = adbKeys.shell("timeout 15 screencap -p " + f.getPath());
-            if (h != null) {
-                try {
-                    while (h.stream.getSource().readUtf8Line() != null) { /* until screencap exits */ }
-                } catch (Exception ignored) {
-                } finally {
-                    adbKeys.stop(h);
+            try {
+                AdbKeys.Hid h = adbKeys.shell("timeout 15 screencap -p " + f.getPath());
+                if (h != null) {
+                    try {
+                        while (h.stream.getSource().readUtf8Line() != null) { /* until screencap exits */ }
+                    } catch (Exception ignored) {
+                    } finally {
+                        adbKeys.stop(h);
+                    }
+                    try {
+                        if (f.length() > 0) png = java.nio.file.Files.readAllBytes(f.toPath());
+                    } catch (IOException ignored) {
+                    }
                 }
-                try {
-                    if (f.length() > 0) png = java.nio.file.Files.readAllBytes(f.toPath());
-                } catch (IOException ignored) {
-                }
+            } finally {
                 f.delete();
             }
         }
@@ -873,21 +884,24 @@ final class RemoteApi {
                 if (RemoteAccessibilityService.global(AccessibilityService.GLOBAL_ACTION_HOME)) return new Object[] {200, Http.ok()};
                 return start(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));
             case "playpause":
-                media(am, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                if (am != null) media(am, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
                 return new Object[] {200, Http.ok()};
             case "next":
-                media(am, KeyEvent.KEYCODE_MEDIA_NEXT);
+                if (am != null) media(am, KeyEvent.KEYCODE_MEDIA_NEXT);
                 return new Object[] {200, Http.ok()};
             case "prev":
-                media(am, KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                if (am != null) media(am, KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                 return new Object[] {200, Http.ok()};
             case "volup":
+                if (am == null) return new Object[] {500, Http.err("Gagal mengatur volume.")};
                 am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
                 return new Object[] {200, volume(am)};
             case "voldown":
+                if (am == null) return new Object[] {500, Http.err("Gagal mengatur volume.")};
                 am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
                 return new Object[] {200, volume(am)};
             case "mute":
+                if (am == null) return new Object[] {500, Http.err("Gagal mengatur volume.")};
                 am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
                 return new Object[] {200, volume(am)};
             default:
@@ -930,6 +944,7 @@ final class RemoteApi {
         }
         try {
             AudioManager am = ctx.getSystemService(AudioManager.class);
+            if (am == null) return new Object[] {500, Http.err("Gagal mengatur volume.")};
             int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
             am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(0, Math.min(max, want)), 0);
             return new Object[] {200, Http.ok()};
@@ -994,6 +1009,7 @@ final class RemoteApi {
         }
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         bmp.compress(Bitmap.CompressFormat.PNG, 100, png);
+        bmp.recycle();
         return png.toByteArray();
     }
 

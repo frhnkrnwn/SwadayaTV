@@ -223,6 +223,7 @@
             android:name=".UpdateActivity"
             android:exported="false"
             android:excludeFromRecents="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"
             android:theme="@style/UpdateTheme" />
 
         <service android:name=".TrafficVpnService" android:exported="true"
@@ -264,6 +265,7 @@
             android:label="Wallpaper dari HP"
             android:exported="false"
             android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"
             android:theme="@style/HomeTheme" />
 
     </application>

@@ -111,11 +111,15 @@ final class ZoneDetect {
         LocationManager lm = ctx.getSystemService(LocationManager.class);
         boolean allowed = ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        if (lm == null || !allowed || !lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+        if (lm == null || !allowed) {
             main.post(() -> done.accept(null));
             return;
         }
         try {
+            if (!lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                main.post(() -> done.accept(null));
+                return;
+            }
             Location last = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
             if (last != null && System.currentTimeMillis() - last.getTime() < FRESH_MS) {
                 double[] here = {last.getLatitude(), last.getLongitude()};
@@ -125,9 +129,12 @@ final class ZoneDetect {
             boolean[] answered = {false};
             LocationListener once = new LocationListener() {
                 @Override public void onLocationChanged(Location l) {
-                    if (answered[0]) return;
+                    if (answered[0] || l == null) return;
                     answered[0] = true;
-                    lm.removeUpdates(this);
+                    try {
+                        lm.removeUpdates(this);
+                    } catch (RuntimeException ignored) {
+                    }
                     done.accept(new double[] {l.getLatitude(), l.getLongitude()});
                 }
 
@@ -141,7 +148,10 @@ final class ZoneDetect {
             main.postDelayed(() -> {
                 if (answered[0]) return;
                 answered[0] = true;
-                lm.removeUpdates(once);
+                try {
+                    lm.removeUpdates(once);
+                } catch (RuntimeException ignored) {
+                }
                 done.accept(null);
             }, WAIT_MS);
         } catch (RuntimeException e) { // SecurityException, a provider gone

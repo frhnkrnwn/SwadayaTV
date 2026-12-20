@@ -69,7 +69,7 @@ final class Http {
 
     static boolean post(String method, OutputStream out) throws IOException {
         if ("POST".equals(method)) return true;
-        json(out, 405, err("Use POST."));
+        json(out, 405, err("Gunakan POST."));
         return false;
     }
 
@@ -93,6 +93,7 @@ final class Http {
 
     static Map<String, String> parseQuery(String q) {
         Map<String, String> map = new HashMap<>();
+        if (q == null || q.isEmpty()) return map;
         for (String pair : q.split("&")) {
             if (pair.isEmpty()) continue;
             int eq = pair.indexOf('=');

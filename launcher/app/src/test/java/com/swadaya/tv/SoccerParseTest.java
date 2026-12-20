@@ -402,4 +402,38 @@ public class SoccerParseTest {
         assertTrue(r.qualColor != 0);
         assertEquals("2026-27 English Premier League", d.season);
     }
+
+    @Test
+    public void samaTimTidakBentrokAntarKlubSekotaAtauAwalanMirip() {
+        assertTrue(SoccerParse.samaTim("Chelsea", "Chelsea FC"));
+        assertTrue(SoccerParse.samaTim("Bournemouth", "AFC Bournemouth"));
+        assertTrue(SoccerParse.samaTim("Persib", "Persib Bandung"));
+        assertFalse(SoccerParse.samaTim("Milan", "Inter Milan"));
+        assertFalse(SoccerParse.samaTim("AC Milan", "Inter Milan"));
+        assertFalse(SoccerParse.samaTim("Persija Jakarta", "Persijap Jepara"));
+        assertFalse(SoccerParse.samaTim("Persija", "Persijap Jepara"));
+        assertFalse(SoccerParse.samaTim("Manchester City", "Manchester United"));
+        assertFalse(SoccerParse.samaTim("Sporting", "Sporting CP"));
+        assertFalse(SoccerParse.samaTim("Sporting CP", "Sporting Braga"));
+        assertFalse(SoccerParse.samaTim("", "Chelsea"));
+    }
+
+    @Test
+    public void statusEspnDiterjemahkanKeBahasaIndonesia() throws Exception {
+        SoccerParse.Data tunda = papan(papanEspn("1", "pre", "STATUS_POSTPONED", "Postponed", "", "0", "0"));
+        assertEquals(SoccerParse.ST_OFF, tunda.matches.get(0).state);
+        assertEquals("Ditunda", tunda.matches.get(0).detail);
+
+        SoccerParse.Data batal = papan(papanEspn("2", "post", "STATUS_CANCELED", "Canceled", "", "0", "0"));
+        assertEquals(SoccerParse.ST_OFF, batal.matches.get(0).state);
+        assertEquals("Dibatalkan", batal.matches.get(0).detail);
+
+        SoccerParse.Data babak1 = papan(papanEspn("3", "in", "STATUS_FIRST_HALF", "1st Half", "0'", "1", "0"));
+        assertEquals(SoccerParse.ST_LIVE, babak1.matches.get(0).state);
+        assertEquals("Babak 1", babak1.matches.get(0).detail);
+
+        SoccerParse.Data liveTanpaJam = papan(papanEspn("4", "in", "STATUS_IN_PROGRESS", "LIVE", "", "0", "0"));
+        assertEquals(SoccerParse.ST_LIVE, liveTanpaJam.matches.get(0).state);
+        assertEquals("", liveTanpaJam.matches.get(0).detail);
+    }
 }
