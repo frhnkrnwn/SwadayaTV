@@ -1,5 +1,6 @@
 package com.swadaya.app;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -11,6 +12,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -79,6 +82,8 @@ public class MainActivity extends Activity {
     private LinearLayout foundList, groupList, keptList, restoreList;
 
     private int currentStep = STEP_CONNECT;
+    private Object backCallback33;
+    private boolean backCallbackRegistered;
 
     private final Runnable connectWaitHint = () -> {
         if (connectProgress != null && connectProgress.getVisibility() == View.VISIBLE) {
@@ -193,6 +198,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        unregisterBackCallback33();
         ui.removeCallbacksAndMessages(null);
         RemoteActivity.sharedTv = null;
         tv.close();
@@ -333,11 +339,42 @@ public class MainActivity extends Activity {
         } else if (step == STEP_CLEAN) {
             renderCleanIntro();
         }
+        syncBackCallback33();
+    }
+
+    private void syncBackCallback33() {
+        if (Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        boolean needCustomBack = currentStep > STEP_CONNECT;
+        if (needCustomBack && !backCallbackRegistered) {
+            if (backCallback33 == null) {
+                backCallback33 = (OnBackInvokedCallback) () -> {
+                    if (currentStep > STEP_CONNECT) {
+                        showStep(currentStep - 1);
+                    }
+                };
+            }
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, (OnBackInvokedCallback) backCallback33);
+            backCallbackRegistered = true;
+        } else if (!needCustomBack && backCallbackRegistered) {
+            unregisterBackCallback33();
+        }
+    }
+
+    private void unregisterBackCallback33() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallbackRegistered && backCallback33 != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback33);
+            backCallbackRegistered = false;
+        }
     }
 
     @Override
+    @SuppressLint("GestureBackNavigation")
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (currentStep > STEP_CONNECT) {
+        if (Build.VERSION.SDK_INT < 33 && currentStep > STEP_CONNECT) {
             showStep(currentStep - 1);
             return;
         }
