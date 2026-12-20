@@ -1,13 +1,13 @@
 {
-  "versionName": "1.2.29",
-  "versionCode": 82,
-  "build": 82,
-  "tag": "v1.2.29-build82",
+  "versionName": "1.2.30",
+  "versionCode": 83,
+  "build": 83,
+  "tag": "v1.2.30-build83",
   "releaseDate": "2026-12-20",
   "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
   "apkName": "tvhome-latest.apk",
-  "apkSize": 935051,
-  "apkSha256": "10844d2629941afc4daf01aa5d7d9b16c3a8c980880c13909296cfc51c1e9cce",
-  "changelog": "Wajah baru SwadayaTV yang lebih segar, hangat, dan modern: kartu beranda, dock kaca apung, cincin fokus hangat yang lebih mulus tanpa alokasi per frame, ubin aplikasi berwarna kaya, ikon yang presisi di tengah, serta navigasi D-pad dua kolom yang alami. Perbaikan sinkronisasi Subuh (+8 mnt), efisiensi jaringan latar kartu Sepak Bola, dan seluruh antarmuka TV kini konsisten berbahasa Indonesia penuh tanpa mengubah data atau pengaturan tersimpan.",
+  "apkSize": 937471,
+  "apkSha256": "e77db000b2447a8fae0ae5f7a524aa7f5f585c75b01c6f44a0ec0e15a9a19092",
+  "changelog": "Penyempurnaan presisi tata letak beranda agar hitung mundur hari besar tidak pernah bersentuhan dengan kartu Salat, dock beranda kini bersih tanpa intipan baris aplikasi terpotong di tepi bawah, dan mode kartu ringkas saat dock terisi menjaga label fokus tetap lega serta terjemahan Doa tampil utuh dua baris. Pelokalan Bahasa Indonesia kini menyeluruh hingga Pengaturan TV, Penjaga layar, daftar wallpaper bawaan, Remote HP, dan zona waktu sepak bola (WIB/WITA/WIT), disertai optimasi thread latar serta cache JSON detail kartu.",
   "notesUrl": "https://frhnkrnwn.github.io/SwadayaTV/whats-new.html"
 }
