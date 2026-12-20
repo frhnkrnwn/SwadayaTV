@@ -31,9 +31,9 @@ final class ButtonMap {
     static final String[] ACTIONS = {DEFAULT, NONE, HOME, BACK, RECENTS, SETTINGS, WIFI, SOUND, APPS, HOME_SETTINGS,
             POWER_MENU, ASSISTANT, INPUTS, SCREENSAVER, SLEEP, QUICK_MENU, SCREENSHOT, MUTE, VOLUME_UP, VOLUME_DOWN,
             PLAY_PAUSE, NEXT, PREVIOUS, OVERLAY, NET_TRAFFIC};
-    private static final String[] ACTION_NAMES = {"Normal", "Tidak ada", "Home", "Kembali", "Aplikasi terakhir",
+    private static final String[] ACTION_NAMES = {"Normal", "Tidak ada", "Beranda", "Kembali", "Aplikasi terakhir",
             "Pengaturan Android", "Pengaturan Wi-Fi", "Pengaturan suara", "Pengaturan aplikasi", "Pengaturan SwadayaTV",
-            "Menu daya", "Asisten", "Masukan (HDMI, antena)", "Mulai screen saver", "Tidur", "Menu cepat",
+            "Menu daya", "Asisten", "Masukan (HDMI, antena)", "Mulai penjaga layar", "Tidur", "Menu cepat",
             "Ambil tangkapan layar", "Bisukan", "Volume naik", "Volume turun", "Putar / jeda", "Lagu berikutnya", "Lagu sebelumnya", "Overlay info aktif/nonaktif", "Lalu lintas jaringan aktif/nonaktif"};
 
     private ButtonMap() {}
@@ -128,7 +128,7 @@ final class ButtonMap {
             case KeyEvent.KEYCODE_DPAD_LEFT: return "Kiri";
             case KeyEvent.KEYCODE_DPAD_RIGHT: return "Kanan";
             case KeyEvent.KEYCODE_BACK: return "Kembali";
-            case KeyEvent.KEYCODE_HOME: return "Home";
+            case KeyEvent.KEYCODE_HOME: return "Beranda";
             case KeyEvent.KEYCODE_MENU: return "Menu";
             case KeyEvent.KEYCODE_TV_INPUT: return "Masukan";
             case KeyEvent.KEYCODE_PROG_RED: return "Merah";

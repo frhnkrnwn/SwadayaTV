@@ -66,8 +66,8 @@
     });
   }
 
-  var build = document.querySelector('[data-build]');
-  if (build && window.fetch) {
+  document.querySelectorAll('[data-build]').forEach(function (build) {
+    if (!window.fetch) return;
     fetch(build.getAttribute('data-build'), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (v) {
@@ -78,7 +78,20 @@
         fill(build, 'sha', v.apkSha256 || '');
       })
       .catch(function () { /* keep the static text */ });
-  }
+  });
+
+  document.querySelectorAll('[data-app]').forEach(function (appEl) {
+    if (!window.fetch) return;
+    fetch(appEl.getAttribute('data-app'), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (v) {
+        fill(appEl, 'app-version', v.versionName || '');
+        fill(appEl, 'app-date', v.releaseDate || '');
+        fill(appEl, 'app-size', kb(v.apkSize));
+        fill(appEl, 'app-sha', v.apkSha256 || '');
+      })
+      .catch(function () { /* keep the static text */ });
+  });
 
   var list = document.querySelector('[data-releases]');
   if (list && window.fetch) {

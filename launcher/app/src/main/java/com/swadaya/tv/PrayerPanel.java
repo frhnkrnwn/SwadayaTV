@@ -63,6 +63,8 @@ final class PrayerPanel {
     private final TextView[] names = new TextView[KEYS.length];
     private final ImageView[] icons = new ImageView[KEYS.length];
     private final ImageView headerIcon; // the next prayer's icon, beside "SALAT · zone"
+    private final LinearLayout prayerRow;
+    private boolean compact = false;
 
     private JSONArray month;
     private YearMonth monthKey;
@@ -93,7 +95,7 @@ final class PrayerPanel {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(22), px(22));
         mlp.setMarginEnd(px(7));
         header.addView(badge, mlp);
-        title = small("SALAT · " + WeatherPanel.zoneLabel(ctx, zone).toUpperCase(Locale.ROOT), DIM, 10.5f);
+        title = small("SALAT · " + WeatherPanel.zoneShortLabel(ctx, zone).toUpperCase(Locale.ROOT), DIM, 10.5f);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginEnd(px(6));
         header.addView(title, tlp);
@@ -109,20 +111,20 @@ final class PrayerPanel {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(header);
 
-        LinearLayout row = new LinearLayout(ctx);
+        prayerRow = new LinearLayout(ctx);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = px(8);
-        root.addView(row, rlp);
+        rlp.topMargin = px(6);
+        root.addView(prayerRow, rlp);
         for (int i = 0; i < KEYS.length; i++) {
             LinearLayout cell = new LinearLayout(ctx);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setPadding(px(4), px(6), px(4), px(6));
+            cell.setPadding(px(4), px(4), px(4), px(4));
             cells[i] = cell;
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (i > 0) clp.setMarginStart(px(3));
-            row.addView(cell, clp);
+            prayerRow.addView(cell, clp);
             times[i] = new TextView(ctx);
             times[i].setTextSize(16.5f);
             times[i].setTypeface(Fonts.outfit(ctx, 600));
@@ -150,6 +152,17 @@ final class PrayerPanel {
         }
     }
 
+    /** Ringkas metrik vertikal saat dock berisi aplikasi agar tidak pernah mendekati label dock. */
+    void setCompact(boolean c) {
+        if (compact == c) return;
+        compact = c;
+        LinearLayout.LayoutParams rlp = (LinearLayout.LayoutParams) prayerRow.getLayoutParams();
+        rlp.topMargin = px(compact ? 4 : 6);
+        prayerRow.setLayoutParams(rlp);
+        int vpad = px(compact ? 2.5f : 4f);
+        for (LinearLayout cell : cells) cell.setPadding(px(4), vpad, px(4), vpad);
+    }
+
     /** Called every minute (clock tick) and on resume. */
     void refresh() {
         hijriView.setVisibility(LauncherSettings.flag(ctx, LauncherSettings.SHOW_PRAYER)
@@ -169,7 +182,7 @@ final class PrayerPanel {
     void setZone(String z) {
         if (z.equals(zone)) return;
         zone = z;
-        title.setText("SALAT · " + WeatherPanel.zoneLabel(ctx, zone).toUpperCase(Locale.ROOT));
+        title.setText("SALAT · " + WeatherPanel.zoneShortLabel(ctx, zone).toUpperCase(Locale.ROOT));
         month = null;
         monthKey = null;
         fetching = false; // a fetch for the old zone is dropped when it lands

@@ -202,7 +202,7 @@ final class ButtonActions implements PressDetector.Buttons {
         Intent own = SaverActivity.intent(ctx, ScreenSaver.current(ctx));
         if (own != null) start(own);
         else toast(ScreenSaver.enabled(ctx) ? "TV ini memulai " + ScreenSaver.label(ctx, ScreenSaver.current(ctx))
-                + " hanya dengan sendirinya, saat tidak dipakai" : "Nyalakan screen saver dulu");
+                + " hanya dengan sendirinya, saat tidak dipakai" : "Nyalakan penjaga layar dulu");
     }
 
     /** Android's own screenshot (9+, the accessibility service): saved where the TV keeps them. */

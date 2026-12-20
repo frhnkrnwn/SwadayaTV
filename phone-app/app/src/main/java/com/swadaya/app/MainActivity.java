@@ -1,15 +1,20 @@
 package com.swadaya.app;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -30,11 +35,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Bersihkan TV dari HP: sambung lewat ADB, baca isi TV, tunjukkan rencananya, lalu nonaktifkan
- * aplikasi yang dipilih. Semua perubahan tercatat di HP dan bisa dipulihkan dari app ini.
+ * Pasang SwadayaTV & bersihkan TV dari HP: sambung lewat ADB Wi-Fi, baca isi TV, pasang launcher
+ * resmi terbaru, lalu nonaktifkan bloatware yang dipilih dengan aman. Semua perubahan memakai
+ * pm disable-user, tercatat di HP, dan 100% bisa dipulihkan kapan saja.
  */
 public class MainActivity extends Activity {
 
+    static final String SHARED_PREFS = "swadaya_prefs";
     private static final int REQ_APK = 41;
     private static final int STEP_CONNECT = 0;
     private static final int STEP_PLAN = 1;
@@ -61,11 +68,14 @@ public class MainActivity extends Activity {
         final List<CheckBox> itemChecks = new ArrayList<>();
     }
 
-    private TextView tvStatus, btnReconnect;
+    private TextView tvStatus, appVersionInfo, updateBannerText;
+    private View updateBanner;
     private TextView step0, step1, step2, step3;
     private View screenConnect, screenPlan, screenClean, screenRestore;
     private EditText host, port;
-    private Button btnFind, btnConnect, btnRemote, btnDownloadLauncher, btnInstallApk, btnClean, btnRefresh, btnCleanNow, btnGoRestore;
+    private Button btnReconnect, btnFind, btnConnect, btnRemote, btnCheckAppUpdate;
+    private Button btnDownloadLauncher, btnInstallApk, btnSelectRecommended, btnClean, btnRefresh;
+    private Button btnCleanNow, btnGoRestore;
     private Button btnEnableAll, btnExport;
     private ProgressBar connectProgress, cleanProgress;
     private TextView connectState, deviceInfo, planSummary, installState, keptTitle, cleanBody, cleanLog;
@@ -73,6 +83,14 @@ public class MainActivity extends Activity {
     private LinearLayout foundList, groupList, keptList, restoreList;
 
     private int currentStep = STEP_CONNECT;
+    private Object backCallback33;
+    private boolean backCallbackRegistered;
+
+    private final Runnable connectWaitHint = () -> {
+        if (connectProgress != null && connectProgress.getVisibility() == View.VISIBLE) {
+            showConnectMessage("Menunggu persetujuan di TV. Bila muncul jendela “Izinkan debugging USB?”, centang “Selalu izinkan” lalu tekan OK di remote TV.");
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,6 +101,10 @@ public class MainActivity extends Activity {
 
         tvStatus = findViewById(R.id.tvStatus);
         btnReconnect = findViewById(R.id.btnReconnect);
+        updateBanner = findViewById(R.id.updateBanner);
+        updateBannerText = findViewById(R.id.updateBannerText);
+        appVersionInfo = findViewById(R.id.appVersionInfo);
+        btnCheckAppUpdate = findViewById(R.id.btnCheckAppUpdate);
         step0 = findViewById(R.id.step0);
         step1 = findViewById(R.id.step1);
         step2 = findViewById(R.id.step2);
@@ -98,6 +120,7 @@ public class MainActivity extends Activity {
         btnRemote = findViewById(R.id.btnRemote);
         btnDownloadLauncher = findViewById(R.id.btnDownloadLauncher);
         btnInstallApk = findViewById(R.id.btnInstallApk);
+        btnSelectRecommended = findViewById(R.id.btnSelectRecommended);
         btnClean = findViewById(R.id.btnClean);
         btnRefresh = findViewById(R.id.btnRefresh);
         btnCleanNow = findViewById(R.id.btnCleanNow);
@@ -119,10 +142,8 @@ public class MainActivity extends Activity {
         keptList = findViewById(R.id.keptList);
         restoreList = findViewById(R.id.restoreList);
 
-        String saved = getPreferences(MODE_PRIVATE).getString("host", "");
-        if (!saved.isEmpty()) {
-            host.setText(saved);
-        }
+        loadSavedTarget();
+        renderOwnVersion();
 
         step0.setOnClickListener(v -> showStep(STEP_CONNECT));
         step1.setOnClickListener(v -> showStep(STEP_PLAN));
@@ -141,7 +162,9 @@ public class MainActivity extends Activity {
         });
         btnReconnect.setOnClickListener(v -> showStep(STEP_CONNECT));
         btnFind.setOnClickListener(v -> findTvs());
+        btnCheckAppUpdate.setOnClickListener(v -> checkOwnUpdate(true));
         btnRefresh.setOnClickListener(v -> analyse());
+        btnSelectRecommended.setOnClickListener(v -> selectRecommendedOnly());
         btnClean.setOnClickListener(v -> showStep(STEP_CLEAN));
         btnGoRestore.setOnClickListener(v -> showStep(STEP_RESTORE));
         btnCleanNow.setOnClickListener(v -> confirmClean());
@@ -151,13 +174,13 @@ public class MainActivity extends Activity {
         btnExport.setOnClickListener(v -> shareScript());
 
         showStep(STEP_CONNECT);
+        checkOwnUpdate(false);
 
         io.execute(() -> {
             try {
                 Catalog c = Catalog.load(this);
                 ui.post(() -> {
                     catalog = c;
-                    // A quick connection can land on Analisa before the lists are ready.
                     if (currentStep == STEP_PLAN && tv.connected() && plan == null) {
                         analyse();
                     }
@@ -169,15 +192,132 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        syncConnectionHeader();
+    }
+
+    @Override
     protected void onDestroy() {
-        super.onDestroy();
+        unregisterBackCallback33();
+        ui.removeCallbacksAndMessages(null);
+        RemoteActivity.sharedTv = null;
         tv.close();
         io.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void loadSavedTarget() {
+        SharedPreferences shared = getSharedPreferences(SHARED_PREFS, MODE_PRIVATE);
+        SharedPreferences legacy = getPreferences(MODE_PRIVATE);
+        String savedHost = shared.getString("host", "");
+        if (savedHost.isEmpty()) {
+            savedHost = legacy.getString("host", "");
+        }
+        int savedPort = shared.getInt("port", 5555);
+        if (!savedHost.isEmpty()) {
+            host.setText(savedHost);
+        }
+        port.setText(String.valueOf(savedPort > 0 ? savedPort : 5555));
+    }
+
+    private void saveTarget(String h, int p) {
+        getPreferences(MODE_PRIVATE).edit().putString("host", h).apply();
+        getSharedPreferences(SHARED_PREFS, MODE_PRIVATE).edit()
+                .putString("host", h)
+                .putInt("port", p)
+                .apply();
+    }
+
+    private void syncConnectionHeader() {
+        if (tv != null && tv.connected()) {
+            tvStatus.setText("Terhubung · " + tv.model + " · Android " + tv.androidVersion);
+            tvStatus.setTextColor(getColor(R.color.ok));
+            btnReconnect.setVisibility(View.VISIBLE);
+            if (!tv.host.isEmpty() && host.getText().toString().trim().isEmpty()) {
+                host.setText(tv.host);
+                port.setText(String.valueOf(tv.port));
+            }
+        } else {
+            tvStatus.setText("Belum tersambung ke TV");
+            tvStatus.setTextColor(getColor(R.color.muted));
+            btnReconnect.setVisibility(View.GONE);
+        }
+    }
+
+    // --------------------------------------------------------- self-update check
+
+    private Tv.AppVersion ownVersion() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? pi.getLongVersionCode() : pi.versionCode;
+            return new Tv.AppVersion(pi.versionName, code);
+        } catch (Throwable e) {
+            return new Tv.AppVersion("1.4.0", 5);
+        }
+    }
+
+    private void renderOwnVersion() {
+        Tv.AppVersion v = ownVersion();
+        appVersionInfo.setText("Swadaya App v" + v.name + " (build " + v.code + ")");
+    }
+
+    private void checkOwnUpdate(boolean manual) {
+        if (manual) {
+            btnCheckAppUpdate.setEnabled(false);
+            btnCheckAppUpdate.setText("Memeriksa…");
+        }
+        final Tv.AppVersion current = ownVersion();
+        io.execute(() -> {
+            try {
+                final AppUpdateCheck.Update upd = AppUpdateCheck.check(current.code, current.name);
+                ui.post(() -> {
+                    if (manual) {
+                        btnCheckAppUpdate.setEnabled(true);
+                        btnCheckAppUpdate.setText("Cek Pembaruan App");
+                    }
+                    if (upd != null) {
+                        String sizePart = upd.apkSize > 0
+                                ? " (" + LauncherApk.sizeText(upd.apkSize) + ")" : "";
+                        updateBannerText.setText("Pembaruan Swadaya App v" + upd.versionName
+                                + sizePart + " tersedia");
+                        updateBanner.setVisibility(View.VISIBLE);
+                        updateBanner.setOnClickListener(v -> openBrowser(upd.apkUrl));
+                        if (manual) {
+                            toast("Tersedia Swadaya App v" + upd.versionName + " — ketuk banner di atas untuk mengunduh.");
+                        }
+                    } else {
+                        updateBanner.setVisibility(View.GONE);
+                        if (manual) {
+                            toast("Swadaya App sudah memakai versi terbaru (v" + current.name + ").");
+                        }
+                    }
+                });
+            } catch (Throwable e) {
+                ui.post(() -> {
+                    if (manual) {
+                        btnCheckAppUpdate.setEnabled(true);
+                        btnCheckAppUpdate.setText("Cek Pembaruan App");
+                        toast("Belum bisa memeriksa pembaruan: periksa koneksi internet HP.");
+                    }
+                });
+            }
+        });
+    }
+
+    private void openBrowser(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Throwable e) {
+            toast("Buka di browser: " + url);
+        }
     }
 
     // ---------------------------------------------------------------- steps
 
     private void showStep(int step) {
+        hideKeyboard();
         currentStep = step;
         screenConnect.setVisibility(step == STEP_CONNECT ? View.VISIBLE : View.GONE);
         screenPlan.setVisibility(step == STEP_PLAN ? View.VISIBLE : View.GONE);
@@ -185,21 +325,58 @@ public class MainActivity extends Activity {
         screenRestore.setVisibility(step == STEP_RESTORE ? View.VISIBLE : View.GONE);
         TextView[] steps = {step0, step1, step2, step3};
         for (int i = 0; i < steps.length; i++) {
-            steps[i].setTextColor(getColor(i == step ? R.color.accent : R.color.muted));
-            steps[i].setTypeface(null, i == step ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            boolean active = i == step;
+            steps[i].setBackgroundResource(active ? R.drawable.bg_step_active : R.drawable.bg_step_idle);
+            steps[i].setTextColor(getColor(active ? R.color.accent_light : R.color.muted));
+            steps[i].setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
-        if (step == STEP_PLAN && tv.connected()) {
-            analyse();
+        if (step == STEP_PLAN) {
+            if (tv.connected()) {
+                analyse();
+            } else {
+                renderDisconnectedPlan();
+            }
         } else if (step == STEP_RESTORE) {
             loadRestore();
         } else if (step == STEP_CLEAN) {
             renderCleanIntro();
         }
+        syncBackCallback33();
+    }
+
+    private void syncBackCallback33() {
+        if (Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        boolean needCustomBack = currentStep > STEP_CONNECT;
+        if (needCustomBack && !backCallbackRegistered) {
+            if (backCallback33 == null) {
+                backCallback33 = (OnBackInvokedCallback) () -> {
+                    if (currentStep > STEP_CONNECT) {
+                        showStep(currentStep - 1);
+                    }
+                };
+            }
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, (OnBackInvokedCallback) backCallback33);
+            backCallbackRegistered = true;
+        } else if (!needCustomBack && backCallbackRegistered) {
+            unregisterBackCallback33();
+        }
+    }
+
+    private void unregisterBackCallback33() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallbackRegistered && backCallback33 != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback33);
+            backCallbackRegistered = false;
+        }
     }
 
     @Override
+    @SuppressLint("GestureBackNavigation")
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (currentStep > STEP_CONNECT) {
+        if (Build.VERSION.SDK_INT < 33 && currentStep > STEP_CONNECT) {
             showStep(currentStep - 1);
             return;
         }
@@ -208,50 +385,70 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------- connect
 
+    private void showConnectMessage(String msg) {
+        if (msg == null || msg.isEmpty()) {
+            connectState.setText("");
+            connectState.setVisibility(View.GONE);
+        } else {
+            connectState.setText(msg);
+            connectState.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void hideKeyboard() {
+        View focus = getCurrentFocus();
+        if (focus != null) {
+            focus.clearFocus();
+        }
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null && getWindow() != null) {
+            imm.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
+        }
+    }
+
     private void connect() {
         String h = host.getText().toString().trim();
         if (h.isEmpty()) {
-            toast("Isi IP TV dulu.");
+            toast("Isi alamat IP TV terlebih dulu.");
+            host.requestFocus();
             return;
         }
-        int p;
-        try {
-            p = Integer.parseInt(port.getText().toString().trim());
-        } catch (Exception e) {
-            p = 5555;
+        hideKeyboard();
+        int portNo = Tv.parsePort(port.getText().toString());
+        if (portNo < 0) {
+            toast("Port ADB harus berupa angka antara 1 sampai 65535 (umumnya 5555).");
+            port.requestFocus();
+            return;
         }
-        final int portNo = p;
+        ui.removeCallbacks(connectWaitHint);
         btnConnect.setEnabled(false);
         connectProgress.setVisibility(View.VISIBLE);
-        connectState.setText("Menyambungkan ke " + h + ":" + portNo + "…");
-        ui.postDelayed(() -> {
-            if (connectProgress.getVisibility() == View.VISIBLE) {
-                connectState.setText("Menunggu TV. Kalau TV menampilkan “Allow USB debugging?”, pilih Always allow lalu OK dengan remote.");
-            }
-        }, 9000);
+        showConnectMessage("Menyambungkan ke " + h + ":" + portNo + "…");
+        ui.postDelayed(connectWaitHint, 8000);
 
         io.execute(() -> {
             try {
                 tv.connect(h, portNo);
-                getPreferences(MODE_PRIVATE).edit().putString("host", h).apply();
+                saveTarget(h, portNo);
                 final String model = tv.model;
-                final String version = tv.androidVersion;
                 ui.post(() -> {
-                    tvStatus.setText(model + " · Android " + version);
-                    btnReconnect.setVisibility(View.VISIBLE);
+                    ui.removeCallbacks(connectWaitHint);
+                    syncConnectionHeader();
                     btnConnect.setEnabled(true);
                     connectProgress.setVisibility(View.GONE);
-                    connectState.setText("Tersambung ke " + model + ".");
-                    toast("Tersambung ke TV");
+                    showConnectMessage("Tersambung ke " + model + ".");
+                    toast("Tersambung ke " + model);
                     showStep(STEP_PLAN);
                 });
             } catch (Throwable e) {
                 final String why = explainConnect(e, portNo);
                 tv.close();
                 ui.post(() -> {
+                    ui.removeCallbacks(connectWaitHint);
+                    syncConnectionHeader();
                     btnConnect.setEnabled(true);
                     connectProgress.setVisibility(View.GONE);
-                    connectState.setText(why);
+                    showConnectMessage(why);
                 });
             }
         });
@@ -261,23 +458,27 @@ public class MainActivity extends Activity {
         String m = e.getMessage() == null ? e.toString() : e.getMessage();
         String low = m.toLowerCase();
         if (low.contains("refused") || low.contains("econnrefused")) {
-            return "Port " + portNo + " tertutup di TV. Nyalakan Network debugging / ADB over network di Developer options, lalu coba lagi.";
+            return "Port " + portNo + " tertutup di TV. Buka Opsi Pengembang di TV, nyalakan Debugging USB serta Debugging jaringan (ADB over network), lalu coba lagi.";
         }
         if (low.contains("timeout") || low.contains("timed out")) {
-            return "TV tidak menjawab. Pastikan HP dan TV di Wi-Fi yang sama, IP benar, dan debugging menyala.";
+            return "TV tidak merespons. Pastikan HP dan TV berada di jaringan Wi-Fi yang sama, alamat IP benar, dan layar TV menyala untuk menerima izin debugging.";
         }
         if (low.contains("auth") || low.contains("unable to authenticate")) {
-            return "TV menolak kunci HP. Di TV buka Developer options → Revoke USB debugging authorizations, lalu sambungkan lagi.";
+            return "Kunci ADB ditolak oleh TV. Di TV, buka Opsi Pengembang → Cabut otorisasi debugging USB (Revoke USB debugging authorizations), lalu sambungkan kembali.";
         }
         return "Gagal menyambung: " + m;
     }
 
     private void findTvs() {
+        hideKeyboard();
         btnFind.setEnabled(false);
+        btnFind.setText("Mencari…");
         foundList.removeAllViews();
         TextView searching = new TextView(this);
-        searching.setText("Mencari TV di Wi-Fi ini…");
+        searching.setText("Memindai perangkat Android TV di jaringan Wi-Fi ini…");
         searching.setTextColor(getColor(R.color.muted));
+        searching.setTextSize(13f);
+        searching.setPadding(8, 4, 8, 8);
         foundList.addView(searching);
         TvFinder.discover(this, new TvFinder.Listener() {
             @Override
@@ -294,7 +495,8 @@ public class MainActivity extends Activity {
                     row.setOnClickListener(v -> {
                         host.setText(hostAddr);
                         port.setText(String.valueOf(p));
-                        toast("Alamat TV dimasukkan");
+                        toast("Alamat TV dipilih — menyambungkan…");
+                        connect();
                     });
                     foundList.addView(row);
                 });
@@ -304,10 +506,15 @@ public class MainActivity extends Activity {
             public void onFinished() {
                 ui.post(() -> {
                     btnFind.setEnabled(true);
-                    if (foundList.getChildCount() == 0) {
+                    btnFind.setText("Cari TV");
+                    if (foundList.getChildCount() == 0
+                            || (foundList.getChildCount() == 1 && foundList.getChildAt(0) == searching)) {
+                        foundList.removeAllViews();
                         TextView none = new TextView(MainActivity.this);
-                        none.setText("Tidak ada TV yang mengumumkan ADB. Isi IP TV dengan tangan (Settings → Network di TV).");
+                        none.setText("Belum ada TV yang mengumumkan layanan ADB otomatis di Wi-Fi ini. Ketik alamat IPv4 TV secara manual (lihat Pengaturan → Jaringan & Internet di TV).");
                         none.setTextColor(getColor(R.color.muted));
+                        none.setTextSize(13f);
+                        none.setPadding(8, 4, 8, 8);
                         foundList.addView(none);
                     }
                 });
@@ -317,16 +524,46 @@ public class MainActivity extends Activity {
 
     // -------------------------------------------------------------- analyse
 
+    private void renderDisconnectedPlan() {
+        deviceInfo.setText("Belum tersambung ke TV");
+        planSummary.setText("Sambungkan HP ke TV pada langkah 1 (Sambung) agar aplikasi dapat membaca paket bawaan dan menyiapkan rencana yang aman.");
+        btnSelectRecommended.setEnabled(false);
+        btnClean.setEnabled(false);
+    }
+
+    /** True for conservative categories safe to pre-check; false for optional "extra" apps. */
+    static boolean isRecommendedGroup(String groupId) {
+        return !"extra".equals(groupId);
+    }
+
+    private void selectRecommendedOnly() {
+        if (plan == null) {
+            return;
+        }
+        selectedPkgs.clear();
+        for (Planner.Item item : plan.items) {
+            if (isRecommendedGroup(item.group)) {
+                selectedPkgs.add(item.pkg);
+            }
+        }
+        for (GroupUi gui : groupUis) {
+            syncGroupUi(gui);
+        }
+        updateSummary();
+        toast("Dipilih kategori yang disarankan (iklan, pelacakan, bloatware).");
+    }
+
     private void analyse() {
         if (!tv.connected()) {
-            showStep(STEP_CONNECT);
+            renderDisconnectedPlan();
             return;
         }
         if (catalog == null) {
-            planSummary.setText("Daftar debloat belum siap, coba lagi sebentar.");
+            planSummary.setText("Katalog paket sedang dimuat, tunggu sebentar…");
             return;
         }
-        planSummary.setText("Membaca isi TV…");
+        btnSelectRecommended.setEnabled(false);
+        planSummary.setText("Membaca daftar aplikasi & pengaman Beranda di " + tv.model + "…");
         groupList.removeAllViews();
         keptList.removeAllViews();
         io.execute(() -> {
@@ -336,13 +573,17 @@ public class MainActivity extends Activity {
                 List<String> claims = tv.homeClaims();
                 String home = tv.homeOwner();
                 String keyboard = tv.keyboardPackage();
+                Tv.AppVersion swadayaVer = tvVersion();
                 Planner p = Planner.build(catalog, enabled, disabled, tv.brand, home, claims, keyboard);
                 ui.post(() -> {
                     plan = p;
+                    if (swadayaVer != null && installState.getText().length() == 0) {
+                        setInstallMessage("SwadayaTV terpasang di TV: v" + swadayaVer.text() + ".");
+                    }
                     renderPlan();
                 });
             } catch (Throwable e) {
-                ui.post(() -> planSummary.setText("Gagal membaca TV: " + e));
+                ui.post(() -> planSummary.setText("Gagal membaca isi TV: " + e.getMessage()));
             }
         });
     }
@@ -351,20 +592,22 @@ public class MainActivity extends Activity {
         if (plan == null) {
             return;
         }
-        deviceInfo.setText(tv.model + " · " + (tv.brand.isEmpty() ? "Android TV" : tv.brand)
+        btnSelectRecommended.setEnabled(!plan.items.isEmpty());
+        btnClean.setEnabled(true);
+        deviceInfo.setText(tv.model + " · " + (tv.brandDisplay.isEmpty() ? "Android TV" : tv.brandDisplay)
                 + " · Android " + tv.androidVersion);
 
-        // Pilihan per aplikasi: yang baru pertama kali muncul langsung terpilih (bawaan sama
-        // seperti dulu, semua kategori tercentang); pilihan lama untuk aplikasi yang masih ada
-        // dipertahankan; aplikasi yang sudah tidak ada di rencana dibuang dari pilihan.
+        // Non-destructive defaults: new items in conservative categories (ads, tracking, bloat)
+        // start checked; optional extras (voice assistant, YouTube Music/Kids, Prime Video) start
+        // unchecked so users never disable wanted extras accidentally.
         Set<String> current = new LinkedHashSet<>();
         for (Planner.Item i : plan.items) {
             current.add(i.pkg);
         }
         selectedPkgs.retainAll(current);
-        for (String pkg : current) {
-            if (seenPkgs.add(pkg)) {
-                selectedPkgs.add(pkg);
+        for (Planner.Item item : plan.items) {
+            if (seenPkgs.add(item.pkg) && isRecommendedGroup(item.group)) {
+                selectedPkgs.add(item.pkg);
             }
         }
 
@@ -381,8 +624,14 @@ public class MainActivity extends Activity {
             View card = getLayoutInflater().inflate(R.layout.row_group_card, groupList, false);
             gui.groupCheck = card.findViewById(R.id.check);
             TextView name = card.findViewById(R.id.name);
+            TextView badge = card.findViewById(R.id.badge);
             gui.desc = card.findViewById(R.id.desc);
             name.setText(g.name);
+            boolean rec = isRecommendedGroup(g.id);
+            badge.setText(rec ? "Disarankan" : "Opsional");
+            badge.setBackgroundResource(rec ? R.drawable.bg_badge_rec : R.drawable.bg_badge_opt);
+            badge.setTextColor(getColor(rec ? R.color.ok : R.color.muted));
+            gui.groupCheck.setContentDescription("Pilih kategori " + g.name);
             gui.groupCheck.setOnClickListener(v -> {
                 boolean all = true;
                 for (Planner.Item i : gui.items) {
@@ -409,6 +658,7 @@ public class MainActivity extends Activity {
                 ((TextView) row.findViewById(R.id.name)).setText(item.name);
                 ((TextView) row.findViewById(R.id.pkg)).setText(item.pkg);
                 CheckBox itemCheck = row.findViewById(R.id.check);
+                itemCheck.setContentDescription("Pilih " + item.name);
                 gui.itemChecks.add(itemCheck);
                 itemCheck.setOnCheckedChangeListener((b, checked) -> {
                     if (syncingChecks) {
@@ -438,7 +688,7 @@ public class MainActivity extends Activity {
             ((TextView) row.findViewById(R.id.pkg)).setText(k.pkg + " · " + k.why);
             keptList.addView(row);
         }
-        keptTitle.setText("Dibiarkan (tidak disentuh) · " + plan.kept.size());
+        keptTitle.setText("Tetap Dijaga & Tidak Disentuh · " + plan.kept.size());
     }
 
     /** Refresh one category card (group tick, per-app ticks, "x dari y dipilih") from the model. */
@@ -455,7 +705,7 @@ public class MainActivity extends Activity {
             gui.itemChecks.get(idx).setChecked(selectedPkgs.contains(gui.items.get(idx).pkg));
         }
         syncingChecks = false;
-        gui.desc.setText(selected + " dari " + gui.items.size() + " aplikasi dipilih · " + gui.group.desc);
+        gui.desc.setText(selected + " dari " + gui.items.size() + " dipilih · " + gui.group.desc);
     }
 
     private void updateSummary() {
@@ -464,11 +714,11 @@ public class MainActivity extends Activity {
         }
         int count = plan.itemsForPkgs(selectedPkgs).size();
         if (plan.items.isEmpty()) {
-            planSummary.setText("Tidak ada yang perlu dimatikan. TV ini sudah bersih, atau semua yang dikenal sudah nonaktif.");
+            planSummary.setText("TV ini sudah bersih — tidak ada iklan atau bloatware aktif yang perlu dinonaktifkan.");
         } else if (count == 0) {
-            planSummary.setText("Tidak ada aplikasi yang dipilih. Centang minimal satu aplikasi untuk dinonaktifkan.");
+            planSummary.setText("Belum ada aplikasi yang dicentang. Pilih minimal satu aplikasi bila ingin menonaktifkan bloatware.");
         } else {
-            planSummary.setText(count + " aplikasi akan dinonaktifkan. Tidak ada yang di-uninstall, dan semuanya bisa dipulihkan.");
+            planSummary.setText(count + " aplikasi siap dinonaktifkan dengan aman (tanpa uninstall, 100% bisa dipulihkan).");
         }
     }
 
@@ -476,40 +726,39 @@ public class MainActivity extends Activity {
 
     private void renderCleanIntro() {
         if (plan == null || !tv.connected()) {
-            cleanBody.setText("Sambungkan ke TV dan baca isinya dulu di langkah Analisa.");
+            cleanBody.setText("Sambungkan HP ke TV pada langkah 1 dan tinjau rencana di langkah 2 (Analisa) sebelum membersihkan.");
             btnCleanNow.setEnabled(false);
             return;
         }
         List<Planner.Item> items = plan.itemsForPkgs(selectedPkgs);
         btnCleanNow.setEnabled(!items.isEmpty());
         StringBuilder sb = new StringBuilder();
-        sb.append(items.size()).append(" aplikasi akan dinonaktifkan untuk user 0 di ")
+        sb.append(items.size()).append(" aplikasi akan dinonaktifkan untuk pengguna utama (user 0) di ")
                 .append(tv.model).append(".\n\n");
         if (items.isEmpty()) {
-            sb.append("Tidak ada yang dipilih. Kembali ke Analisa dan pilih minimal satu aplikasi.");
+            sb.append("Belum ada aplikasi yang dipilih. Kembali ke langkah 2 (Analisa) untuk mencentang aplikasi yang ingin dimatikan.");
         } else {
-            sb.append("Yang tetap hidup: Wi-Fi, Play Store, Settings, keyboard, dan input TV. ")
-                    .append("Home bawaan hanya ikut dimatikan kalau SwadayaTV (atau launcher lain) ")
-                    .append("sudah terpasang dan siap menggantikannya.\n\n")
-                    .append("Setiap perubahan dicatat di HP ini, jadi bisa dipulihkan dari langkah 4.");
+            sb.append("Komponen penting tetap aman: Wi-Fi, Play Store, Pengaturan TV, keyboard aktif, dan masukan HDMI/TV. ")
+                    .append("Launcher bawaan hanya ikut dinonaktifkan bila SwadayaTV (atau launcher lain) sudah siap menggantikannya.\n\n")
+                    .append("Setiap perubahan dicatat di HP ini agar bisa diaktifkan kembali kapan saja dari langkah 4 (Pulihkan).");
         }
         cleanBody.setText(sb);
     }
 
     private void confirmClean() {
-        if (plan == null) {
+        if (plan == null || !tv.connected()) {
             return;
         }
         List<Planner.Item> items = plan.itemsForPkgs(selectedPkgs);
         if (items.isEmpty()) {
-            toast("Tidak ada yang dipilih.");
+            toast("Pilih minimal satu aplikasi di langkah Analisa.");
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Bersihkan " + tv.model + "?")
-                .setMessage(items.size() + " aplikasi akan dinonaktifkan. Tidak ada yang dihapus. Lanjutkan?")
+                .setTitle("Nonaktifkan " + items.size() + " aplikasi di " + tv.model + "?")
+                .setMessage("Semua perubahan memakai pm disable-user (tidak ada yang dihapus permanen) dan dapat dipulihkan dari aplikasi ini.")
                 .setNegativeButton("Batal", null)
-                .setPositiveButton("Bersihkan", (d, w) -> runClean(items))
+                .setPositiveButton("Nonaktifkan", (d, w) -> runClean(items))
                 .show();
     }
 
@@ -527,10 +776,10 @@ public class MainActivity extends Activity {
                     boolean ok = tv.disable(item.pkg);
                     if (ok) {
                         RestoreStore.add(this, item.pkg, item.name, tv.model);
-                        log("✓ " + item.pkg);
+                        log("✓ " + item.name + " (" + item.pkg + ")");
                     } else {
                         failed++;
-                        log("✗ " + item.pkg + " (ditolak TV)");
+                        log("✗ " + item.pkg + " (ditolak firmware TV)");
                     }
                 } catch (Throwable e) {
                     failed++;
@@ -545,28 +794,41 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 btnCleanNow.setEnabled(true);
                 log("");
-                log("Selesai: " + okCount + " dinonaktifkan, " + failedCount + " gagal.");
-                log("Buka langkah 4 (Pulihkan) kalau ada yang perlu dinyalakan lagi.");
-                analyse(); // the plan on the previous screen is stale now
+                log("Selesai: " + okCount + " aplikasi dinonaktifkan, " + failedCount + " gagal.");
+                log("Buka langkah 4 (Pulihkan) kapan saja bila ingin mengaktifkan kembali.");
+                analyse();
             });
         });
     }
 
     private void log(String line) {
-        ui.post(() -> {
-            cleanLog.append(line + "\n");
-        });
+        ui.post(() -> cleanLog.append(line + "\n"));
     }
 
     // -------------------------------------------------------------- restore
 
     private void loadRestore() {
         if (!tv.connected()) {
-            restoreInfo.setText("Sambungkan ke TV dulu di langkah 1.");
+            List<RestoreStore.Entry> saved = RestoreStore.all(this);
             restoreList.removeAllViews();
+            for (RestoreStore.Entry e : saved) {
+                View row = getLayoutInflater().inflate(R.layout.row_restore, restoreList, false);
+                String tvTag = e.tv.isEmpty() ? "" : " · " + e.tv;
+                ((TextView) row.findViewById(R.id.name)).setText(e.name + tvTag);
+                ((TextView) row.findViewById(R.id.pkg)).setText(e.pkg);
+                Button action = row.findViewById(R.id.action);
+                action.setEnabled(false);
+                action.setAlpha(0.55f);
+                restoreList.addView(row);
+            }
+            btnEnableAll.setEnabled(false);
+            btnExport.setEnabled(!saved.isEmpty());
+            restoreInfo.setText(saved.isEmpty()
+                    ? "Belum ada riwayat penonaktifan di HP ini. Sambungkan ke TV pada langkah 1 untuk mulai memeriksa TV."
+                    : saved.size() + " perubahan tersimpan di HP ini. Sambungkan ke TV untuk memulihkan langsung, atau bagikan skrip pemulihan di bawah.");
             return;
         }
-        restoreInfo.setText("Membaca daftar nonaktif di " + tv.model + "…");
+        restoreInfo.setText("Membaca status paket di " + tv.model + "…");
         io.execute(() -> {
             try {
                 List<String> disabled = tv.disabledPackages();
@@ -585,12 +847,13 @@ public class MainActivity extends Activity {
                         shown++;
                     }
                     restoreInfo.setText(shown == 0
-                            ? "Belum ada aplikasi yang dinonaktifkan lewat app ini di TV tersebut."
-                            : shown + " perubahan tercatat. Tekan Pulihkan pada satu baris, atau semua di bawah.");
+                            ? "Belum ada aplikasi yang dinonaktifkan lewat Swadaya App pada " + tv.model + "."
+                            : shown + " perubahan tercatat untuk " + tv.model + ". Ketuk Pulihkan pada satu baris atau pulihkan semuanya sekaligus.");
                     btnEnableAll.setEnabled(shown > 0);
+                    btnExport.setEnabled(shown > 0);
                 });
             } catch (Throwable e) {
-                ui.post(() -> restoreInfo.setText("Gagal membaca TV: " + e));
+                ui.post(() -> restoreInfo.setText("Gagal membaca TV: " + e.getMessage()));
             }
         });
     }
@@ -600,11 +863,11 @@ public class MainActivity extends Activity {
         io.execute(() -> {
             try {
                 if (!tv.enable(e.pkg)) {
-                    throw new Exception("TV menolak perintah enable");
+                    throw new Exception("TV menolak perintah pengaktifan");
                 }
                 RestoreStore.remove(this, e.pkg, tv.model);
                 ui.post(() -> {
-                    toast(e.name + " dinyalakan lagi");
+                    toast(e.name + " berhasil diaktifkan kembali");
                     loadRestore();
                 });
             } catch (Throwable ex) {
@@ -617,6 +880,10 @@ public class MainActivity extends Activity {
     }
 
     private void restoreAll() {
+        if (!tv.connected()) {
+            toast("Sambungkan ke TV terlebih dulu.");
+            return;
+        }
         List<RestoreStore.Entry> mine = RestoreStore.forTv(this, tv.model);
         if (mine.isEmpty()) {
             return;
@@ -640,7 +907,7 @@ public class MainActivity extends Activity {
             final int done = ok;
             final int left = failed;
             ui.post(() -> {
-                toast(left == 0 ? done + " aplikasi dipulihkan"
+                toast(left == 0 ? done + " aplikasi berhasil dipulihkan"
                         : done + " dipulihkan, " + left + " gagal");
                 loadRestore();
             });
@@ -648,7 +915,9 @@ public class MainActivity extends Activity {
     }
 
     private void shareScript() {
-        String script = RestoreStore.script(this, tv.host, tv.model);
+        String h = !tv.host.isEmpty() ? tv.host : host.getText().toString().trim();
+        int p = tv.connected() ? tv.port : Tv.parsePort(port.getText().toString());
+        String script = RestoreStore.script(this, h, p > 0 ? p : 5555, tv.model);
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
         i.putExtra(Intent.EXTRA_SUBJECT, "Skrip pemulihan Swadaya App");
@@ -658,36 +927,50 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------- launcher APK
 
-    /** Fetches the newest tvhome APK from this repository's Releases and installs it on the TV. */
+    private void setInstallMessage(String msg) {
+        if (msg == null || msg.isEmpty()) {
+            installState.setText("");
+            installState.setVisibility(View.GONE);
+        } else {
+            installState.setText(msg);
+            installState.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** Fetches the newest tvhome APK from the official site / Releases and installs it on the TV. */
     private void installLauncherFromReleases() {
         if (!tv.connected()) {
-            toast("Sambungkan ke TV dulu.");
+            toast("Sambungkan ke TV pada langkah 1 terlebih dulu.");
             return;
         }
         btnDownloadLauncher.setEnabled(false);
         btnInstallApk.setEnabled(false);
-        installState.setText("Mencari SwadayaTV terbaru di situs…");
+        setInstallMessage("Memeriksa rilis SwadayaTV terbaru…");
         io.execute(() -> {
             File apk = new File(getCacheDir(), "swadayatv-download.apk");
             try {
                 Tv.AppVersion onTv = tvVersion();
-                ui.post(() -> installState.setText((onTv == null
+                ui.post(() -> setInstallMessage((onTv == null
                         ? "SwadayaTV belum terpasang di TV."
-                        : "SwadayaTV di TV: " + onTv.text() + ".")
-                        + " Mencari versi terbaru…"));
+                        : "SwadayaTV di TV saat ini: " + onTv.text() + ".")
+                        + " Mengambil info rilis terbaru…"));
                 LauncherApk.Release release = LauncherApk.latest();
-                ui.post(() -> installState.setText("Mengunduh " + release.asset
-                        + " dari Releases (" + LauncherApk.sizeText(release.size) + ")…"));
+                ui.post(() -> setInstallMessage("Mengunduh " + release.asset
+                        + " (" + LauncherApk.sizeText(release.size) + ")…"));
                 LauncherApk.download(release, apk, percent -> ui.post(() ->
-                        installState.setText("Mengunduh " + release.asset + " · " + percent + "%")));
-                ui.post(() -> installState.setText("Memasang SwadayaTV "
-                        + (release.version.isEmpty() ? "" : release.version + " ") + "di TV…"));
+                        setInstallMessage("Mengunduh " + release.asset + " · " + percent + "%")));
+                ui.post(() -> setInstallMessage("Memasang SwadayaTV "
+                        + (release.version.isEmpty() ? "" : release.version + " ")
+                        + "& mengatur izin fitur di TV…"));
                 String done = installToTv(apk, true);
-                ui.post(() -> installState.setText(done));
+                ui.post(() -> {
+                    setInstallMessage(done);
+                    analyse(); // refresh Home-replacement protection immediately
+                });
             } catch (Throwable e) {
                 String why = e.getMessage() == null ? e.toString() : e.getMessage();
-                ui.post(() -> installState.setText("Gagal mengunduh/memasang: " + why
-                        + " Kalau server tidak bisa dihubungi, pakai tombol APK di HP."));
+                ui.post(() -> setInstallMessage("Gagal mengunduh/memasang: " + why
+                        + " Bila internet terbatas, gunakan tombol Pasang dari Berkas APK di HP."));
             } finally {
                 //noinspection ResultOfMethodCallIgnored
                 apk.delete();
@@ -700,37 +983,38 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Installs an APK on the TV, makes it Home, then compares the version now on the TV with the
-     * version inside the APK. Blocks; throws when the TV refuses the install.
+     * Installs SwadayaTV on the TV, grants its optional ADB permissions (Now Playing, Penjaga
+     * layar, Remote HP, Paling sering dipakai), sets it as Home, and compares versions.
      */
     private String installToTv(File apk, boolean fromReleases) throws Exception {
         Tv.AppVersion apkVersion = apkVersion(apk);
         Tv.AppVersion before = tvVersion();
         tv.installApk(apk);
+        tv.grantSwadayaPermissions();
         String home;
         try {
             tv.setSwadayaHome();
-            home = "SwadayaTV terpasang dan sudah jadi Home. Tekan Home di remote untuk mencobanya.";
+            home = "SwadayaTV berhasil dipasang, izin fitur telah diaktifkan, dan sudah dijadikan Beranda TV.";
         } catch (Throwable e) {
-            home = "SwadayaTV terpasang. Tekan Home di remote, pilih SwadayaTV, lalu Always.";
+            home = "SwadayaTV berhasil dipasang. Tekan tombol Beranda (Home) di remote TV, pilih SwadayaTV, lalu pilih Selalu.";
         }
         return home + "\n\n"
-                + versionReport(apkVersion, fromReleases ? "Rilis terbaru" : "APK ini", before, tvVersion());
+                + versionReport(apkVersion, fromReleases ? "Rilis terbaru" : "Berkas APK", before, tvVersion());
     }
 
     /** "TV vs. the APK just installed", in three short lines. */
     private String versionReport(Tv.AppVersion apk, String apkLabel, Tv.AppVersion before, Tv.AppVersion after) {
         if (after == null) {
             return "Versi SwadayaTV di TV tidak terbaca (paket " + Tv.SWADAYA_TV
-                    + " tidak ditemukan), jadi tidak bisa dibandingkan dengan rilis terbaru.";
+                    + " belum ditemukan).";
         }
         StringBuilder sb = new StringBuilder("SwadayaTV di TV: ").append(after.text());
         if (apk == null) {
-            return sb.append("\nVersi berkas APK tidak terbaca, jadi tidak bisa dibandingkan.").toString();
+            return sb.append("\nVersi berkas APK tidak terbaca.").toString();
         }
         sb.append('\n').append(apkLabel).append(": ").append(apk.text());
         if (!sameVersion(after, apk)) {
-            return sb.append("\nTV belum memakai versi terbaru. Coba tombol sekali lagi, atau pasang manual.").toString();
+            return sb.append("\nTV belum memakai versi berkas tersebut. Coba ulangi pemasangan.").toString();
         }
         sb.append("\nTV sudah memakai versi terbaru.");
         if (before != null && !sameVersion(before, after)) {
@@ -754,7 +1038,12 @@ public class MainActivity extends Activity {
     private Tv.AppVersion apkVersion(File apk) {
         try {
             PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
-            return info == null ? null : new Tv.AppVersion(info.versionName, info.versionCode);
+            if (info == null) {
+                return null;
+            }
+            long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? info.getLongVersionCode() : info.versionCode;
+            return new Tv.AppVersion(info.versionName, code);
         } catch (Throwable e) {
             return null;
         }
@@ -771,7 +1060,7 @@ public class MainActivity extends Activity {
 
     private void pickApk() {
         if (!tv.connected()) {
-            toast("Sambungkan ke TV dulu.");
+            toast("Sambungkan ke TV pada langkah 1 terlebih dulu.");
             return;
         }
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -780,7 +1069,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(i, REQ_APK);
         } catch (Throwable e) {
-            toast("Tidak ada aplikasi pemilih berkas.");
+            toast("Tidak ada aplikasi pemilih berkas di HP ini.");
         }
     }
 
@@ -791,36 +1080,38 @@ public class MainActivity extends Activity {
             return;
         }
         Uri uri = data.getData();
-        installState.setText("Menyalin APK…");
+        setInstallMessage("Menyalin berkas APK…");
+        btnDownloadLauncher.setEnabled(false);
         btnInstallApk.setEnabled(false);
         io.execute(() -> {
-            File apk = new File(getCacheDir(), "swadayatv.apk");
-            try (InputStream in = getContentResolver().openInputStream(uri);
-                 OutputStream out = new FileOutputStream(apk)) {
-                if (in == null) {
-                    throw new Exception("Berkas tidak bisa dibaca.");
-                }
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                }
-            } catch (Throwable e) {
-                ui.post(() -> {
-                    btnInstallApk.setEnabled(true);
-                    installState.setText("Gagal menyalin APK: " + e.getMessage());
-                });
-                return;
-            }
-
-            ui.post(() -> installState.setText("Memasang SwadayaTV di TV…"));
+            File apk = new File(getCacheDir(), "swadayatv-manual.apk");
             try {
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     OutputStream out = new FileOutputStream(apk)) {
+                    if (in == null) {
+                        throw new Exception("Berkas APK tidak bisa dibaca.");
+                    }
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                    }
+                }
+                ui.post(() -> setInstallMessage("Memasang berkas APK ke TV…"));
                 String msg = installToTv(apk, false);
-                ui.post(() -> installState.setText(msg));
+                ui.post(() -> {
+                    setInstallMessage(msg);
+                    analyse();
+                });
             } catch (Throwable e) {
-                ui.post(() -> installState.setText("Gagal memasang: " + e.getMessage()));
+                ui.post(() -> setInstallMessage("Gagal memasang APK: " + e.getMessage()));
             } finally {
-                ui.post(() -> btnInstallApk.setEnabled(true));
+                //noinspection ResultOfMethodCallIgnored
+                apk.delete();
+                ui.post(() -> {
+                    btnDownloadLauncher.setEnabled(true);
+                    btnInstallApk.setEnabled(true);
+                });
             }
         });
     }

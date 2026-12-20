@@ -10,15 +10,15 @@ Panduan langkah demi langkah (Bahasa Indonesia, untuk pemula): [docs/TUTORIAL_HP
 
 | 1 · Sambung | 2 · Analisa | 3 · Bersihkan | 4 · Pulihkan |
 |---|---|---|---|
-| Masukkan IP TV (atau tekan **Cari TV**), lalu **Sambungkan**. TV menanyakan “Allow USB debugging?” — pilih **Always allow**. | App membaca `pm list packages`, merek TV, Home yang aktif dan keyboard, lalu menampilkan rencana per kategori: iklan, pelacakan, aplikasi bawaan, tambahan pabrikan. | Pilih kategori, tekan **Bersihkan sekarang**. Setiap paket dimatikan dengan `pm disable-user --user 0` dan dicatat di HP. | Satu baris atau semua sekaligus. Skrip pemulihan juga bisa dibagikan sebagai teks. |
+| Masukkan IP TV (atau tekan **Cari TV**), lalu **Sambungkan**. TV menanyakan “Allow USB debugging?” — pilih **Always allow**. Tersedia juga pengecekan pembaruan app lewat `release/app.json`. | App membaca `pm list packages`, merek TV, Home yang aktif dan keyboard, menawarkan pemasangan launcher **SwadayaTV** terlebih dahulu, lalu menyusun rencana aman: kategori **Disarankan** (`ads`, `tracking`, `bloat`) dicentang bawaan, sedangkan **Opsional** (`extra` seperti asisten suara/Prime Video/YouTube Kids) tidak dicentang tanpa persetujuan pengguna. | Konfirmasi daftar aplikasi terpilih, lalu tekan **Nonaktifkan Aplikasi Terpilih**. Setiap paket dimatikan dengan `pm disable-user --user 0` dan dicatat di HP. | Bisa dibuka kapan saja (termasuk saat belum tersambung untuk melihat riwayat atau membagikan skrip `.sh`). Pulihkan satu baris atau semua sekaligus saat tersambung ke TV. |
 
-## Remote TV (sejak 1.1.0)
+## Remote SwadayaTV & Pengatur Dock (diperbarui di 1.4.0)
 
-Dari layar Sambung, tombol **Remote TV (D-pad + Suara)** membuka remote ala GERUAX yang memakai koneksi ADB yang sama:
+Dari layar Sambung, tombol **Buka Remote TV & Pengatur Dock** membuka remote bertema Warm Twilight yang memakai koneksi ADB yang sama:
 
-- **Remote** — tombol suara besar (**Tekan & Bicara**): bicara "buka Netflix" buat membuka aplikasi, atau frasa apa pun (mis. "lagu Meggy Z") jadi pencarian YouTube di TV. D-pad dengan tahan-untuk-ulang, plus Back, Home, Ketik (kirim teks ke TV), Menu, Power, Vol −/Mute/Vol +.
-- **Aplikasi** — daftar aplikasi ber-launcher di TV; ketuk buat membuka.
-- **Perangkat** — alamat IP/port ADB TV dan status sambungan, buat menyambung tanpa balik ke layar utama.
+- **Remote** — tombol suara besar (**Tekan & Bicara**): ucapkan `"buka Netflix"` untuk membuka aplikasi, `"beranda"` / `"kembali"`, atau frasa apa pun untuk pencarian YouTube otomatis di TV. D-pad dengan tahan-untuk-ulang, slider volume, ketik teks cepat, kontrol media, dan jalan pintas aplikasi favorit.
+- **Aplikasi & Dock** — mendeteksi aplikasi Android TV (`LEANBACK_LAUNCHER` maupun `LAUNCHER`) untuk dibuka langsung, sekaligus mengatur isi serta urutan aplikasi pada **Dock Beranda SwadayaTV** (`/sdcard/Android/data/com.swadaya.tv/files/dock.txt`) secara langsung dari HP.
+- **Perangkat** — pindai mDNS (**Cari TV**) atau masukkan alamat IP/port ADB TV dan lihat status sambungan tanpa perlu kembali ke layar utama.
 
 Suara memakai pengenalan suara bawaan Android di HP (izin mikrofon diminta saat pertama dipakai).
 
@@ -66,8 +66,10 @@ sekali, build rilis memakai kunci debug mesin setempat.
 
 | Berkas | Isi |
 |---|---|
-| `MainActivity.java` | Alur 4 langkah dan seluruh UI. |
-| `Tv.java` | Koneksi ADB (dadb), baca paket, disable/enable, install APK, baca versi terpasang. |
+| `MainActivity.java` | Alur 4 langkah, pemasangan launcher + izin ADB otomatis, dan seluruh UI utama. |
+| `RemoteActivity.java` | Remote D-pad + Suara, peluncur aplikasi Leanback/reguler, dan pengatur Dock Beranda SwadayaTV. |
+| `AppUpdateCheck.java` | Pemeriksa pembaruan Swadaya App non-intrusif dari `release/app.json` (membuka APK HTTPS resmi di browser). |
+| `Tv.java` | Koneksi ADB (`dadb`), baca paket, disable/enable, install APK + izin fitur SwadayaTV, baca/tulis `dock.txt`. |
 | `LauncherApk.java` | Mencari `tvhome-*.apk` di rilis terbaru GitHub dan mengunduhnya (ukuran + SHA-256 diperiksa). |
 | `Catalog.java` | Membaca `assets/bloat.json`. |
 | `Planner.java` | Menyusun rencana + daftar “dibiarkan” dan pengaman Home/keyboard. |

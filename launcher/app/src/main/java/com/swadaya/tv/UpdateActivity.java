@@ -147,8 +147,8 @@ public class UpdateActivity extends Activity {
             } finally {
                 c.disconnect();
             }
-            if (size > 0 && got != size) throw new IllegalStateException("the download was incomplete");
-            if (sha != null && !sha.equals(hex(md.digest()))) throw new IllegalStateException("the download was damaged");
+            if (size > 0 && got != size) throw new IllegalStateException("unduhan belum lengkap");
+            if (sha != null && !sha.equals(hex(md.digest()))) throw new IllegalStateException("berkas unduhan rusak");
             runOnUiThread(() -> show("Memasang…"));
             install(apk);
         } catch (Exception e) {

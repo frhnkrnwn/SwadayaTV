@@ -2,22 +2,33 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_screen"
+    android:fitsSystemWindows="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
     android:orientation="vertical">
 
+    <!-- Warm Twilight Brand Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="18dp"
-        android:paddingTop="14dp"
-        android:paddingRight="18dp"
-        android:paddingBottom="6dp">
+        android:paddingLeft="16dp"
+        android:paddingTop="12dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="8dp">
+
+        <ImageView
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_launcher" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginLeft="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -26,85 +37,163 @@
                 android:layout_height="wrap_content"
                 android:text="Swadaya App"
                 android:textColor="@color/text"
-                android:textSize="21sp"
+                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="Belum tersambung ke TV"
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <TextView
+        <Button
             android:id="@+id/btnReconnect"
+            style="@style/ButtonGhost"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_button_ghost"
-            android:paddingLeft="12dp"
-            android:paddingTop="8dp"
-            android:paddingRight="12dp"
-            android:paddingBottom="8dp"
-            android:text="Sambung"
-            android:textColor="@color/text"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:text="Ganti TV"
             android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- Non-intrusive OTA update banner (visible only when release/app.json offers a newer build) -->
+    <LinearLayout
+        android:id="@+id/updateBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="16dp"
+        android:layout_marginRight="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_update_banner"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingLeft="14dp"
+        android:paddingTop="10dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/updateBannerText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/accent_light"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="10dp"
+            android:text="Unduh ›"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 4-Step Responsive Pill Stepper (48dp+ touch targets, 2-line labels never clip on 320dp) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingLeft="10dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="6dp">
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:id="@+id/step0"
-            style="@style/Body"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_margin="3dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_step_active"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:text="1 · Sambung" />
+            android:lineSpacingExtra="1dp"
+            android:minHeight="50dp"
+            android:paddingLeft="4dp"
+            android:paddingTop="6dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="6dp"
+            android:text="1\nSambung"
+            android:textColor="@color/accent_light"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/step1"
-            style="@style/Body"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_margin="3dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_step_idle"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:text="2 · Analisa" />
+            android:lineSpacingExtra="1dp"
+            android:minHeight="50dp"
+            android:paddingLeft="4dp"
+            android:paddingTop="6dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="6dp"
+            android:text="2\nAnalisa"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/step2"
-            style="@style/Body"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_margin="3dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_step_idle"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:text="3 · Bersihkan" />
+            android:lineSpacingExtra="1dp"
+            android:minHeight="50dp"
+            android:paddingLeft="4dp"
+            android:paddingTop="6dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="6dp"
+            android:text="3\nBersihkan"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/step3"
-            style="@style/Body"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_margin="3dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_step_idle"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:text="4 · Pulihkan" />
+            android:lineSpacingExtra="1dp"
+            android:minHeight="50dp"
+            android:paddingLeft="4dp"
+            android:paddingTop="6dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="6dp"
+            android:text="4\nPulihkan"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <FrameLayout
@@ -112,10 +201,12 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
+        <!-- STEP 1: SAMBUNG -->
         <ScrollView
             android:id="@+id/screenConnect"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipToPadding="false"
             android:fillViewport="true">
 
             <LinearLayout
@@ -126,17 +217,18 @@
 
                 <TextView
                     style="@style/Title"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Bersihkan TV dari HP" />
+                    android:text="Pasang &amp; Bersihkan TV dari HP" />
 
                 <TextView
                     style="@style/Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Tanpa PC dan tanpa AI. Cukup HP ini dan TV di Wi-Fi yang sama. HP akan menyambung ke TV lewat ADB, membaca isinya, lalu menonaktifkan aplikasi yang dipilih. Tidak ada yang di-uninstall." />
+                    android:text="Tanpa PC dan tanpa risiko. Sambungkan HP ke Android TV / Google TV di Wi-Fi yang sama untuk memasang launcher SwadayaTV, menonaktifkan iklan &amp; bloatware, serta mengendalikan TV. Tidak ada yang di-uninstall." />
 
+                <!-- Connection Card -->
                 <LinearLayout
                     style="@style/Card"
                     android:layout_width="match_parent"
@@ -145,42 +237,76 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Label"
+                        style="@style/SectionTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Alamat IP TV" />
+                        android:text="SAMBUNGAN WI-FI (ADB)" />
 
-                    <EditText
-                        android:id="@+id/host"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_input"
-                        android:hint="192.168.1.50"
-                        android:inputType="textUri"
-                        android:maxLines="1"
-                        android:textColor="@color/text"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        style="@style/Label"
-                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Port ADB" />
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
 
-                    <EditText
-                        android:id="@+id/port"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_input"
-                        android:hint="5555"
-                        android:inputType="number"
-                        android:maxLines="1"
-                        android:text="5555"
-                        android:textColor="@color/text"
-                        android:textSize="16sp" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginRight="8dp"
+                            android:layout_weight="2.2"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/Label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:labelFor="@+id/host"
+                                android:text="Alamat IP TV" />
+
+                            <EditText
+                                android:id="@+id/host"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:background="@drawable/bg_input"
+                                android:hint="192.168.1.50"
+                                android:importantForAutofill="no"
+                                android:inputType="textUri"
+                                android:maxLines="1"
+                                android:minHeight="48dp"
+                                android:textColor="@color/text"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/Label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:labelFor="@+id/port"
+                                android:text="Port ADB" />
+
+                            <EditText
+                                android:id="@+id/port"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:background="@drawable/bg_input"
+                                android:hint="5555"
+                                android:importantForAutofill="no"
+                                android:inputType="number"
+                                android:maxLines="1"
+                                android:minHeight="48dp"
+                                android:text="5555"
+                                android:textColor="@color/text"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -193,7 +319,7 @@
                             style="@style/ButtonGhost"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginRight="5dp"
+                            android:layout_marginRight="6dp"
                             android:layout_weight="1"
                             android:text="Cari TV" />
 
@@ -202,25 +328,18 @@
                             style="@style/Button"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginLeft="5dp"
-                            android:layout_weight="1"
+                            android:layout_marginLeft="6dp"
+                            android:layout_weight="1.2"
                             android:text="Sambungkan" />
                     </LinearLayout>
 
-                    <Button
-                        android:id="@+id/btnRemote"
-                        style="@style/ButtonGhost"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="Remote TV (D-pad + Suara)" />
-
                     <ProgressBar
                         android:id="@+id/connectProgress"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
+                        android:indeterminateTint="@color/accent"
                         android:visibility="gone" />
 
                     <TextView
@@ -228,10 +347,12 @@
                         style="@style/Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="" />
+                        android:layout_marginTop="8dp"
+                        android:text=""
+                        android:visibility="gone" />
                 </LinearLayout>
 
+                <!-- Discovered TVs list -->
                 <LinearLayout
                     android:id="@+id/foundList"
                     android:layout_width="match_parent"
@@ -239,40 +360,106 @@
                     android:layout_marginTop="10dp"
                     android:orientation="vertical" />
 
+                <!-- Remote & Dock Editor Card -->
                 <LinearLayout
                     style="@style/Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/Label"
+                        style="@style/SectionTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Sekali saja: nyalakan debugging di TV" />
+                        android:text="KENDALI LANGSUNG" />
+
+                    <TextView
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="D-pad responsif, perintah suara Bahasa Indonesia, pencarian YouTube, dan pengatur aplikasi Dock SwadayaTV." />
+
+                    <Button
+                        android:id="@+id/btnRemote"
+                        style="@style/ButtonGhost"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Buka Remote TV &amp; Pengatur Dock" />
+                </LinearLayout>
+
+                <!-- One-time TV Setup Guide -->
+                <LinearLayout
+                    style="@style/Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="PERSIAPAN SEKALI SAJA DI TV" />
 
                     <TextView
                         style="@style/Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="1. Settings → About → klik Build 7× sampai muncul “You are now a developer”.\n2. Settings → System → Developer options → nyalakan USB debugging.\n3. Di menu yang sama nyalakan Network debugging (ADB over network) atau Wireless debugging.\n4. Catat IP TV: Settings → Network &amp; Internet (atau About) → IPv4 address.\n5. HP dan TV harus di Wi-Fi yang sama.\n\nSaat HP menyambung, TV menanyakan “Allow USB debugging?”. Pilih Always allow, lalu OK dengan remote." />
+                        android:text="1. Buka Pengaturan TV → Tentang (About) → tekan Build 7× sampai Opsi Pengembang aktif.\n2. Buka Opsi Pengembang (Developer options) → nyalakan Debugging USB.\n3. Nyalakan juga Debugging jaringan (ADB over network) di menu yang sama.\n4. Lihat alamat IPv4 TV di Pengaturan → Jaringan &amp; Internet.\n5. Saat pertama menyambung, centang “Selalu izinkan” di layar TV lalu tekan OK." />
 
                     <TextView
                         style="@style/Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="Kalau menu Network debugging tidak ada, TV hanya punya Wireless debugging dengan kode pairing: port 5555 harus dibuka sekali dari komputer. Panduan lengkap: docs/TUTORIAL_HP_TANPA_PC.md di repo." />
+                        android:layout_marginTop="8dp"
+                        android:text="Catatan: Bila TV hanya punya Debugging Nirkabel (kode pairing acak tanpa port 5555), aktifkan port 5555 sekali lewat perintah adb tcpip 5555."
+                        android:textColor="@color/subtle"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- App Version & Manual Update Check Row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp">
+
+                    <TextView
+                        android:id="@+id/appVersionInfo"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Swadaya App"
+                        android:textColor="@color/subtle"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/btnCheckAppUpdate"
+                        style="@style/ButtonGhost"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:paddingLeft="14dp"
+                        android:paddingRight="14dp"
+                        android:text="Cek Pembaruan App"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
+        <!-- STEP 2: ANALISA -->
         <ScrollView
             android:id="@+id/screenPlan"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipToPadding="false"
             android:fillViewport="true"
             android:visibility="gone">
 
@@ -282,6 +469,7 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <!-- TV Summary Card -->
                 <LinearLayout
                     style="@style/Card"
                     android:layout_width="match_parent"
@@ -289,11 +477,19 @@
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="PERANGKAT TV TERSAMBUNG" />
+
+                    <TextView
                         android:id="@+id/deviceInfo"
                         style="@style/Label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="TV" />
+                        android:layout_marginTop="4dp"
+                        android:text="Belum tersambung ke TV"
+                        android:textSize="16sp" />
 
                     <TextView
                         android:id="@+id/planSummary"
@@ -301,42 +497,37 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Membaca isi TV…" />
+                        android:text="Sambungkan ke TV pada langkah 1 untuk membaca daftar aplikasi dan menyusun rencana pembersihan yang aman." />
                 </LinearLayout>
 
-                <TextView
-                    style="@style/Label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:text="Yang akan dinonaktifkan" />
-
-                <LinearLayout
-                    android:id="@+id/groupList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="vertical" />
-
+                <!-- Install SwadayaTV Launcher Card (Placed first so Home replacement happens BEFORE debloat!) -->
                 <LinearLayout
                     style="@style/Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="14dp"
                     android:orientation="vertical">
+
+                    <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="LANGKAH PENTING · PASANG LAUNCHER" />
 
                     <TextView
                         style="@style/Label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Pasang SwadayaTV dulu (disarankan)" />
+                        android:layout_marginTop="4dp"
+                        android:text="Pasang SwadayaTV sebagai Beranda TV"
+                        android:textSize="16sp" />
 
                     <TextView
                         style="@style/Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Supaya TV tetap punya Home setelah launcher bawaan dimatikan. Tekan tombol di bawah: app mengambil APK SwadayaTV terbaru (tvhome-*.apk) langsung dari Releases repo ini, mengunduhnya ke HP, lalu memasangnya ke TV dan menjadikannya Home. Tidak perlu mengunduh atau memindahkan berkas sendiri." />
+                        android:text="Mengambil APK resmi terbaru, memverifikasi SHA-256, memasang ke TV, memberikan izin fitur (Now Playing, Penjaga layar, Remote HP), dan menjadikannya Beranda agar launcher bawaan aman dinonaktifkan." />
 
                     <Button
                         android:id="@+id/btnDownloadLauncher"
@@ -344,7 +535,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Unduh &amp; pasang SwadayaTV otomatis" />
+                        android:text="Unduh &amp; Pasang SwadayaTV Otomatis" />
 
                     <Button
                         android:id="@+id/btnInstallApk"
@@ -352,7 +543,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Pasang dari APK di HP (manual)" />
+                        android:text="Pasang dari Berkas APK di HP" />
 
                     <TextView
                         android:id="@+id/installState"
@@ -360,22 +551,58 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="" />
+                        android:text=""
+                        android:visibility="gone" />
                 </LinearLayout>
+
+                <!-- Selection Header + Quick Safe Preset Buttons -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/Label"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Rencana Penonaktifan"
+                        android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btnSelectRecommended"
+                        style="@style/ButtonGhost"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:paddingLeft="12dp"
+                        android:paddingRight="12dp"
+                        android:text="Rekomendasi Aman"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/groupList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
 
                 <TextView
                     android:id="@+id/keptTitle"
                     style="@style/Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:text="Dibiarkan (tidak disentuh)" />
+                    android:layout_marginTop="16dp"
+                    android:text="Tetap Dijaga &amp; Tidak Disentuh" />
 
                 <LinearLayout
                     android:id="@+id/keptList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical" />
 
                 <Button
@@ -384,7 +611,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:text="Lanjut: bersihkan TV" />
+                    android:text="Lanjut ke Langkah Bersihkan" />
 
                 <Button
                     android:id="@+id/btnRefresh"
@@ -392,14 +619,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Baca ulang TV" />
+                    android:text="Baca Ulang Isi TV" />
             </LinearLayout>
         </ScrollView>
 
+        <!-- STEP 3: BERSIHKAN -->
         <ScrollView
             android:id="@+id/screenClean"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipToPadding="false"
             android:fillViewport="true"
             android:visibility="gone">
 
@@ -413,56 +642,74 @@
                     style="@style/Title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Bersihkan TV" />
+                    android:text="Bersihkan Bloatware TV" />
 
-                <TextView
-                    android:id="@+id/cleanBody"
-                    style="@style/Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="" />
-
-                <Button
-                    android:id="@+id/btnCleanNow"
-                    style="@style/Button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="Bersihkan sekarang" />
-
-                <ProgressBar
-                    android:id="@+id/cleanProgress"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:max="100"
-                    android:progress="0" />
-
-                <TextView
-                    android:id="@+id/cleanLog"
+                <LinearLayout
+                    style="@style/Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:fontFamily="monospace"
-                    android:textColor="@color/muted"
-                    android:textSize="12sp" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="RINGKASAN TINDAKAN AMAN" />
+
+                    <TextView
+                        android:id="@+id/cleanBody"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="" />
+
+                    <Button
+                        android:id="@+id/btnCleanNow"
+                        style="@style/Button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="Nonaktifkan Aplikasi Terpilih" />
+
+                    <ProgressBar
+                        android:id="@+id/cleanProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="14dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressBackgroundTint="#28FFF3E4"
+                        android:progressTint="@color/accent" />
+
+                    <TextView
+                        android:id="@+id/cleanLog"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="monospace"
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/btnGoRestore"
                     style="@style/ButtonGhost"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="Buka Pulihkan" />
+                    android:layout_marginTop="14dp"
+                    android:text="Buka Riwayat &amp; Pemulihan" />
             </LinearLayout>
         </ScrollView>
 
+        <!-- STEP 4: PULIHKAN -->
         <ScrollView
             android:id="@+id/screenRestore"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipToPadding="false"
             android:fillViewport="true"
             android:visibility="gone">
 
@@ -476,21 +723,35 @@
                     style="@style/Title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pulihkan" />
+                    android:text="Pulihkan Aplikasi TV" />
 
-                <TextView
-                    android:id="@+id/restoreInfo"
-                    style="@style/Body"
+                <LinearLayout
+                    style="@style/Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Aplikasi yang dinonaktifkan lewat app ini di TV yang tersambung." />
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="RIWAYAT PENONAKTIFAN DI HP INI" />
+
+                    <TextView
+                        android:id="@+id/restoreInfo"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Semua aplikasi yang pernah dinonaktifkan lewat Swadaya App tercatat di sini." />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/restoreList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="12dp"
                     android:orientation="vertical" />
 
                 <Button
@@ -498,8 +759,8 @@
                     style="@style/Button"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="Pulihkan semua" />
+                    android:layout_marginTop="14dp"
+                    android:text="Pulihkan Semua Aplikasi" />
 
                 <Button
                     android:id="@+id/btnExport"
@@ -507,14 +768,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Bagikan skrip pemulihan" />
+                    android:text="Bagikan Skrip Pemulihan (.sh)" />
 
                 <TextView
                     style="@style/Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="Tidak ada yang dihapus. Setiap aplikasi yang dinonaktifkan bisa dinyalakan lagi dari sini, atau dari Settings → Apps di TV." />
+                    android:layout_marginTop="14dp"
+                    android:text="Tidak ada aplikasi yang dihapus permanen. Setiap aplikasi bisa diaktifkan kembali kapan saja dari layar ini atau lewat Pengaturan → Aplikasi di TV."
+                    android:textColor="@color/subtle"
+                    android:textSize="13sp" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>

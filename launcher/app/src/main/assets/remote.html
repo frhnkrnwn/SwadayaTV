@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="TV Remote">
+<meta name="apple-mobile-web-app-title" content="Remote SwadayaTV">
 <link rel="apple-touch-icon" href="/icon.png">
 <link rel="icon" href="/icon.png">
 <link rel="manifest" href="/manifest.json">
-<title>TV Remote</title>
+<title>Remote SwadayaTV</title>
 <style>
   @font-face { font-family: Outfit; src: url(/font) format("truetype"); font-weight: 100 900; }
   :root {
@@ -309,13 +309,16 @@
     display: flex; flex-direction: column; gap: 10px; }
   #sheet .panel .name { font-size: 14px; color: var(--dim); text-align: center; padding: 2px 8px 6px; word-break: break-all; }
   #sheet button { font-size: 17px; padding: 15px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
 </style>
 </head>
 <body>
 
 <section id="pair" class="hidden">
   <div>
-    <h1>TV Remote</h1>
+    <h1>Remote SwadayaTV</h1>
     <div class="sub">Pasangkan HP ini sekali saja. PIN 6 digit akan muncul di TV.</div>
   </div>
   <button id="showPin">Tampilkan PIN di TV</button>
@@ -360,7 +363,7 @@ l-448 0 -6 107 c-4 58 -7 141 -7 184 0 43 -4 80 -9 84 -5 3 -65 -41 -133 -97
   <div id="status" class="status"></div>
 
   <div class="tab" id="tab-remote">
-    <button id="voiceBtn" type="button">🎤&ensp;TEKAN & BICARA (VOICE)</button>
+    <button id="voiceBtn" type="button">🎤&ensp;TEKAN &amp; BICARA</button>
     <div id="voiceHeard"><svg viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:-2px;margin-right:5px"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.58v2.97h3.87c2.26-2.09 3.57-5.16 3.57-8.74z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.87-2.97c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.29v3.07A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.31A7.2 7.2 0 0 1 4.89 12c0-.8.14-1.58.38-2.31V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.07z"/><path fill="#EA4335" d="M12 4.73c1.76 0 3.34.61 4.58 1.8l3.44-3.44A11.98 11.98 0 0 0 12 0 12 12 0 0 0 1.29 6.62l3.98 3.07C6.22 6.84 8.87 4.73 12 4.73z"/></svg><span id="voiceHeardText">Suara: "—"</span></div>
     <div id="infoBar" class="card"><span id="infoMain">📺 —</span><span id="infoClock"></span></div>
     <div id="dpad" class="card">
@@ -375,7 +378,7 @@ l-448 0 -6 107 c-4 58 -7 141 -7 184 0 43 -4 80 -9 84 -5 3 -65 -41 -133 -97
       <button data-key="home">Beranda</button>
       <button id="ketikBtn" type="button">Ketik</button>
       <button data-key="menu">Menu</button>
-      <button id="powerBtn" type="button">Power</button>
+      <button id="powerBtn" type="button">Daya</button>
     </div>
     <div class="row">
       <button data-key="voldown" data-repeat>Vol −</button>
@@ -415,7 +418,7 @@ l-448 0 -6 107 c-4 58 -7 141 -7 184 0 43 -4 80 -9 84 -5 3 -65 -41 -133 -97
       <div class="card">
         <div class="card-h"><span id="prayerZone">Salat</span></div>
         <div class="big" id="prayerBig"></div>
-        <div class="kv" id="prayerTimes"><span class="empty">Loading…</span></div>
+        <div class="kv" id="prayerTimes"><span class="empty">Memuat…</span></div>
       </div>
       <div class="card">
         <div class="card-h"><span>Sistem</span></div>
@@ -576,18 +579,18 @@ $("confirm").onclick = async () => {
   } catch (e) { $("pairStatus").textContent = e.message; }
 };
 $("pin").addEventListener("input", () => { if ($("pin").value.length === 6) $("confirm").click(); });
-// A friendly starting name for this phone in the TV's list ("Calm Otter"): kept until it pairs,
+// A friendly starting name for this phone in the TV's list ("Kucing Cerah"): kept until it pairs,
 // so reloading the page doesn't change it. Typing over it is fine; an empty box lets the TV guess.
 (() => {
-  const ADJ = ["Blue", "Calm", "Swift", "Bright", "Quiet", "Lucky", "Brave", "Sunny", "Cosy", "Happy",
-    "Silver", "Golden", "Gentle", "Clever", "Merry", "Bold"];
-  const ANIMAL = ["Otter", "Falcon", "Panda", "Tiger", "Koala", "Dolphin", "Fox", "Owl", "Kitten",
-    "Turtle", "Rabbit", "Eagle", "Penguin", "Deer", "Robin", "Lynx"];
+  const ANIMAL = ["Kucing", "Elang", "Panda", "Harimau", "Koala", "Lumba", "Rubah", "Burung",
+    "Penyu", "Kelinci", "Garuda", "Penguin", "Rusa", "Kancil", "Berang", "Capung"];
+  const ADJ = ["Cerah", "Tenang", "Gesit", "Ramah", "Santai", "Ceria", "Tangkas", "Hangat",
+    "Nyaman", "Gembira", "Perak", "Emas", "Lembut", "Cerdas", "Riang", "Berani"];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   let name = "";
   try { name = localStorage.getItem("phoneName") || ""; } catch (e) {}
   if (!name) {
-    name = pick(ADJ) + " " + pick(ANIMAL);
+    name = pick(ANIMAL) + " " + pick(ADJ);
     try { localStorage.setItem("phoneName", name); } catch (e) {}
   }
   $("phoneName").value = name;
