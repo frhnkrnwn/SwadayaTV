@@ -6,4 +6,5 @@
 
 ## Records (newest first)
 
+- `docs/implementation-timeline/launcher-ui/2026-12-20-release-swadayatv-1-2-30-and-swadaya-app-1-4-0.md` — SwadayaTV v1.2.30 Home header/dock/compact layout precision & Bahasa Indonesia completion, Swadaya App v1.4.0 Warm Twilight overhaul (Leanback + live Dock editor, safe debloat presets, `release/app.json` update check), real TV + Phone CI emulator screenshot workflows, and synced bilingual landing pages.
 - `docs/implementation-timeline/launcher-ui/2026-12-20-overhaul-warm-twilight-launcher-and-landing-pages.md` — Warm Twilight Glass launcher overhaul (v1.2.29), `HomeFocusNav` 2D D-pad routing, Subuh offset sync, SoccerPanel visibility-gated polling, full Bahasa Indonesia TV UI, and responsive English/Indonesian landing pages.

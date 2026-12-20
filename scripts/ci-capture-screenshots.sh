@@ -250,14 +250,20 @@ PY
   sleep 0.4
   adb shell input keyevent KEYCODE_DPAD_CENTER
   sleep 1.2
-  # 3. Restart cleanly on Home (empty dock -> focus starts on TOP col 0 pillBell), exit Touch Mode via DPAD_UP,
-  #    then go Down x3 to SEPAK BOLA card -> OK -> CardDetailScreen -> Down to TIM FAVORIT -> cycle Right until Chelsea!
-  adb shell am force-stop "$PKG" || true
-  sleep 1.2
-  adb shell am start -W -n "$PKG/.MainActivity"
-  sleep 2.5
+  # 3. Close Settings completely back to Home WITHOUT force-stop (4 BACK presses unwind:
+  #    districtRows -> Zona picker -> Waktu salat rows -> sidebar -> Home on topIdx=3 gear pill),
+  #    then move Left x3 to pillBell (col 0) and Down x3 to SEPAK BOLA card -> OK -> Chelsea!
+  for _ in 1 2 3 4; do
+    adb shell input keyevent KEYCODE_BACK
+    sleep 0.5
+  done
+  sleep 0.6
   adb shell input keyevent KEYCODE_DPAD_UP
-  sleep 0.35
+  sleep 0.3
+  for _ in 1 2 3; do
+    adb shell input keyevent KEYCODE_DPAD_LEFT
+    sleep 0.25
+  done
   adb shell input keyevent KEYCODE_DPAD_DOWN
   sleep 0.35
   adb shell input keyevent KEYCODE_DPAD_DOWN

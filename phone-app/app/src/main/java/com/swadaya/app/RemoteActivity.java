@@ -198,21 +198,28 @@ public class RemoteActivity extends Activity {
         markLp.rightMargin = dp(10);
         header.addView(mark, markLp);
 
-        TextView title = label("Remote SwadayaTV", 18, TEXT, true);
+        LinearLayout titleBox = new LinearLayout(this);
+        titleBox.setOrientation(LinearLayout.VERTICAL);
+        TextView title = label("Remote SwadayaTV", 17.5f, TEXT, true);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
+        titleBox.addView(title);
+
+        statusPill = label("Belum tersambung ke TV", 12, DANGER, false);
+        statusPill.setSingleLine(true);
+        statusPill.setEllipsize(TextUtils.TruncateAt.END);
+        statusPill.setOnClickListener(v -> showTab(2));
+        titleBox.addView(statusPill);
+
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         titleLp.rightMargin = dp(8);
-        header.addView(title, titleLp);
+        header.addView(titleBox, titleLp);
 
-        statusPill = label("Belum tersambung", 11, DANGER, true);
-        statusPill.setBackground(roundRect(PANEL, 20, STROKE));
-        statusPill.setGravity(Gravity.CENTER);
-        statusPill.setMinHeight(dp(36));
-        statusPill.setPadding(dp(12), dp(8), dp(12), dp(8));
-        statusPill.setOnClickListener(v -> showTab(2));
-        header.addView(statusPill);
+        Button devPill = panelButton("Atur TV", 12);
+        devPill.setPadding(dp(12), dp(8), dp(12), dp(8));
+        devPill.setOnClickListener(v -> showTab(2));
+        header.addView(devPill);
         root.addView(header);
 
         // Tab bar (Remote / Aplikasi & Dock / Perangkat) with 48dp accessible touch height.
@@ -1611,7 +1618,7 @@ public class RemoteActivity extends Activity {
             deviceStatus.setText("Status: Terhubung ke " + tv.model + " (Android " + tv.androidVersion + ")");
             deviceStatus.setTextColor(OK_GREEN);
         } else {
-            statusPill.setText("Belum tersambung");
+            statusPill.setText("Belum tersambung ke TV");
             statusPill.setTextColor(DANGER);
             deviceStatus.setText("Status: Belum tersambung ke TV");
             deviceStatus.setTextColor(MUTED);
