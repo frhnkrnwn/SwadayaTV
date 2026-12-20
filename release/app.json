@@ -1,9 +1,9 @@
 {
-  "versionName": "1.4.0",
-  "versionCode": 5,
+  "versionName": "1.4.1",
+  "versionCode": 6,
   "releaseDate": "2026-12-20",
   "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/swadaya-app.apk",
   "apkName": "swadaya-app.apk",
-  "apkSize": 186202,
-  "apkSha256": "c0e393df20d60886f9cd4bc974179940e7ff1178a62f43cbbc1e5f2d72dd3c8b"
+  "apkSize": 196384,
+  "apkSha256": "02aea9bd700ee4a2675e46e88ded4a38253e09d4d9e3ea4b904a6021cc12c17b"
 }
