@@ -139,11 +139,23 @@ public class PlannerTest {
 
     @Test
     public void realBloatJsonParsesCleanlyAndContainsZeroLeftoverEnglishLabels() throws Exception {
-        File f = new File("phone-app/app/src/main/assets/bloat.json");
-        if (!f.isFile()) {
-            f = new File("app/src/main/assets/bloat.json");
+        File f = null;
+        for (String cand : new String[]{
+                "phone-app/app/src/main/assets/bloat.json",
+                "app/src/main/assets/bloat.json",
+                "src/main/assets/bloat.json",
+                "../app/src/main/assets/bloat.json"}) {
+            File c = new File(cand);
+            if (c.isFile()) { f = c; break; }
         }
-        assertTrue("bloat.json should exist", f.isFile());
+        if (f == null) {
+            File dir = new File(System.getProperty("user.dir")).getAbsoluteFile();
+            for (int i = 0; i < 6 && dir != null && f == null; i++, dir = dir.getParentFile()) {
+                File c = new File(dir, "phone-app/app/src/main/assets/bloat.json");
+                if (c.isFile()) f = c;
+            }
+        }
+        assertTrue("bloat.json should exist", f != null && f.isFile());
         String raw = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
         Catalog cat = Catalog.parse(raw);
         assertEquals(4, cat.groups.size());
