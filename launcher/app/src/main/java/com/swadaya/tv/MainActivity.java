@@ -61,7 +61,6 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -105,12 +104,27 @@ public class MainActivity extends Activity {
     // row above scrolls up under the top edge (shaded by gridTopFade) instead of vanishing at a
     // hard edge 56dp down and leaving a blank band.
     private static final int GRID_TOP = 0, GRID_PAD_TOP = 70, GRID_PAD_BOTTOM = 48;
-    // PEEK: how much of the grid's first row shows under the dock on the home screen.
-    // Focused dock app's name above the dock: line height (layout: 24dp) and gap to the dock.
-    private static final int HERO_H = 24, HERO_GAP = 4;
-    private static final float PEEK_ALPHA = 0.38f;
-    private static final int PEEK = 12, BAND_GAP = 8, BAND_PAD_V = 10, TILE_RADIUS = 14;
+    // PEEK: 0 keeps row-0 grid tiles cleanly off-screen on Home so tiles are never sliced mid-tile at rest.
+    // Focused dock app's name above the dock: line height (layout: 22dp) and gap to the dock.
+    private static final int HERO_H = 22, HERO_GAP = 4;
+    private static final float PEEK_ALPHA = 0f;
+    private static final int PEEK = 0, BAND_GAP = 12, BAND_PAD_V = 10, TILE_RADIUS = 14;
     private static final Locale LOCALE_ID = new Locale("id", "ID");
+    private static final java.time.format.DateTimeFormatter DATE_FMT_ID =
+            java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", LOCALE_ID);
+    private static final String[] HOLIDAY_NAMES = {
+            "Idul Fitri", "Idul Adha", "Idul Fitri", "Idul Adha",
+            "Idul Fitri", "Idul Adha", "Idul Fitri", "Idul Adha",
+            "Idul Fitri", "Idul Adha", "Idul Fitri", "Idul Adha"
+    };
+    private static final java.time.LocalDate[] HOLIDAY_DATES = {
+            java.time.LocalDate.of(2025, 3, 31), java.time.LocalDate.of(2025, 6, 7),
+            java.time.LocalDate.of(2026, 3, 20), java.time.LocalDate.of(2026, 5, 27),
+            java.time.LocalDate.of(2027, 3, 10), java.time.LocalDate.of(2027, 5, 17),
+            java.time.LocalDate.of(2028, 2, 27), java.time.LocalDate.of(2028, 5, 5),
+            java.time.LocalDate.of(2029, 2, 15), java.time.LocalDate.of(2029, 4, 24),
+            java.time.LocalDate.of(2030, 2, 5), java.time.LocalDate.of(2030, 4, 13)
+    };
     private static final Object PAYLOAD_TILE = new Object();
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -550,19 +564,23 @@ public class MainActivity extends Activity {
         place(hero, heroTop, 0);
         place(glow, heroTop + px(HERO_H / 2) - px(410), 0);
         place(grid, gridTop(), screenH - px(GRID_TOP));
-        // Shadow from just under the dock band to the screen edge, over the peek.
+        // Shadow from just under the dock band to the screen edge when PEEK > 0; hidden when PEEK == 0.
         View fade = findViewById(R.id.peekFade);
-        ViewGroup.LayoutParams flp = fade.getLayoutParams();
-        flp.height = px(PEEK + BAND_GAP - 4);
-        fade.setLayoutParams(flp);
+        if (PEEK > 0) {
+            fade.setVisibility(View.VISIBLE);
+            ViewGroup.LayoutParams flp = fade.getLayoutParams();
+            flp.height = px(PEEK + BAND_GAP - 4);
+            fade.setLayoutParams(flp);
+        } else {
+            fade.setVisibility(View.GONE);
+        }
         int side = (screenW - px(cols * colW)) / 2;
         grid.setPadding(side, px(GRID_PAD_TOP), side, px(GRID_PAD_BOTTOM));
     }
 
     /**
-     * Puts the middle of the two date lines on the middle of the clock's digits. The digits sit
-     * between the baseline and cap height, not in the middle of the TextView (which also holds
-     * the descent), so the offset is measured from the glyphs.
+     * Puts the middle of the date stack on the middle of the clock's digits, clamped so the
+     * 4-line header stack never shifts below the clock's bottom edge into the cards row.
      */
     private void centreDatesOnClock() {
         View col = findViewById(R.id.dateCol);
@@ -571,7 +589,7 @@ public class MainActivity extends Activity {
             clock.getPaint().getTextBounds("0", 0, 1, digits);
             float digitsMid = clock.getTop() + clock.getBaseline() + digits.exactCenterY();
             float colMid = t + (b - t) / 2f;
-            float maxShift = Math.max(0f, px(60) - (b - t));
+            float maxShift = Math.max(0f, clock.getHeight() - (b - t));
             col.setTranslationY(Math.round(Math.max(-px(2), Math.min(maxShift, digitsMid - colMid))));
         });
     }
@@ -611,7 +629,8 @@ public class MainActivity extends Activity {
         ViewGroup.MarginLayoutParams sp = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
         boolean below = card.getVisibility() != View.GONE;
         if (below && card.getBottom() == 0) return; // not laid out yet
-        int top = below ? card.getBottom() + px(7) : sp.topMargin;
+        int gap = px(!dock.isEmpty() ? 6 : 7);
+        int top = below ? card.getBottom() + gap : sp.topMargin;
         int width = sp.width > 0 ? sp.width : card.getWidth();
         if (lp.width != width || lp.getMarginEnd() != sp.getMarginEnd() || lp.topMargin != top) {
             lp.width = width;
@@ -620,6 +639,40 @@ public class MainActivity extends Activity {
             np.post(() -> np.setLayoutParams(lp));
         }
 
+    }
+
+    /** Tightens card container vertical paddings and gaps slightly when dock is populated so cards never touch hero/dockBand. */
+    private void applyCompactCards(boolean hasDock) {
+        if (prayer != null) prayer.setCompact(hasDock);
+        if (weather != null) weather.setCompact(hasDock);
+        if (system != null) system.setCompact(hasDock);
+        if (soccer != null) soccer.setCompact(hasDock);
+        if (daily != null) daily.setCompact(hasDock);
+        int pt = px(hasDock ? 7 : 9), pb = px(hasDock ? 7.5f : 10);
+        for (View cv : new View[] {prayerCard, weatherCard, soccerCard, sysCardView, dailyCardView}) {
+            if (cv != null) cv.setPaddingRelative(cv.getPaddingStart(), pt, cv.getPaddingEnd(), pb);
+        }
+        int gap = px(hasDock ? 5.5f : 7);
+        if (weatherCard != null) {
+            ViewGroup.MarginLayoutParams wlp = (ViewGroup.MarginLayoutParams) weatherCard.getLayoutParams();
+            boolean showPrayer = prayerCard != null && prayerCard.getVisibility() != View.GONE;
+            int wt = showPrayer ? gap : 0;
+            if (wlp.topMargin != wt) {
+                wlp.topMargin = wt;
+                weatherCard.setLayoutParams(wlp);
+            }
+        }
+        if (soccerCard != null) {
+            ViewGroup.MarginLayoutParams slp = (ViewGroup.MarginLayoutParams) soccerCard.getLayoutParams();
+            boolean above = (prayerCard != null && prayerCard.getVisibility() != View.GONE)
+                    || (weatherCard != null && weatherCard.getVisibility() != View.GONE);
+            int st = above ? gap : 0;
+            if (slp.topMargin != st) {
+                slp.topMargin = st;
+                soccerCard.setLayoutParams(slp);
+            }
+        }
+        placeNowPlaying();
     }
 
     private ImageView newDockTile() {
@@ -709,9 +762,7 @@ public class MainActivity extends Activity {
         }
         dock = newDock;
         apps = newApps;
-        boolean hasDock = !dock.isEmpty();
-        if (soccer != null) soccer.setCompact(hasDock);
-        if (daily != null) daily.setCompact(hasDock);
+        applyCompactCards(!dock.isEmpty());
 
         stopWiggle();
         dockRow.removeAllViews();
@@ -1077,6 +1128,7 @@ public class MainActivity extends Activity {
      * the running-apps screen or Settings is up (the grid hides it via setHomeVisible).
      */
     private void showPeekFade(boolean show) {
+        if (PEEK <= 0) return;
         View fade = findViewById(R.id.peekFade);
         fade.animate().cancel();
         fade.animate().alpha(show ? 1f : 0f).setDuration(show ? 320 : 220).start();
@@ -1808,7 +1860,7 @@ public class MainActivity extends Activity {
         if (own != null) {
             startActivity(own);
         } else if (wasOff && !ScreenSaver.canSet(ctx)) {
-            Toast.makeText(ctx, "Nyalakan screen saver dulu", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, "Nyalakan penjaga layar dulu", Toast.LENGTH_SHORT).show();
         } else {
             Toast.makeText(ctx, "TV ini memulai " + ScreenSaver.label(ctx, chosen)
                     + " hanya dengan sendirinya, saat tidak dipakai", Toast.LENGTH_LONG).show();
@@ -1820,7 +1872,7 @@ public class MainActivity extends Activity {
     /** Hold OK (or Menu) on the Settings pill: screen saver, sleep timer, sleep, restart, shut down. */
     private void openQuickMenu() {
         List<MenuItem> items = new ArrayList<>();
-        items.add(new MenuItem("Mulai screen saver", this::startScreenSaverNow, R.drawable.ic_screensaver, 0xB3FFFFFF));
+        items.add(new MenuItem("Mulai penjaga layar", this::startScreenSaverNow, R.drawable.ic_screensaver, 0xB3FFFFFF));
         SleepTimer timer = SleepTimer.current();
         if (timer != null) {
             long left = timer.endsAt() - System.currentTimeMillis();
@@ -2071,11 +2123,9 @@ public class MainActivity extends Activity {
         prayerCard.setVisibility(showPrayer ? View.VISIBLE : View.GONE);
         weatherCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_WEATHER) ? View.VISIBLE : View.GONE);
         soccerCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER) ? View.VISIBLE : View.GONE);
-        ViewGroup.MarginLayoutParams wlp = (ViewGroup.MarginLayoutParams) weatherCard.getLayoutParams();
-        wlp.topMargin = showPrayer ? px(7) : 0;
-        weatherCard.setLayoutParams(wlp);
         showDaily();
         findViewById(R.id.sysPanel).setVisibility(showSystem() ? View.VISIBLE : View.GONE);
+        applyCompactCards(!dock.isEmpty());
         // A card that just got switched off mustn't keep the focus.
         if (section == CARD) {
             if (visibleCards().isEmpty()) moveFocus(!dock.isEmpty() ? DOCK : TOP, dockIdx);
@@ -2205,16 +2255,16 @@ public class MainActivity extends Activity {
     private void updateClock() {
         Calendar c = Calendar.getInstance();
         clock.setText(DateFormat.format(LauncherSettings.use24h(this) ? "HH:mm" : "h:mm", c));
-        date.setText(new SimpleDateFormat("EEEE, d MMMM yyyy", LOCALE_ID).format(c.getTime()));
+        java.time.LocalDate today = java.time.LocalDate.now();
+        date.setText(DATE_FMT_ID.format(today));
         updateGreeting(c);
-        updateHolidayCountdown(c);
+        updateHolidayCountdown(today);
         prayer.refresh();
         weather.refresh();
         if (daily != null) daily.refreshIfNewDay();
         // After midnight, pick up the new Bing photo of the day even if left on the home screen.
-        java.time.LocalDate day = java.time.LocalDate.now();
-        if (!day.equals(lastWallpaperDay)) {
-            lastWallpaperDay = day;
+        if (!today.equals(lastWallpaperDay)) {
+            lastWallpaperDay = today;
             loadWallpaper();
         }
         // "Ikut cuaca" re-picks on the minute: the fase turns here, and the weather the card
@@ -2237,25 +2287,15 @@ public class MainActivity extends Activity {
         greeting.setText(name.isEmpty() ? waktu : waktu + ", " + name);
     }
 
-    /** Countdown to the next major Islamic holiday. */
-    private void updateHolidayCountdown(Calendar c) {
+    /** Countdown to the next major Islamic holiday (pre-parsed static dates; zero per-minute parsing). */
+    private void updateHolidayCountdown(java.time.LocalDate today) {
         if (holidayCountdown == null) return;
-        // Major Islamic holidays (local Indonesian dates through 2030).
-        String[][] holidays = {
-            {"Idul Fitri", "2025-03-31"}, {"Idul Adha", "2025-06-07"},
-            {"Idul Fitri", "2026-03-20"}, {"Idul Adha", "2026-05-27"},
-            {"Idul Fitri", "2027-03-10"}, {"Idul Adha", "2027-05-17"},
-            {"Idul Fitri", "2028-02-27"}, {"Idul Adha", "2028-05-05"},
-            {"Idul Fitri", "2029-02-15"}, {"Idul Adha", "2029-04-24"},
-            {"Idul Fitri", "2030-02-05"}, {"Idul Adha", "2030-04-13"}
-        };
-        java.time.LocalDate today = java.time.LocalDate.now();
         java.time.LocalDate next = null;
         String name = null;
-        for (String[] h : holidays) {
-            java.time.LocalDate d = java.time.LocalDate.parse(h[1]);
+        for (int i = 0; i < HOLIDAY_DATES.length; i++) {
+            java.time.LocalDate d = HOLIDAY_DATES[i];
             if (!d.isBefore(today)) {
-                if (next == null || d.isBefore(next)) { next = d; name = h[0]; }
+                if (next == null || d.isBefore(next)) { next = d; name = HOLIDAY_NAMES[i]; }
             }
         }
         if (next == null) {

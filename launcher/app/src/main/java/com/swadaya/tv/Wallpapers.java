@@ -39,22 +39,22 @@ final class Wallpapers {
     }
 
     static final Photo[] BUILT_IN = {
-            new Photo("perseids", "Stargazer", "Giles Laurent · CC BY-SA 4.0",
+            new Photo("perseids", "Pengamat Bintang", "Giles Laurent · CC BY-SA 4.0",
                     "2/23/018_Human_looking_at_the_stars_during_Perseids_with_the_Milky_Way_in_the_background_Photo_by_Giles_Laurent.jpg/"
                             + "1920px-018_Human_looking_at_the_stars_during_Perseids_with_the_Milky_Way_in_the_background_Photo_by_Giles_Laurent.jpg"),
-            new Photo("seliger", "Lake Seliger", "Aleksandr Baydukov · CC BY-SA 4.0",
+            new Photo("seliger", "Danau Seliger", "Aleksandr Baydukov · CC BY-SA 4.0",
                     "d/d9/Lake_Seliger._Ostashkov._View_of_Voroniy_Island.jpg/"
                             + "1920px-Lake_Seliger._Ostashkov._View_of_Voroniy_Island.jpg"),
-            new Photo("sunrise", "Misty sunrise", "Dietmar Rabich · CC BY-SA 4.0",
+            new Photo("sunrise", "Fajar Berkabut", "Dietmar Rabich · CC BY-SA 4.0",
                     "7/76/D%C3%BClmen%2C_Umland_--_2014_--_7056.jpg/1920px-D%C3%BClmen%2C_Umland_--_2014_--_7056.jpg"),
-            new Photo("m81", "Galaxy M81", "NASA, ESA, Hubble Heritage Team · public domain",
+            new Photo("m81", "Galaksi M81", "NASA, ESA, Hubble Heritage Team · public domain",
                     "6/63/Messier_81_HST.jpg/1920px-Messier_81_HST.jpg"),
-            new Photo("domecreek", "Dome Creek", "Jakub Fryš · CC BY-SA 4.0",
+            new Photo("domecreek", "Danau Dome Creek", "Jakub Fryš · CC BY-SA 4.0",
                     "a/a3/Lake_in_Dome_Creek.jpg/1920px-Lake_in_Dome_Creek.jpg"),
-            new Photo("forest", "Forest light", "Dietmar Rabich · CC BY-SA 4.0",
+            new Photo("forest", "Cahaya Hutan", "Dietmar Rabich · CC BY-SA 4.0",
                     "3/3d/D%C3%BClmen%2C_Rorup%2C_NSG_Roruper_Holz_--_2021_--_8187-91.jpg/"
                             + "1920px-D%C3%BClmen%2C_Rorup%2C_NSG_Roruper_Holz_--_2021_--_8187-91.jpg"),
-            new Photo("nightclouds", "Night clouds", "Martin Koitmäe · CC BY-SA 4.0",
+            new Photo("nightclouds", "Awan Malam", "Martin Koitmäe · CC BY-SA 4.0",
                     "3/3f/Helkivad_%C3%B6%C3%B6pilved_Kuresoo_kohal.jpg/1920px-Helkivad_%C3%B6%C3%B6pilved_Kuresoo_kohal.jpg"),
     };
 

@@ -173,7 +173,7 @@ final class DailyPanel {
 
         duaTranslation.setTextSize(compact ? 10f : 11f);
         duaTranslation.setLineSpacing(0, compact ? 1.05f : 1.12f);
-        duaTranslation.setMaxLines(compact ? 1 : 3);
+        duaTranslation.setMaxLines(compact ? 2 : 3);
         duaTranslation.setPadding(0, Math.round((compact ? 1 : 2) * dp), 0, 0);
     }
 

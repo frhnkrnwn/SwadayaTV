@@ -133,7 +133,7 @@ final class RemoteApi {
                 Http.send(out, 200, "image/png", icon(), "max-age=86400");
                 return;
             case "/manifest.json": // lets phones install the remote as a full-screen app
-                Http.send(out, 200, "application/manifest+json", ("{\"name\":\"TV Remote\",\"short_name\":\"TV Remote\","
+                Http.send(out, 200, "application/manifest+json", ("{\"name\":\"Remote SwadayaTV\",\"short_name\":\"Remote TV\","
                         + "\"start_url\":\"/\",\"display\":\"fullscreen\",\"orientation\":\"portrait\","
                         + "\"background_color\":\"#000000\",\"theme_color\":\"#000000\","
                         + "\"icons\":[{\"src\":\"/icon.png\",\"sizes\":\"180x180\",\"type\":\"image/png\"}]}")

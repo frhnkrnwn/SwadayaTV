@@ -11,6 +11,9 @@ import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Data bola SwadayaTV: klasemen, hasil, dan jadwal (termasuk skor langsung).
@@ -22,6 +25,12 @@ import java.util.Locale;
 final class SoccerData {
     private static final String TAG = "SoccerData";
     private static final String PREFS = "soccer_cache";
+    /** Pool terbatas untuk semua unduhan data/skor/crest bola agar tidak membuat thread baru tak terbatas. */
+    static final ExecutorService EXEC = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "soccer-net");
+        t.setDaemon(true);
+        return t;
+    });
     /** Snapshot publik (tanpa kunci API) yang diperbarui otomatis oleh .github/workflows/sync-football.yml */
     private static final String DATA_BASE =
             "https://raw.githubusercontent.com/frhnkrnwn/SwadayaTV/main/data/football/";
@@ -284,7 +293,7 @@ final class SoccerData {
     /** Seperti {@link #fetchAsync(Activity, League, Callback)}; {@code paksa} melewati TTL
      *  cache (muat ulang manual dari kartu di beranda). */
     static void fetchAsync(final Activity act, final League l, final Callback cb, final boolean paksa) {
-        new Thread(() -> {
+        EXEC.execute(() -> {
             final Context appCtx = act.getApplicationContext();
             SoccerParse.Data cached = loadCached(appCtx, l);
             boolean cacheFresh = segar(cached);
@@ -313,7 +322,7 @@ final class SoccerData {
             }
             if (act == null || act.isFinishing()) return;
             act.runOnUiThread(() -> { if (!act.isFinishing()) cb.onDone(l, r); });
-        }, "soccer-fetch").start();
+        });
     }
 
     // ---- format tampilan ----
@@ -345,7 +354,13 @@ final class SoccerData {
     static String tanggalJam(long utcMs) {
         if (utcMs <= 0) return "Tanggal belum pasti";
         String s = new SimpleDateFormat("EEEE, d MMM · HH:mm", ID).format(new Date(utcMs));
-        String zona = java.util.TimeZone.getDefault().getDisplayName(false, java.util.TimeZone.SHORT, ID);
+        TimeZone tz = TimeZone.getDefault();
+        String id = tz.getID();
+        String zona;
+        if ("Asia/Jakarta".equals(id) || "Asia/Pontianak".equals(id)) zona = "WIB";
+        else if ("Asia/Makassar".equals(id) || "Asia/Ujung_Pandang".equals(id)) zona = "WITA";
+        else if ("Asia/Jayapura".equals(id)) zona = "WIT";
+        else zona = tz.getDisplayName(false, TimeZone.SHORT, ID);
         return zona == null || zona.isEmpty() ? s : s + " " + zona;
     }
 

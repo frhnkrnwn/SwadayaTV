@@ -138,7 +138,7 @@ final class SoccerPanel {
 
     private View headerKartu(String chipExtra) {
         LinearLayout header = baris();
-        header.setPadding(0, 0, 0, px(compact ? 4 : 5));
+        header.setPadding(0, 0, 0, px(compact ? 3 : 5));
 
         FrameLayout badge = new FrameLayout(ctx);
         GradientDrawable bbg = new GradientDrawable();
@@ -268,7 +268,7 @@ final class SoccerPanel {
             final SoccerParse.Match target =
                     SoccerParse.lagaLive(data, fav, System.currentTimeMillis());
             if (target == null) return;
-            new Thread(() -> {
+            SoccerData.EXEC.execute(() -> {
                 final SoccerParse.Data papan = SoccerData.ambilPapanLive(liga, target);
                 liveHandler.post(() -> {
                     if (gen != generasi || !visible) return;
@@ -288,7 +288,7 @@ final class SoccerPanel {
                         jadwalkanLive();
                     }
                 });
-            }, "soccer-live").start();
+            });
         }
     };
 
@@ -336,14 +336,14 @@ final class SoccerPanel {
                 if (--sisa[0] == 0) penutup.run();
             }, true);
             if (sisa[0] == 2) {
-                new Thread(() -> {
+                SoccerData.EXEC.execute(() -> {
                     final SoccerParse.Data papan =
                             SoccerData.ambilPapanLiga(liga, System.currentTimeMillis());
                     liveHandler.post(() -> {
                         hasilPapan[0] = papan;
                         if (--sisa[0] == 0) penutup.run();
                     });
-                }, "soccer-papan").start();
+                });
             }
         }
     };
@@ -381,7 +381,7 @@ final class SoccerPanel {
         spot.setStroke(Math.max(1, px(1)), 0x26FFE2C4);
         spot.setCornerRadius(px(11));
         blok.setBackground(spot);
-        int vpad = px(tanpaKlasemen ? 5 : 6);
+        int vpad = px(tanpaKlasemen ? 4 : 6);
         blok.setPadding(px(8), vpad, px(8), vpad);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -513,7 +513,7 @@ final class SoccerPanel {
             return;
         }
         final int gen = generasi;
-        new Thread(() -> {
+        SoccerData.EXEC.execute(() -> {
             final Bitmap hasil = Crests.ambil(appCtx, url);
             if (hasil == null) return;
             liveHandler.post(() -> {
@@ -524,7 +524,7 @@ final class SoccerPanel {
                 img.setVisibility(View.VISIBLE);
                 cadangan.setVisibility(View.GONE);
             });
-        }, "crest").start();
+        });
     }
 
     // ---------------------------------------------------------------- klasemen

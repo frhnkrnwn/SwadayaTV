@@ -55,7 +55,7 @@ public class ButtonMapTest {
     @Test public void names() {
         assertEquals("Normal", ButtonMap.name(null, p -> p));
         assertEquals("Normal", ButtonMap.name("something:new", p -> p));
-        assertEquals("Mulai screen saver", ButtonMap.name(ButtonMap.SCREENSAVER, p -> p));
+        assertEquals("Mulai penjaga layar", ButtonMap.name(ButtonMap.SCREENSAVER, p -> p));
         assertEquals("Buka Netflix", ButtonMap.name(ButtonMap.APP + "com.netflix.ninja", p -> "Netflix"));
         assertEquals("OK", ButtonMap.keyName(KeyEvent.KEYCODE_DPAD_CENTER));
         assertEquals("Merah", ButtonMap.keyName(KeyEvent.KEYCODE_PROG_RED));

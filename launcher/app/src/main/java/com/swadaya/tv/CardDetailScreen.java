@@ -66,10 +66,13 @@ final class CardDetailScreen {
     private int tableFavIdx = -1;
     private TextView tablePos;
 
-    // Weather state
+    // Weather state + parsed forecast memoization (avoids re-reading/parsing JSON on UI thread)
     private List<Weather.Place> wOptions = new ArrayList<>(); // index 0 = Auto (null)
     private int wIdx;
     private boolean wWaiting;
+    private String wParsedKey = "";
+    private final List<Slot> wCachedSlots = new ArrayList<>();
+    private final List<DayF> wCachedDays = new ArrayList<>();
 
     // Soccer state
     private SoccerData.League league;
@@ -78,9 +81,12 @@ final class CardDetailScreen {
     private List<SoccerTeams.Team> sTeams = new ArrayList<>();
     private int leagueIdx, teamIdx;
 
-    // Prayer state
+    // Prayer state + parsed month memoization
     private final List<String[]> zOptions = new ArrayList<>(); // {value, label}; index 0 = Auto
     private int zIdx;
+    private String pParsedKey = "";
+    private LocalTime[] pCachedTimes;
+    private String pCachedHijri;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -405,10 +411,16 @@ final class CardDetailScreen {
             big.addView(col, clp);
         }
 
-        // Parts of today + the coming hours + the coming days, from the kept BMKG JSON.
-        List<Slot> slots = new ArrayList<>();
-        List<DayF> days = new ArrayList<>();
-        parseForecast(WeatherPanel.forecastJson(ctx), slots, days);
+        // Parts of today + the coming hours + the coming days, memoized by (place, file age).
+        String fKey = (place != null ? place.id : "") + "@" + age;
+        if (!fKey.equals(wParsedKey)) {
+            wParsedKey = fKey;
+            wCachedSlots.clear();
+            wCachedDays.clear();
+            parseForecast(WeatherPanel.forecastJson(ctx), wCachedSlots, wCachedDays);
+        }
+        List<Slot> slots = wCachedSlots;
+        List<DayF> days = wCachedDays;
         if (day != null) {
             LinearLayout parts = new LinearLayout(ctx);
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
@@ -807,8 +819,15 @@ final class CardDetailScreen {
         beginPage();
         String zone = LauncherSettings.zone(ctx);
         LocalDate today = LocalDate.now();
-        LocalTime[] t = PrayerPanel.cachedTimes(ctx, zone, today);
-        String hijri = PrayerPanel.cachedHijri(ctx, zone, today);
+        boolean subuhOffset = LauncherSettings.flag(ctx, LauncherSettings.PRAYER_SUBUH_OFFSET);
+        String pKey = zone + "@" + today + "@" + subuhOffset;
+        if (!pKey.equals(pParsedKey) || pCachedTimes == null) {
+            pParsedKey = pKey;
+            pCachedTimes = PrayerPanel.cachedTimes(ctx, zone, today);
+            pCachedHijri = PrayerPanel.cachedHijri(ctx, zone, today);
+        }
+        LocalTime[] t = pCachedTimes;
+        String hijri = pCachedHijri;
         DateTimeFormatter df = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", new Locale("id"));
         header("Jadwal Salat · " + WeatherPanel.zoneLabel(ctx, zone),
                 df.format(today) + (hijri != null && !hijri.isEmpty() ? " · " + hijri : ""), "", 0);

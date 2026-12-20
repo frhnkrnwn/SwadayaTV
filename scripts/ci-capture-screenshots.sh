@@ -18,7 +18,10 @@ adb shell getprop ro.build.characteristics || true
 # Force 1920x1080 @ 320dpi (960x540dp) in case the AVD profile drifted, and Indonesian WIB timezone.
 adb shell wm size 1920x1080 || true
 adb shell wm density 320 || true
+adb shell settings put global auto_time_zone 0 || true
+adb shell cmd time_zone set_auto_time_zone_enabled false 2>/dev/null || true
 adb shell setprop persist.sys.timezone Asia/Jakarta || true
+adb shell service call alarm 3 s16 Asia/Jakarta 2>/dev/null || true
 adb shell cmd time_zone set_time_zone_for_tests Asia/Jakarta 2>/dev/null || true
 
 # Dismiss keyguard / system dialogs and keep screen awake during capture.
@@ -147,6 +150,8 @@ EOF
   SEEDED_VIA_ROOT=1
 fi
 
+# Always restart MainActivity fresh on Home before checking seed state so Settings isn't left open.
+adb shell am force-stop "$PKG" || true
 adb shell am start -W -n "$PKG/.MainActivity"
 sleep 4
 
@@ -181,9 +186,18 @@ PY
     adb shell input tap $coords
   }
 
-  # 1. Open Settings -> Beranda -> row 1 (Nama pengguna) -> type Farhan -> Simpan
-  adb shell am start -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.SETTINGS"
-  sleep 1.5
+  dismiss_ime_if_shown() {
+    if adb shell dumpsys input_method 2>/dev/null | tr -d '\r' | grep -q 'mInputShown=true'; then
+      echo "Dismissing soft keyboard..." | tee -a "$OUT_DIR/seed-log.txt"
+      adb shell input keyevent KEYCODE_BACK || true
+      sleep 0.6
+    fi
+  }
+
+  # 1. Force-stop so SettingsScreen starts cleanly at cat=0 (Beranda), row 1 (Nama pengguna) -> type Farhan -> Simpan
+  adb shell am force-stop "$PKG" || true
+  adb shell am start -W -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.SETTINGS"
+  sleep 1.8
   adb shell input keyevent KEYCODE_DPAD_RIGHT
   sleep 0.5
   adb shell input keyevent KEYCODE_DPAD_DOWN
@@ -191,15 +205,17 @@ PY
   adb shell input keyevent KEYCODE_DPAD_CENTER
   sleep 1
   tap_text "__edit__" || true
-  sleep 0.4
+  sleep 0.5
   adb shell input text "Farhan"
   sleep 0.5
+  dismiss_ime_if_shown
   tap_text "Simpan" || { adb shell input keyevent KEYCODE_TAB; adb shell input keyevent KEYCODE_ENTER; }
   sleep 1
 
-  # 2. Open Settings -> Waktu salat -> Zona -> Cari kecamatan / kode pos -> 11720 -> Cengkareng
-  adb shell am start -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.SETTINGS"
-  sleep 1.2
+  # 2. Force-stop so SettingsScreen starts cleanly at cat=0 (Beranda), Down -> Waktu salat (cat=1) -> Right -> Down -> Zona -> Cari kecamatan / kode pos -> 11720 -> Cengkareng
+  adb shell am force-stop "$PKG" || true
+  adb shell am start -W -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.SETTINGS"
+  sleep 1.8
   adb shell input keyevent KEYCODE_DPAD_DOWN
   sleep 0.5
   adb shell input keyevent KEYCODE_DPAD_RIGHT
@@ -213,17 +229,19 @@ PY
   adb shell input keyevent KEYCODE_DPAD_CENTER
   sleep 1
   tap_text "__edit__" || true
-  sleep 0.4
+  sleep 0.5
   adb shell input text "11720"
   sleep 0.5
+  dismiss_ime_if_shown
   tap_text "Cari" || { adb shell input keyevent KEYCODE_TAB; adb shell input keyevent KEYCODE_ENTER; }
-  sleep 1.2
+  sleep 1.4
   adb shell input keyevent KEYCODE_DPAD_CENTER
-  sleep 1
-
-  # 3. Return Home (empty dock -> focus starts on TOP pillBell), go Down x3 to SEPAK BOLA card -> OK -> CardDetailScreen -> Down to TIM FAVORIT -> cycle Right until Chelsea!
-  adb shell am start -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.GO_HOME"
   sleep 1.2
+
+  # 3. Restart cleanly on Home (empty dock -> focus starts on TOP pillBell), go Down x3 to SEPAK BOLA card -> OK -> CardDetailScreen -> Down to TIM FAVORIT -> cycle Right until Chelsea!
+  adb shell am force-stop "$PKG" || true
+  adb shell am start -W -n "$PKG/.MainActivity"
+  sleep 2
   adb shell input keyevent KEYCODE_DPAD_DOWN
   sleep 0.35
   adb shell input keyevent KEYCODE_DPAD_DOWN

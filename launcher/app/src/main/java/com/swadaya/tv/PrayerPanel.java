@@ -63,6 +63,8 @@ final class PrayerPanel {
     private final TextView[] names = new TextView[KEYS.length];
     private final ImageView[] icons = new ImageView[KEYS.length];
     private final ImageView headerIcon; // the next prayer's icon, beside "SALAT · zone"
+    private final LinearLayout prayerRow;
+    private boolean compact = false;
 
     private JSONArray month;
     private YearMonth monthKey;
@@ -109,11 +111,11 @@ final class PrayerPanel {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(header);
 
-        LinearLayout row = new LinearLayout(ctx);
+        prayerRow = new LinearLayout(ctx);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.topMargin = px(6);
-        root.addView(row, rlp);
+        root.addView(prayerRow, rlp);
         for (int i = 0; i < KEYS.length; i++) {
             LinearLayout cell = new LinearLayout(ctx);
             cell.setOrientation(LinearLayout.VERTICAL);
@@ -122,7 +124,7 @@ final class PrayerPanel {
             cells[i] = cell;
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (i > 0) clp.setMarginStart(px(3));
-            row.addView(cell, clp);
+            prayerRow.addView(cell, clp);
             times[i] = new TextView(ctx);
             times[i].setTextSize(16.5f);
             times[i].setTypeface(Fonts.outfit(ctx, 600));
@@ -148,6 +150,17 @@ final class PrayerPanel {
             nlp.topMargin = px(3);
             cell.addView(label, nlp);
         }
+    }
+
+    /** Ringkas metrik vertikal saat dock berisi aplikasi agar tidak pernah mendekati label dock. */
+    void setCompact(boolean c) {
+        if (compact == c) return;
+        compact = c;
+        LinearLayout.LayoutParams rlp = (LinearLayout.LayoutParams) prayerRow.getLayoutParams();
+        rlp.topMargin = px(compact ? 4 : 6);
+        prayerRow.setLayoutParams(rlp);
+        int vpad = px(compact ? 2.5f : 4f);
+        for (LinearLayout cell : cells) cell.setPadding(px(4), vpad, px(4), vpad);
     }
 
     /** Called every minute (clock tick) and on resume. */

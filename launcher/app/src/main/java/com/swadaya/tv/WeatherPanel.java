@@ -55,6 +55,7 @@ final class WeatherPanel {
     private static final int TEXT = 0xFFFFFBF7, DIM = 0xA8FFEAD6, ICON = 0xD9FFEAD6;
     private static final int SKY_ACCENT = 0xFF68D6FF, SKY_BG = 0x2E38BDF8, GOLD = 0xFFFFD166;
     private static final String NONE = "–";
+    private static final Locale LOCALE_ID = new Locale("id", "ID");
     /** One thread for all weather fetches (the card's and Settings'), apart from the app's worker. */
     private static final ExecutorService NET = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "weather");
@@ -70,6 +71,8 @@ final class WeatherPanel {
     private final ImageView[] partIcons = new ImageView[3]; // morning, afternoon, night
     private final Gauge pm25, aqi;
     private final WeatherEffects effects; // the home screen's rain, lightning and haze, or null
+    private final LinearLayout contentRow, partsRow;
+    private boolean compact = false;
     private boolean fetching;
     private long lastAttempt;
     private int kodeCuaca = -1; // WMO code of the reading on the card (the live wallpaper reads it)
@@ -105,14 +108,14 @@ final class WeatherPanel {
         header.addView(outlook, olp);
         root.addView(header);
 
-        LinearLayout row = new LinearLayout(ctx);
+        contentRow = new LinearLayout(ctx);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.topMargin = px(7);
-        root.addView(row, rlp);
+        root.addView(contentRow, rlp);
 
         // Weather: the day's range, then morning / afternoon / night, then when BMKG's forecast came in.
-        LinearLayout sky = column(row, 1.38f, false, true);
+        LinearLayout sky = column(contentRow, 1.38f, false, true);
         LinearLayout top = new LinearLayout(ctx);
         top.setGravity(Gravity.CENTER_VERTICAL);
         skyIcon = icon(R.drawable.ic_cloud, SKY_ACCENT);
@@ -131,24 +134,39 @@ final class WeatherPanel {
         temps.addView(feelsTemp, start(4));
         top.addView(temps);
         sky.addView(top);
-        LinearLayout parts = new LinearLayout(ctx);
-        parts.setGravity(Gravity.CENTER_VERTICAL);
+        partsRow = new LinearLayout(ctx);
+        partsRow.setGravity(Gravity.CENTER_VERTICAL);
         String[] names = {"PAGI", "SIANG", "MALAM"};
         for (int i = 0; i < 3; i++) {
             partIcons[i] = icon(R.drawable.ic_cloud, ICON);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(px(12), px(12));
             ilp.setMarginEnd(px(3));
             if (i > 0) ilp.setMarginStart(px(6));
-            parts.addView(partIcons[i], ilp);
-            parts.addView(small(names[i], DIM, 7.5f, 0.03f));
+            partsRow.addView(partIcons[i], ilp);
+            partsRow.addView(small(names[i], DIM, 7.5f, 0.03f));
         }
-        sky.addView(parts, top(6));
+        sky.addView(partsRow, top(6));
         skyTime = small("BMKG", DIM, 8.5f, 0.05f);
         sky.addView(skyTime, top(5));
 
-        pm25 = new Gauge(column(row, 1f, true, true));
-        aqi = new Gauge(column(row, 1f, true, false));
+        pm25 = new Gauge(column(contentRow, 1f, true, true));
+        aqi = new Gauge(column(contentRow, 1f, true, false));
         render();
+    }
+
+    /** Ringkas spasi vertikal kartu cuaca saat dock berisi aplikasi. */
+    void setCompact(boolean c) {
+        if (compact == c) return;
+        compact = c;
+        LinearLayout.LayoutParams rlp = (LinearLayout.LayoutParams) contentRow.getLayoutParams();
+        rlp.topMargin = px(compact ? 4 : 7);
+        contentRow.setLayoutParams(rlp);
+        LinearLayout.LayoutParams plp = (LinearLayout.LayoutParams) partsRow.getLayoutParams();
+        plp.topMargin = px(compact ? 4 : 6);
+        partsRow.setLayoutParams(plp);
+        LinearLayout.LayoutParams tlp = (LinearLayout.LayoutParams) skyTime.getLayoutParams();
+        tlp.topMargin = px(compact ? 3 : 5);
+        skyTime.setLayoutParams(tlp);
     }
 
     /** Called every minute (clock tick) and on resume: shows what's kept, fetches what's old. */
@@ -271,10 +289,10 @@ final class WeatherPanel {
         number.setTextColor(old ? DIM : GOLD);
     }
 
-    /** "15:40" or "3:40 PM", as the home clock is set. */
+    /** "15:40" atau "3:40", searah format jam di beranda tanpa akhiran AM/PM bahasa Inggris. */
     private String clock(LocalDateTime t) {
         return t.format(java.time.format.DateTimeFormatter.ofPattern(
-                LauncherSettings.use24h(ctx) ? "HH:mm" : "h:mm a", Locale.ENGLISH));
+                LauncherSettings.use24h(ctx) ? "HH:mm" : "h:mm", LOCALE_ID));
     }
 
     private String clock(long epochMs) {

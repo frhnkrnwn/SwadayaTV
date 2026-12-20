@@ -53,7 +53,7 @@ final class SettingsScreen {
 
     static final int HOME = 0, PRAYER = 1, WEATHER = 2, USAGE = 3, SAVER = 4, NET = 5, ALERTS = 6, STATUS = 7,
             REMOTE = 8, BUTTONS = 9, HIDDEN = 10, SPEED = 11, MISC = 12, ABOUT = 13;
-    private static final String[] CATS = {"Beranda", "Waktu salat", "Cuaca", "Paling sering dipakai", "Screen saver",
+    private static final String[] CATS = {"Beranda", "Waktu salat", "Cuaca", "Paling sering dipakai", "Penjaga layar",
             "Pantau jaringan", "Notifikasi", "Overlay info", "Remote HP", "Pemetaan tombol", "Aplikasi berjalan",
             "Tes kecepatan", "Lainnya", "Tentang"};
     private static final String[] CAT_SUBS = {"Kartu, jam, dan wallpaper", "Zona dan kartu",
@@ -227,7 +227,7 @@ final class SettingsScreen {
         LinearLayout pane = new LinearLayout(ctx);
         pane.setOrientation(LinearLayout.VERTICAL);
         pane.setBackgroundResource(R.drawable.sys_bg);
-        pane.setPadding(px(18), px(16), px(18), px(8));
+        pane.setPadding(px(18), px(16), px(18), px(14));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         plp.setMarginStart(px(28));
         body.addView(pane, plp);
@@ -246,10 +246,10 @@ final class SettingsScreen {
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setFocusable(false);
         scroll.setVerticalFadingEdgeEnabled(true);
-        scroll.setFadingEdgeLength(px(24));
+        scroll.setFadingEdgeLength(px(40));
         rowList = new LinearLayout(ctx);
         rowList.setOrientation(LinearLayout.VERTICAL);
-        rowList.setPadding(0, px(4), 0, px(12));
+        rowList.setPadding(0, px(4), 0, px(16));
         scroll.addView(rowList, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         pane.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -853,7 +853,7 @@ final class SettingsScreen {
         android.content.ComponentName current = ScreenSaver.current(ctx);
         String name = ScreenSaver.label(ctx, current);
         if (ScreenSaver.canSet(ctx)) {
-            Row on = new Row(TOGGLE, "Screen saver");
+            Row on = new Row(TOGGLE, "Penjaga layar");
             on.sub = "Mulai saat TV sudah diam beberapa saat";
             on.on = () -> ScreenSaver.enabled(ctx);
             on.action = () -> ScreenSaver.setEnabled(ctx, !ScreenSaver.enabled(ctx));
@@ -863,13 +863,13 @@ final class SettingsScreen {
             String what = ScreenSaver.prayer(ctx).equals(current) ? "Jam besar, tanggal, dan waktu salat"
                     : ScreenSaver.log(ctx).equals(current) ? "Log langsung TV, bergulir di layar hitam"
                     : ScreenSaver.globe(ctx).equals(current) ? "Bumi saat ini, dengan titik-titik langsung. Panah memutarnya"
-                    : "Salah satu screen saver bawaan TV";
+                    : "Salah satu penjaga layar bawaan TV";
             show.sub = what;
             show.value = () -> name;
             show.action = () -> ScreenSaver.next(ctx);
             out.add(show);
         } else {
-            Row pick = new Row(ACTION, "Pilih screen saver");
+            Row pick = new Row(ACTION, "Pilih penjaga layar");
             pick.sub = "Di Pengaturan TV: \"Waktu salat\" (jam dan waktu salat), \"Log langsung\" atau \"Globe\"";
             pick.value = () -> name;
             pick.action = host::openScreenSaverSettings;

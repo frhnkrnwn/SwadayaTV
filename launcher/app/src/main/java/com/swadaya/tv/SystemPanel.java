@@ -49,10 +49,11 @@ final class SystemPanel {
     private final Executor worker;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Cell cpu, ram, disk, uptime, ip, signal, dns, adb;
+    private final LinearLayout row1, row2;
     private final int cores;
     private final long maxKhz;
     private final ContentObserver adbObserver;
-    private boolean resumed, visible = true, ticking;
+    private boolean resumed, visible = true, ticking, compact = false;
     private int ticks;
 
     private final Runnable tick = new Runnable() {
@@ -96,7 +97,8 @@ final class SystemPanel {
         header.addView(device, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(header);
 
-        LinearLayout row1 = row(root, 8), row2 = row(root, 9);
+        row1 = row(root, 8);
+        row2 = row(root, 9);
         cpu = new Cell(row1, R.drawable.ic_cpu, false, 1f);
         ram = new Cell(row1, R.drawable.ic_ram, true, 1f);
         disk = new Cell(row1, R.drawable.ic_storage, true, 1f);
@@ -128,6 +130,18 @@ final class SystemPanel {
         resumed = false;
         ctx.getContentResolver().unregisterContentObserver(adbObserver);
         updateTicking();
+    }
+
+    /** Ringkas spasi baris sistem saat dock berisi aplikasi. */
+    void setCompact(boolean c) {
+        if (compact == c) return;
+        compact = c;
+        LinearLayout.LayoutParams lp1 = (LinearLayout.LayoutParams) row1.getLayoutParams();
+        lp1.topMargin = px(compact ? 6 : 8);
+        row1.setLayoutParams(lp1);
+        LinearLayout.LayoutParams lp2 = (LinearLayout.LayoutParams) row2.getLayoutParams();
+        lp2.topMargin = px(compact ? 6 : 9);
+        row2.setLayoutParams(lp2);
     }
 
     /** Hidden while the app grid has the screen: stop sampling then. */

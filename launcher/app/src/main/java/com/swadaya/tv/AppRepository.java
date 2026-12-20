@@ -51,7 +51,12 @@ final class AppRepository {
                 continue;
             }
             CharSequence label = ri.loadLabel(pm);
-            out.put(pkg, new AppEntry(cn, label == null ? pkg : label.toString().trim(), launch, stamp));
+            String name = label == null ? pkg : label.toString().trim();
+            if ("Settings".equalsIgnoreCase(name)
+                    && ("com.android.tv.settings".equals(pkg) || "com.android.settings".equals(pkg))) {
+                name = "Pengaturan TV";
+            }
+            out.put(pkg, new AppEntry(cn, name, launch, stamp));
         }
     }
 }
