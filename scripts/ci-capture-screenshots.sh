@@ -109,10 +109,162 @@ adb shell input keyevent KEYCODE_DPAD_RIGHT
 sleep 1.2
 snap "app-settings-waktu-salat-emulator-ci-1920x1080.png"
 
-# 5. Seed via the app's own real storage mechanisms (dock.txt + settings SharedPreferences)
-# to exercise long kecamatan label (Cengkareng 31.73.01.1001), favorite team (Chelsea), user greeting,
-# and a populated 5-app dock against the bottom cards.
-echo "=== Seeding real app settings (Cengkareng, Chelsea, populated dock.txt) for layout verification ==="
+# 5. Seed via the app's own real storage mechanisms:
+#    (a) settings.xml ONLY (empty dock): Cengkareng (31.73.01.1001) + Chelsea + Farhan — mirrors docs/home.jpg
+#    (b) settings.xml + dock.txt (5 real emulator apps): verifies populated dock vs cards layout & focus ring
+echo "=== Seeding real app settings (Cengkareng, Chelsea, Farhan) with empty dock ==="
+adb shell rm -f "/sdcard/Android/data/$PKG/files/dock.txt" || true
+
+SEEDED_VIA_ROOT=0
+ROOT_MSG="$(adb root 2>&1 || true)"
+echo "adb root response: $ROOT_MSG" | tee "$OUT_DIR/seed-log.txt"
+sleep 2
+adb wait-for-device
+
+if adb shell id 2>/dev/null | grep -q 'uid=0'; then
+  echo "Seeding settings.xml via root + restorecon..." | tee -a "$OUT_DIR/seed-log.txt"
+  adb shell am force-stop "$PKG" || true
+  adb shell rm -f "/data/data/$PKG/files/dock.txt" || true
+  UID_LINE="$(adb shell stat -c '%u:%g' "/data/data/$PKG" 2>/dev/null | tr -d '\r' || true)"
+  SETTINGS_TMP="$(mktemp)"
+  cat > "$SETTINGS_TMP" <<'EOF'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="prayer_zone">31.73.01.1001</string>
+    <string name="soccer_team">Chelsea</string>
+    <string name="user_name">Farhan</string>
+</map>
+EOF
+  adb shell mkdir -p "/data/data/$PKG/shared_prefs" || true
+  adb push "$SETTINGS_TMP" "/data/data/$PKG/shared_prefs/settings.xml" || true
+  rm -f "$SETTINGS_TMP"
+  if [ -n "$UID_LINE" ]; then
+    adb shell chown "$UID_LINE" "/data/data/$PKG/shared_prefs" "/data/data/$PKG/shared_prefs/settings.xml" || true
+  fi
+  adb shell chmod 771 "/data/data/$PKG/shared_prefs" || true
+  adb shell chmod 660 "/data/data/$PKG/shared_prefs/settings.xml" || true
+  adb shell restorecon -RF "/data/data/$PKG/shared_prefs" || true
+  SEEDED_VIA_ROOT=1
+fi
+
+adb shell am start -W -n "$PKG/.MainActivity"
+sleep 4
+
+# Verify whether greeting picked up "Farhan"; if root wasn't available (Play/user image), seed via real Settings UI!
+adb shell uiautomator dump /sdcard/check_seed.xml >/dev/null 2>&1 && adb pull /sdcard/check_seed.xml "$OUT_DIR/check_seed.xml" || true
+if ! grep -q "Farhan" "$OUT_DIR/check_seed.xml" 2>/dev/null; then
+  echo "Root seed not active (SEEDED_VIA_ROOT=$SEEDED_VIA_ROOT); seeding via real Settings UI keyevents..." | tee -a "$OUT_DIR/seed-log.txt"
+
+  tap_text() {
+    local target="$1"
+    adb shell uiautomator dump /sdcard/ui_tap.xml >/dev/null 2>&1 || return 1
+    adb pull /sdcard/ui_tap.xml /tmp/ui_tap.xml >/dev/null 2>&1 || return 1
+    local coords
+    coords="$(python3 - "$target" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+want = sys.argv[1].lower()
+tree = ET.parse("/tmp/ui_tap.xml")
+for n in tree.iter("node"):
+    txt = (n.attrib.get("text") or "").strip().lower()
+    cls = n.attrib.get("class") or ""
+    if (want == "__edit__" and "EditText" in cls) or (want != "__edit__" and txt == want):
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.attrib.get("bounds", ""))
+        if m:
+            x = (int(m.group(1)) + int(m.group(3))) // 2
+            y = (int(m.group(2)) + int(m.group(4))) // 2
+            print(f"{x} {y}")
+            sys.exit(0)
+sys.exit(1)
+PY
+)" || return 1
+    echo "Tapping '$target' at $coords" | tee -a "$OUT_DIR/seed-log.txt"
+    adb shell input tap $coords
+  }
+
+  # 1. Open Settings -> Beranda -> row 1 (Nama pengguna) -> type Farhan -> Simpan
+  adb shell am start -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.SETTINGS"
+  sleep 1.5
+  adb shell input keyevent KEYCODE_DPAD_RIGHT
+  sleep 0.5
+  adb shell input keyevent KEYCODE_DPAD_DOWN
+  sleep 0.5
+  adb shell input keyevent KEYCODE_DPAD_CENTER
+  sleep 1
+  tap_text "__edit__" || true
+  sleep 0.4
+  adb shell input text "Farhan"
+  sleep 0.5
+  tap_text "Simpan" || { adb shell input keyevent KEYCODE_TAB; adb shell input keyevent KEYCODE_ENTER; }
+  sleep 1
+
+  # 2. Open Settings -> Waktu salat -> Zona -> Cari kecamatan / kode pos -> 11720 -> Cengkareng
+  adb shell am start -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.SETTINGS"
+  sleep 1.2
+  adb shell input keyevent KEYCODE_DPAD_DOWN
+  sleep 0.5
+  adb shell input keyevent KEYCODE_DPAD_RIGHT
+  sleep 0.5
+  adb shell input keyevent KEYCODE_DPAD_DOWN
+  sleep 0.5
+  adb shell input keyevent KEYCODE_DPAD_CENTER
+  sleep 1.2
+  adb shell input keyevent KEYCODE_DPAD_DOWN
+  sleep 0.5
+  adb shell input keyevent KEYCODE_DPAD_CENTER
+  sleep 1
+  tap_text "__edit__" || true
+  sleep 0.4
+  adb shell input text "11720"
+  sleep 0.5
+  tap_text "Cari" || { adb shell input keyevent KEYCODE_TAB; adb shell input keyevent KEYCODE_ENTER; }
+  sleep 1.2
+  adb shell input keyevent KEYCODE_DPAD_CENTER
+  sleep 1
+
+  # 3. Return Home (empty dock -> focus starts on TOP pillBell), go Down x3 to SEPAK BOLA card -> OK -> CardDetailScreen -> Down to TIM FAVORIT -> cycle Right until Chelsea!
+  adb shell am start -n "$PKG/.MainActivity" -a "com.swadaya.tv.action.GO_HOME"
+  sleep 1.2
+  adb shell input keyevent KEYCODE_DPAD_DOWN
+  sleep 0.35
+  adb shell input keyevent KEYCODE_DPAD_DOWN
+  sleep 0.35
+  adb shell input keyevent KEYCODE_DPAD_DOWN
+  sleep 0.5
+  adb shell input keyevent KEYCODE_DPAD_CENTER
+  sleep 1.2
+  adb shell input keyevent KEYCODE_DPAD_DOWN
+  sleep 0.5
+  for _ in $(seq 1 22); do
+    adb shell input keyevent KEYCODE_DPAD_RIGHT
+    sleep 0.35
+    adb shell uiautomator dump /sdcard/ui_soccer.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/ui_soccer.xml /tmp/ui_soccer.xml >/dev/null 2>&1 || true
+    if python3 -c '
+import sys, xml.etree.ElementTree as ET
+t = ET.parse("/tmp/ui_soccer.xml")
+texts = [n.attrib.get("text","") for n in t.iter("node")]
+# On CardDetailScreen, the switch value sits right between "◀" and "▶"
+for i, s in enumerate(texts):
+    if s == "◀" and i + 1 < len(texts) and "chelsea" in texts[i+1].lower():
+        sys.exit(0)
+sys.exit(1)
+' 2>/dev/null; then
+      echo "Selected favorite team Chelsea via CardDetailScreen!" | tee -a "$OUT_DIR/seed-log.txt"
+      break
+    fi
+  done
+  adb shell input keyevent KEYCODE_BACK
+  sleep 1
+  adb shell input keyevent KEYCODE_BACK
+  sleep 1
+fi
+
+echo "=== Waiting 16s for Cengkareng prayer/weather and Chelsea standings (empty dock) ==="
+sleep 16
+snap "app-home-cengkareng-chelsea-emulator-ci-1920x1080.png"
+adb shell uiautomator dump /sdcard/window_dump_cengkareng.xml >/dev/null 2>&1 && adb pull /sdcard/window_dump_cengkareng.xml "$OUT_DIR/window_dump_cengkareng.xml" || true
+
+echo "=== Seeding dock.txt with 5 real installed emulator apps ==="
 PACKAGES="$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER 2>/dev/null | tr -d '\r' | grep '/' | cut -d/ -f1 | grep -v "^$PKG$" | awk '!seen[$0]++' || true)"
 EXTRA_PKGS="$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null | tr -d '\r' | grep '/' | cut -d/ -f1 | grep -v "^$PKG$" | awk '!seen[$0]++' || true)"
 DOCK_LIST="$(printf '%s\n%s\n' "$PACKAGES" "$EXTRA_PKGS" | grep -v '^$' | awk '!seen[$0]++' | head -n 5)"
@@ -125,43 +277,13 @@ printf '# Dock apps seeded from installed emulator packages\n%s\n' "$DOCK_LIST" 
 adb push "$DOCK_TMP" "/sdcard/Android/data/$PKG/files/dock.txt"
 rm -f "$DOCK_TMP"
 
-# Use adb root (available on userdebug android-tv image) to write SharedPreferences settings.xml cleanly.
-if adb root >/dev/null 2>&1; then
-  sleep 2
-  adb wait-for-device
-  if adb shell id 2>/dev/null | grep -q 'uid=0'; then
-    adb shell am force-stop "$PKG" || true
-    UID_LINE="$(adb shell stat -c '%u:%g' "/data/data/$PKG" 2>/dev/null | tr -d '\r' || true)"
-    SETTINGS_TMP="$(mktemp)"
-    cat > "$SETTINGS_TMP" <<'EOF'
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <string name="prayer_zone">31.73.01.1001</string>
-    <string name="soccer_team">Chelsea</string>
-    <string name="user_name">Farhan</string>
-</map>
-EOF
-    adb shell mkdir -p "/data/data/$PKG/shared_prefs" || true
-    adb push "$SETTINGS_TMP" "/data/data/$PKG/shared_prefs/settings.xml" || true
-    rm -f "$SETTINGS_TMP"
-    if [ -n "$UID_LINE" ]; then
-      adb shell chown "$UID_LINE" "/data/data/$PKG/shared_prefs" "/data/data/$PKG/shared_prefs/settings.xml" || true
-    fi
-    adb shell chmod 660 "/data/data/$PKG/shared_prefs/settings.xml" || true
-  else
-    adb shell am force-stop "$PKG" || true
-  fi
-else
-  echo "Note: adb root unavailable; restarting with dock.txt only."
-  adb shell am force-stop "$PKG" || true
-fi
-
+adb shell am force-stop "$PKG" || true
 adb shell am start -W -n "$PKG/.MainActivity"
-echo "=== Waiting 18s for Cengkareng prayer/weather, Chelsea standings, and dock tiles ==="
-sleep 18
-snap "app-home-seeded-emulator-ci-1920x1080.png"
+echo "=== Waiting 12s for populated dock tiles + compact cards ==="
+sleep 12
+snap "app-home-populated-dock-emulator-ci-1920x1080.png"
 
-# Down from populated dock into All Apps Grid (checks whether soccerCard or dock bleeds into grid).
+# Down from populated dock into All Apps Grid (checks zero soccerCard bleed + visible focus ring).
 adb shell input keyevent KEYCODE_DPAD_DOWN
 sleep 2
 snap "app-grid-seeded-emulator-ci-1920x1080.png"

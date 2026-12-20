@@ -106,10 +106,10 @@ public class MainActivity extends Activity {
     // hard edge 56dp down and leaving a blank band.
     private static final int GRID_TOP = 0, GRID_PAD_TOP = 70, GRID_PAD_BOTTOM = 48;
     // PEEK: how much of the grid's first row shows under the dock on the home screen.
-    // Focused dock app's name above the dock: line height (layout: 54dp) and gap to the dock.
-    private static final int HERO_H = 54, HERO_GAP = 6;
-    private static final float PEEK_ALPHA = 0.55f;
-    private static final int PEEK = 15, BAND_GAP = 18, BAND_PAD_V = 15, TILE_RADIUS = 14;
+    // Focused dock app's name above the dock: line height (layout: 24dp) and gap to the dock.
+    private static final int HERO_H = 24, HERO_GAP = 4;
+    private static final float PEEK_ALPHA = 0.38f;
+    private static final int PEEK = 12, BAND_GAP = 8, BAND_PAD_V = 10, TILE_RADIUS = 14;
     private static final Locale LOCALE_ID = new Locale("id", "ID");
     private static final Object PAYLOAD_TILE = new Object();
 
@@ -376,7 +376,7 @@ public class MainActivity extends Activity {
         this.sysCardView = sysCard;
         this.dailyCardView = dailyCard;
         homeViews = new View[] {findViewById(R.id.clockBlock), findViewById(R.id.pills), findViewById(R.id.dockBand),
-                sysCard, prayerCard, dailyCard, weatherCard, findViewById(R.id.peekFade), nowCard};
+                sysCard, prayerCard, dailyCard, weatherCard, soccerCard, findViewById(R.id.peekFade), nowCard};
         system = new SystemPanel(this, sysCard, worker);
         nowPlaying = new NowPlayingPanel(this, nowCard, worker, shown -> {
             // Playback ended while its buttons had focus: back to the dock.
@@ -571,7 +571,8 @@ public class MainActivity extends Activity {
             clock.getPaint().getTextBounds("0", 0, 1, digits);
             float digitsMid = clock.getTop() + clock.getBaseline() + digits.exactCenterY();
             float colMid = t + (b - t) / 2f;
-            col.setTranslationY(Math.round(digitsMid - colMid));
+            float maxShift = Math.max(0f, px(60) - (b - t));
+            col.setTranslationY(Math.round(Math.max(-px(2), Math.min(maxShift, digitsMid - colMid))));
         });
     }
 
@@ -610,7 +611,7 @@ public class MainActivity extends Activity {
         ViewGroup.MarginLayoutParams sp = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
         boolean below = card.getVisibility() != View.GONE;
         if (below && card.getBottom() == 0) return; // not laid out yet
-        int top = below ? card.getBottom() + px(10) : sp.topMargin;
+        int top = below ? card.getBottom() + px(7) : sp.topMargin;
         int width = sp.width > 0 ? sp.width : card.getWidth();
         if (lp.width != width || lp.getMarginEnd() != sp.getMarginEnd() || lp.topMargin != top) {
             lp.width = width;
@@ -708,6 +709,9 @@ public class MainActivity extends Activity {
         }
         dock = newDock;
         apps = newApps;
+        boolean hasDock = !dock.isEmpty();
+        if (soccer != null) soccer.setCompact(hasDock);
+        if (daily != null) daily.setCompact(hasDock);
 
         stopWiggle();
         dockRow.removeAllViews();
@@ -841,7 +845,9 @@ public class MainActivity extends Activity {
             return;
         }
         // The focus ring is drawn at the dock's final size: hide it while the tiles expand, then
-        // fade it in, rather than leaving it floating over a smaller dock.
+        // fade it in, rather than leaving it floating over a smaller dock. Use AnimatorListener
+        // rather than withEndAction so a cancelled dock animation (e.g. setHomeVisible) still
+        // restores the highlight's alpha instead of leaving the ring invisible for the session.
         boolean ring = section == DOCK;
         if (ring) {
             highlight.animate().cancel();
@@ -852,8 +858,16 @@ public class MainActivity extends Activity {
         band.setScaleY(0.78f);
         band.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240)
                 .setInterpolator(new DecelerateInterpolator(1.6f))
-                .withEndAction(() -> {
-                    if (ring) highlight.animate().alpha(1f).setDuration(160).start();
+                .setListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(android.animation.Animator animation) {
+                        band.animate().setListener(null);
+                        band.setScaleX(1f);
+                        band.setScaleY(1f);
+                        if (!onGridPage(section)) band.setAlpha(1f);
+                        highlight.animate().cancel();
+                        highlight.animate().alpha(1f).setDuration(140).start();
+                    }
                 }).start();
         updateHero(true);
     }
@@ -935,6 +949,10 @@ public class MainActivity extends Activity {
             default: menuIdx = newIndex; break;
         }
         applyLook(section, newIndex, true, true);
+        if (highlight.getAlpha() < 1f && (section != DOCK || dockShown)) {
+            highlight.animate().cancel();
+            highlight.setAlpha(1f);
+        }
         // Running apps sits a screen above home: the pages slide down together to show the
         // one focused.
         int oldLevel = pageLevel(oldSection), newLevel = pageLevel(newSection);
@@ -1072,7 +1090,9 @@ public class MainActivity extends Activity {
         grid.animate().cancel();
         if (animate) grid.animate().alpha(visible ? PEEK_ALPHA : 1f).setDuration(visible ? 320 : 220).start();
         else grid.setAlpha(visible ? PEEK_ALPHA : 1f);
+        View dockBand = findViewById(R.id.dockBand);
         for (View v : homeViews) {
+            if (v == dockBand && !dockShown) continue;
             v.animate().cancel();
             if (animate) v.animate().alpha(visible ? 1f : 0f).setDuration(visible ? 320 : 220).start();
             else v.setAlpha(visible ? 1f : 0f);
@@ -2052,7 +2072,7 @@ public class MainActivity extends Activity {
         weatherCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_WEATHER) ? View.VISIBLE : View.GONE);
         soccerCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER) ? View.VISIBLE : View.GONE);
         ViewGroup.MarginLayoutParams wlp = (ViewGroup.MarginLayoutParams) weatherCard.getLayoutParams();
-        wlp.topMargin = showPrayer ? px(10) : 0;
+        wlp.topMargin = showPrayer ? px(7) : 0;
         weatherCard.setLayoutParams(wlp);
         showDaily();
         findViewById(R.id.sysPanel).setVisibility(showSystem() ? View.VISIBLE : View.GONE);

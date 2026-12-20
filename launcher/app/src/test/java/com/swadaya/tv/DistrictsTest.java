@@ -46,6 +46,8 @@ public class DistrictsTest {
         assertEquals(-6.14521, c.lat, 1e-9);
         assertEquals(106.73588, c.lon, 1e-9);
         assertEquals("Cengkareng, Kota Administrasi Jakarta Barat — DKI Jakarta", c.label());
+        assertEquals("Cengkareng", Districts.shortName(c, c.id));
+        assertEquals("Jakarta", Districts.shortName(null, "Jakarta"));
         assertEquals("Kota Bandung", all.get(2).regency);
         assertEquals("Jawa Barat", all.get(2).province);
     }

@@ -93,7 +93,7 @@ final class PrayerPanel {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(22), px(22));
         mlp.setMarginEnd(px(7));
         header.addView(badge, mlp);
-        title = small("SALAT · " + WeatherPanel.zoneLabel(ctx, zone).toUpperCase(Locale.ROOT), DIM, 10.5f);
+        title = small("SALAT · " + WeatherPanel.zoneShortLabel(ctx, zone).toUpperCase(Locale.ROOT), DIM, 10.5f);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginEnd(px(6));
         header.addView(title, tlp);
@@ -112,13 +112,13 @@ final class PrayerPanel {
         LinearLayout row = new LinearLayout(ctx);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = px(8);
+        rlp.topMargin = px(6);
         root.addView(row, rlp);
         for (int i = 0; i < KEYS.length; i++) {
             LinearLayout cell = new LinearLayout(ctx);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setPadding(px(4), px(6), px(4), px(6));
+            cell.setPadding(px(4), px(4), px(4), px(4));
             cells[i] = cell;
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (i > 0) clp.setMarginStart(px(3));
@@ -169,7 +169,7 @@ final class PrayerPanel {
     void setZone(String z) {
         if (z.equals(zone)) return;
         zone = z;
-        title.setText("SALAT · " + WeatherPanel.zoneLabel(ctx, zone).toUpperCase(Locale.ROOT));
+        title.setText("SALAT · " + WeatherPanel.zoneShortLabel(ctx, zone).toUpperCase(Locale.ROOT));
         month = null;
         monthKey = null;
         fetching = false; // a fetch for the old zone is dropped when it lands

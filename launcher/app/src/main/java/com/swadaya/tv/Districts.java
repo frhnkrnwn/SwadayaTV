@@ -53,6 +53,11 @@ final class Districts {
         }
     }
 
+    /** Short kecamatan name for compact card headers, or {@code fallback} when unresolved. */
+    static String shortName(District d, String fallback) {
+        return d != null && !d.name.isEmpty() ? d.name : fallback;
+    }
+
     private static final String[] REGENCY_PREFIX = {
             "Kabupaten ", "Kota ", "Kabupaten Administrasi ", "Kota Administrasi "};
 

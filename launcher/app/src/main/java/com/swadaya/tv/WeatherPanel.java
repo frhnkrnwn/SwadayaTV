@@ -103,17 +103,16 @@ final class WeatherPanel {
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         olp.setMarginStart(px(10));
         header.addView(outlook, olp);
-        header.setPadding(0, 0, px(10), 0);
         root.addView(header);
 
         LinearLayout row = new LinearLayout(ctx);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = px(9);
+        rlp.topMargin = px(7);
         root.addView(row, rlp);
 
         // Weather: the day's range, then morning / afternoon / night, then when BMKG's forecast came in.
-        LinearLayout sky = column(row, 1.65f, false);
+        LinearLayout sky = column(row, 1.38f, false, true);
         LinearLayout top = new LinearLayout(ctx);
         top.setGravity(Gravity.CENTER_VERTICAL);
         skyIcon = icon(R.drawable.ic_cloud, SKY_ACCENT);
@@ -147,8 +146,8 @@ final class WeatherPanel {
         skyTime = small("BMKG", DIM, 8.5f, 0.05f);
         sky.addView(skyTime, top(5));
 
-        pm25 = new Gauge(column(row, 1f, true));
-        aqi = new Gauge(column(row, 1f, true));
+        pm25 = new Gauge(column(row, 1f, true, true));
+        aqi = new Gauge(column(row, 1f, true, false));
         render();
     }
 
@@ -330,6 +329,14 @@ final class WeatherPanel {
         if (Districts.isAdm4(zone)) {
             Districts.District d = district(ctx, zone);
             if (d != null) return d.label();
+        }
+        return zone;
+    }
+
+    /** Short zone name for compact card headers: a district adm4 becomes its kecamatan name. */
+    static String zoneShortLabel(Context ctx, String zone) {
+        if (Districts.isAdm4(zone)) {
+            return Districts.shortName(district(ctx, zone), zone);
         }
         return zone;
     }
@@ -586,7 +593,7 @@ final class WeatherPanel {
         return lp;
     }
 
-    private LinearLayout column(LinearLayout row, float weight, boolean boxed) {
+    private LinearLayout column(LinearLayout row, float weight, boolean boxed, boolean gapAfter) {
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
         if (boxed) {
@@ -595,10 +602,10 @@ final class WeatherPanel {
             g.setCornerRadius(px(11));
             g.setStroke(Math.max(1, Math.round(0.8f * dp)), 0x1FFFE4C8);
             col.setBackground(g);
-            col.setPadding(px(8), px(6), px(7), px(6));
+            col.setPadding(px(8), px(5), px(7), px(5));
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
-        lp.setMarginEnd(px(8));
+        if (gapAfter) lp.setMarginEnd(px(6));
         row.addView(col, lp);
         return col;
     }
@@ -630,6 +637,7 @@ final class WeatherPanel {
         t.setTypeface(Fonts.outfit(ctx, 500));
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setIncludeFontPadding(false);
         return t;
     }
 
@@ -648,10 +656,10 @@ final class WeatherPanel {
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             band = small("", DIM, 8.5f, 0.06f);
             band.setTypeface(Fonts.outfit(ctx, 600));
-            col.addView(band, top(3));
+            col.addView(band, top(2));
             // A point smaller than the other captions: the joined line is the card's longest.
-            sub = small("", DIM, 7.8f, 0f);
-            col.addView(sub, top(3));
+            sub = small("", DIM, 7.5f, 0f);
+            col.addView(sub, top(2));
         }
 
         void set(String v, String bandName, int bandColor, String d, int detailColor, String l, boolean old) {

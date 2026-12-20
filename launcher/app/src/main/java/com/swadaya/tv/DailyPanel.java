@@ -34,11 +34,13 @@ final class DailyPanel {
 
     private final Context ctx;
     private final Executor worker;
+    private final float dp;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final TextView arabic, translation, source;
     private final View divider;
     private final TextView duaTitle, duaArabic, duaTranslation;
     private long loadedDay = Long.MIN_VALUE;
+    private boolean compact = false;
 
     DailyPanel(Context ctx, LinearLayout root) {
         this(ctx, root, null);
@@ -47,7 +49,7 @@ final class DailyPanel {
     DailyPanel(Context ctx, LinearLayout root, Executor worker) {
         this.ctx = ctx;
         this.worker = worker;
-        float dp = ctx.getResources().getDisplayMetrics().density;
+        this.dp = ctx.getResources().getDisplayMetrics().density;
 
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -60,10 +62,10 @@ final class DailyPanel {
         ic.setImageResource(R.drawable.ic_crescent);
         ic.setImageTintList(ColorStateList.valueOf(TEAL));
         ic.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = Math.round(5 * dp);
+        int pad = Math.round(4 * dp);
         ic.setPadding(pad, pad, pad, pad);
-        badge.addView(ic, new FrameLayout.LayoutParams(Math.round(22 * dp), Math.round(22 * dp)));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Math.round(22 * dp), Math.round(22 * dp));
+        badge.addView(ic, new FrameLayout.LayoutParams(Math.round(20 * dp), Math.round(20 * dp)));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Math.round(20 * dp), Math.round(20 * dp));
         blp.setMarginEnd(Math.round(7 * dp));
         header.addView(badge, blp);
 
@@ -78,62 +80,101 @@ final class DailyPanel {
         root.addView(header);
 
         arabic = new TextView(ctx);
-        arabic.setTextSize(15f);
         arabic.setTextColor(TEXT);
         arabic.setTypeface(Fonts.outfit(ctx, 500));
-        arabic.setLineSpacing(0, 1.15f);
-        arabic.setPadding(0, Math.round(8 * dp), 0, 0);
+        arabic.setIncludeFontPadding(false);
+        arabic.setTextDirection(View.TEXT_DIRECTION_ANY_RTL);
+        arabic.setGravity(Gravity.END);
+        arabic.setEllipsize(TextUtils.TruncateAt.END);
         root.addView(arabic);
 
         translation = new TextView(ctx);
-        translation.setTextSize(11.5f);
         translation.setTextColor(DIM);
         translation.setTypeface(Fonts.outfit(ctx, 400));
-        translation.setLineSpacing(0, 1.15f);
-        translation.setPadding(0, Math.round(4 * dp), 0, 0);
+        translation.setIncludeFontPadding(false);
+        translation.setEllipsize(TextUtils.TruncateAt.END);
         root.addView(translation);
 
         source = new TextView(ctx);
-        source.setTextSize(10f);
         source.setTextColor(GOLD);
         source.setTypeface(Fonts.outfit(ctx, 600));
-        source.setPadding(0, Math.round(3 * dp), 0, 0);
+        source.setIncludeFontPadding(false);
+        source.setSingleLine(true);
+        source.setEllipsize(TextUtils.TruncateAt.END);
         root.addView(source);
 
         divider = new View(ctx);
         divider.setBackgroundColor(0x22FFE4C8);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dp)));
-        dlp.topMargin = Math.round(8 * dp);
-        dlp.bottomMargin = Math.round(7 * dp);
         root.addView(divider, dlp);
 
         duaTitle = new TextView(ctx);
-        duaTitle.setTextSize(9.5f);
         duaTitle.setTextColor(TEAL);
         duaTitle.setLetterSpacing(0.05f);
         duaTitle.setTypeface(Fonts.outfit(ctx, 600));
+        duaTitle.setIncludeFontPadding(false);
         duaTitle.setSingleLine(true);
         duaTitle.setEllipsize(TextUtils.TruncateAt.END);
         root.addView(duaTitle);
 
         duaArabic = new TextView(ctx);
-        duaArabic.setTextSize(13.5f);
         duaArabic.setTextColor(TEXT);
         duaArabic.setTypeface(Fonts.outfit(ctx, 500));
-        duaArabic.setLineSpacing(0, 1.15f);
-        duaArabic.setPadding(0, Math.round(3 * dp), 0, 0);
+        duaArabic.setIncludeFontPadding(false);
+        duaArabic.setTextDirection(View.TEXT_DIRECTION_ANY_RTL);
+        duaArabic.setGravity(Gravity.END);
+        duaArabic.setEllipsize(TextUtils.TruncateAt.END);
         root.addView(duaArabic);
 
         duaTranslation = new TextView(ctx);
-        duaTranslation.setTextSize(11f);
         duaTranslation.setTextColor(DIM);
         duaTranslation.setTypeface(Fonts.outfit(ctx, 400));
-        duaTranslation.setLineSpacing(0, 1.12f);
-        duaTranslation.setPadding(0, Math.round(2 * dp), 0, 0);
+        duaTranslation.setIncludeFontPadding(false);
+        duaTranslation.setEllipsize(TextUtils.TruncateAt.END);
         root.addView(duaTranslation);
 
+        applyCompactMetrics();
         refresh();
+    }
+
+    /** Ringkas metrik kartu saat dock berisi aplikasi agar tidak pernah bertumpukan dengan dock. */
+    void setCompact(boolean c) {
+        if (compact == c) return;
+        compact = c;
+        applyCompactMetrics();
+    }
+
+    private void applyCompactMetrics() {
+        arabic.setTextSize(compact ? 13.5f : 15f);
+        arabic.setLineSpacing(0, compact ? 1.08f : 1.15f);
+        arabic.setMaxLines(compact ? 2 : 4);
+        arabic.setPadding(0, Math.round((compact ? 4 : 7) * dp), 0, 0);
+
+        translation.setTextSize(compact ? 10.5f : 11.5f);
+        translation.setLineSpacing(0, compact ? 1.08f : 1.15f);
+        translation.setMaxLines(compact ? 2 : 4);
+        translation.setPadding(0, Math.round((compact ? 2 : 4) * dp), 0, 0);
+
+        source.setTextSize(compact ? 9.5f : 10f);
+        source.setPadding(0, Math.round((compact ? 2 : 3) * dp), 0, 0);
+
+        LinearLayout.LayoutParams dlp = (LinearLayout.LayoutParams) divider.getLayoutParams();
+        dlp.topMargin = Math.round((compact ? 4 : 7) * dp);
+        dlp.bottomMargin = Math.round((compact ? 4 : 6) * dp);
+        divider.setLayoutParams(dlp);
+
+        duaTitle.setTextSize(compact ? 8.5f : 9.5f);
+
+        duaArabic.setTextSize(compact ? 12f : 13.5f);
+        duaArabic.setLineSpacing(0, compact ? 1.05f : 1.15f);
+        duaArabic.setMaxLines(compact ? 1 : 3);
+        duaArabic.setPadding(0, Math.round((compact ? 2 : 3) * dp), 0, 0);
+
+        duaTranslation.setTextSize(compact ? 10f : 11f);
+        duaTranslation.setLineSpacing(0, compact ? 1.05f : 1.12f);
+        duaTranslation.setMaxLines(compact ? 1 : 3);
+        duaTranslation.setPadding(0, Math.round((compact ? 1 : 2) * dp), 0, 0);
     }
 
     /** Dipanggil saat ganti hari (tengah malam); hanya memuat bila hari benar-benar berubah. */

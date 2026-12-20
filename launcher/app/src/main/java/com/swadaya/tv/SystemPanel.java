@@ -90,13 +90,13 @@ final class SystemPanel {
         title.setTypeface(Fonts.outfit(ctx, 600));
         header.addView(title);
         TextView device = small(Build.MODEL + " · Android " + Build.VERSION.RELEASE
-                + " · " + cores + "×" + (maxKhz > 0 ? fmt1(maxKhz / 1e6) + "GHz" : "CPU"), DIM);
+                + " · " + cpuHeader(cores, maxKhz), DIM);
         device.setGravity(Gravity.END);
         device.setLetterSpacing(0.02f);
         header.addView(device, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(header);
 
-        LinearLayout row1 = row(root, 10), row2 = row(root, 12);
+        LinearLayout row1 = row(root, 8), row2 = row(root, 9);
         cpu = new Cell(row1, R.drawable.ic_cpu, false, 1f);
         ram = new Cell(row1, R.drawable.ic_ram, true, 1f);
         disk = new Cell(row1, R.drawable.ic_storage, true, 1f);
@@ -157,20 +157,16 @@ final class SystemPanel {
     private void refreshFast() {
         double[] clock = SysInfo.cpu(cores);
         int online = (int) clock[1];
-        if (online > 0) {
-            cpu.set(fmt2(clock[0]) + " GHz", "CPU · " + online + " INTI", TEXT, -1);
-        } else {
-            cpu.set("—", "CPU", TEXT, -1);
-        }
+        String[] cpuText = formatCpuCell(clock[0], online, cores);
+        cpu.set(cpuText[0], cpuText[1], TEXT, -1);
 
         long[] mem = SysInfo.ram(ctx); // installed RAM; the firmware's video reserve counts as used
         long used = mem[0], total = mem[1];
         float f = total > 0 ? used / (float) total : 0;
         ram.set(Math.round(f * 100) + "%", "RAM " + gb(used) + "/" + gbRound(total / 1073741824.0) + "G", TEXT, f);
 
-        long s = SystemClock.elapsedRealtime() / 60000;
-        long d = s / 1440, h = (s / 60) % 24, m = s % 60;
-        uptime.set(d > 0 ? d + " hari " + h + " jam" : h + " jam " + m + " mnt", "WAKTU AKTIF", TEXT, -1);
+        long mins = SystemClock.elapsedRealtime() / 60000;
+        uptime.set(formatUptime(mins), "WAKTU AKTIF", TEXT, -1);
     }
 
     /** The whole storage chip, as Settings shows it (system partitions count as used); decimal GB. */
@@ -220,14 +216,41 @@ final class SystemPanel {
             adb.set("NONAKTIF", "DEBUG USB", GOOD, -1);
             return;
         }
-        adb.set("AKTIF", "DEBUG USB", WARN, -1);
+        adb.set("AKTIF", adbLabel(""), WARN, -1);
         // Network ADB port: a system property, readable through getprop. Off the main thread.
         worker.execute(() -> {
             String port = SysInfo.adbPort();
-            main.post(() -> {
-                adb.set(!port.isEmpty() ? "AKTIF :" + port : "AKTIF", "DEBUG USB", WARN, -1);
-            });
+            main.post(() -> adb.set("AKTIF", adbLabel(port), WARN, -1));
         });
+    }
+
+    /** Compact Indonesian uptime that fits the 4-column System card without ellipsis. */
+    static String formatUptime(long totalMinutes) {
+        long s = Math.max(0, totalMinutes);
+        long d = s / 1440, h = (s / 60) % 24, m = s % 60;
+        if (d > 0) return h > 0 ? d + "h " + h + "j" : d + " hari";
+        if (h > 0) return m > 0 ? h + "j " + m + "m" : h + " jam";
+        return m + " mnt";
+    }
+
+    /** Keeps "AKTIF" whole on the value line by moving the network ADB port to the caption. */
+    static String adbLabel(String port) {
+        String p = port == null ? "" : port.trim();
+        return p.isEmpty() ? "DEBUG USB" : "DEBUG · :" + p;
+    }
+
+    /** Header CPU summary without bogus "0.0GHz" on virtualized/unreadable cpufreq kernels. */
+    static String cpuHeader(int cores, long maxKhz) {
+        return maxKhz >= 100_000 ? cores + "×" + fmt1(maxKhz / 1e6) + "GHz" : cores + " inti";
+    }
+
+    /** {value, label} for the CPU cell; falls back to core count when frequency is unreadable. */
+    static String[] formatCpuCell(double ghz, int online, int totalCores) {
+        if (online > 0 && ghz >= 0.05) {
+            return new String[] {fmt2(ghz) + " GHz", "CPU · " + online + " INTI"};
+        }
+        int n = online > 0 ? online : totalCores;
+        return n > 0 ? new String[] {n + " Inti", "PROSESOR"} : new String[] {"—", "PROSESOR"};
     }
 
     // ---------------------------------------------------------------- helpers
@@ -295,7 +318,7 @@ final class SystemPanel {
             LinearLayout.LayoutParams clp = weight > 0
                     ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight)
                     : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (weight <= 0) clp.setMarginEnd(px(14));
+            if (weight <= 0) clp.setMarginEnd(px(10));
             row.addView(cell, clp);
 
             icon = new ImageView(ctx);
@@ -313,7 +336,7 @@ final class SystemPanel {
                     : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             value = new TextView(ctx);
-            value.setTextSize(14f);
+            value.setTextSize(13.5f);
             value.setTypeface(Fonts.outfit(ctx, 600));
             value.setFontFeatureSettings("tnum");
             value.setTextColor(TEXT);
@@ -336,7 +359,7 @@ final class SystemPanel {
                 bar = new Bar(ctx);
                 LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(4));
                 blp.setMarginEnd(px(10));
-                blp.topMargin = px(5);
+                blp.topMargin = px(4);
                 col.addView(bar, blp);
             } else {
                 bar = null;

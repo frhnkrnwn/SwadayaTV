@@ -50,6 +50,7 @@ final class SoccerPanel {
     private static final long REFRESH_MS = 5 * 60_000L;
     private boolean segarTerjadwal = false;
     private boolean visible = true;
+    private boolean compact = false;
     private final Handler liveHandler = new Handler(Looper.getMainLooper());
     private SoccerParse.Data dataTampil;
     private String galatTampil = "";
@@ -72,6 +73,18 @@ final class SoccerPanel {
     /** Muat ulang paksa dari jaringan (OK singkat pada kartu). */
     void refresh() {
         muat(true);
+    }
+
+    /** Ringkas tinggi kartu saat dock berisi aplikasi agar tidak bertumpukan dengan dock. */
+    void setCompact(boolean c) {
+        if (compact == c) return;
+        compact = c;
+        if (dataTampil != null) {
+            SoccerData.Result r = new SoccerData.Result();
+            r.data = dataTampil;
+            r.error = galatTampil;
+            render(r);
+        }
     }
 
     /** Dipanggil MainActivity saat beranda tampil/tertutup (grid, pengaturan, screen saver, aplikasi lain). */
@@ -110,7 +123,7 @@ final class SoccerPanel {
         int id = LauncherSettings.choice(ctx, LauncherSettings.SOCCER_LEAGUE);
         league = SoccerData.LEAGUES[0];
         for (SoccerData.League l : SoccerData.LEAGUES) if (l.id == id) { league = l; break; }
-        root.addView(headerKartu());
+        root.addView(headerKartu(null));
 
         TextView body = teks("Memuat jadwal & klasemen\u2026", 12.5f, DIM, 400);
         body.setPadding(0, px(6), 0, 0);
@@ -123,9 +136,9 @@ final class SoccerPanel {
         }
     }
 
-    private View headerKartu() {
+    private View headerKartu(String chipExtra) {
         LinearLayout header = baris();
-        header.setPadding(0, 0, 0, px(6));
+        header.setPadding(0, 0, 0, px(compact ? 4 : 5));
 
         FrameLayout badge = new FrameLayout(ctx);
         GradientDrawable bbg = new GradientDrawable();
@@ -136,10 +149,10 @@ final class SoccerPanel {
         ic.setImageResource(R.drawable.ic_chart);
         ic.setImageTintList(ColorStateList.valueOf(MINT));
         ic.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = px(5);
+        int pad = px(4);
         ic.setPadding(pad, pad, pad, pad);
-        badge.addView(ic, new FrameLayout.LayoutParams(px(22), px(22)));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(px(22), px(22));
+        badge.addView(ic, new FrameLayout.LayoutParams(px(20), px(20)));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(px(20), px(20));
         blp.setMarginEnd(px(7));
         header.addView(badge, blp);
 
@@ -147,7 +160,9 @@ final class SoccerPanel {
         title.setLetterSpacing(0.08f);
         header.addView(title);
 
-        TextView ligaChip = teks(league.name, 10.5f, MINT, 600);
+        String chipText = chipExtra != null && !chipExtra.isEmpty()
+                ? chipExtra + " \u00b7 " + league.name : league.name;
+        TextView ligaChip = teks(chipText, 10.5f, MINT, 600);
         ligaChip.setGravity(Gravity.END);
         ligaChip.setSingleLine(true);
         ligaChip.setEllipsize(TextUtils.TruncateAt.END);
@@ -161,41 +176,71 @@ final class SoccerPanel {
         dataTampil = r.data;
         galatTampil = r.error == null ? "" : r.error;
         root.removeAllViews();
-        root.addView(headerKartu());
         if (r.data == null || r.data.isEmpty()) {
+            root.addView(headerKartu(null));
             root.addView(teks(r.error == null || r.error.isEmpty() ? "Tidak ada data" : r.error, 12.5f, DIM, 400));
             return;
         }
         SoccerParse.Data data = r.data;
         String fav = LauncherSettings.soccerTeam(ctx);
-        boolean hasFav = !fav.isEmpty() && SoccerParse.barisFavorit(data, fav) != null;
+        SoccerParse.Row favRow = fav.isEmpty() ? null : SoccerParse.barisFavorit(data, fav);
+        boolean hasFav = favRow != null;
+        String chipRank = compact && hasFav && favRow.rank > 0
+                ? "#" + favRow.rank + " (" + favRow.points + " poin)" : null;
+        root.addView(headerKartu(chipRank));
 
         List<SoccerParse.Baris> baris = SoccerParse.barisKlasemen(data, hasFav ? fav : "");
         boolean favDiLuar = false;
         for (SoccerParse.Baris b : baris) if (b.pemisah) { favDiLuar = true; break; }
 
-        if (hasFav) {
-            SoccerParse.Match next = SoccerParse.lagaBerikutnya(data, fav);
-            SoccerParse.Match last = SoccerParse.lagaTerakhir(data, fav);
-            if (next != null) blokPertandingan(next, last, data, fav, favDiLuar ? 1 : 2);
-            else if (last != null) blokTerakhir(last, data, fav);
+        if (compact) {
+            if (hasFav) {
+                SoccerParse.Match next = SoccerParse.lagaBerikutnya(data, fav);
+                SoccerParse.Match last = SoccerParse.lagaTerakhir(data, fav);
+                if (next != null) blokPertandingan(next, null, data, fav, 0, true);
+                else if (last != null) blokTerakhir(last, data, fav);
+                else blokKlasemen(barisRingkas(baris, 3));
+            } else {
+                blokKlasemen(barisRingkas(baris, 3));
+            }
+        } else {
+            if (hasFav) {
+                SoccerParse.Match next = SoccerParse.lagaBerikutnya(data, fav);
+                SoccerParse.Match last = SoccerParse.lagaTerakhir(data, fav);
+                if (next != null) blokPertandingan(next, last, data, fav, favDiLuar ? 0 : 1, false);
+                else if (last != null) blokTerakhir(last, data, fav);
+            }
+            blokKlasemen(baris);
+            if (fav.isEmpty()) {
+                TextView hint = teks("Pilih tim favorit di Pengaturan \u2192 Beranda untuk jadwal & sorotan",
+                        10f, DIM, 400);
+                hint.setSingleLine(true);
+                hint.setEllipsize(TextUtils.TruncateAt.END);
+                hint.setPadding(0, px(4), 0, 0);
+                root.addView(hint);
+            }
         }
-        blokKlasemen(baris);
-        if (fav.isEmpty()) {
-            TextView hint = teks("Pilih tim favorit di Pengaturan \u2192 Beranda untuk jadwal & sorotan",
-                    10.5f, DIM, 400);
-            hint.setPadding(0, px(5), 0, 0);
-            root.addView(hint);
-        }
-        if (r.error != null && !r.error.isEmpty()) {
+        if (!compact && r.error != null && !r.error.isEmpty()) {
             StringBuilder sb = new StringBuilder(r.error);
             if (data.fetchedAt > 0) sb.append(" \u00b7 ").append(SoccerData.jamPerbarui(data.fetchedAt));
-            TextView err = teks(sb.toString(), 10f, DIM, 400);
-            err.setPadding(0, px(4), 0, 0);
+            TextView err = teks(sb.toString(), 9.5f, DIM, 400);
+            err.setSingleLine(true);
+            err.setEllipsize(TextUtils.TruncateAt.END);
+            err.setPadding(0, px(3), 0, 0);
             root.addView(err);
         }
         jadwalkanLive();
         jadwalkanSegar();
+    }
+
+    private static List<SoccerParse.Baris> barisRingkas(List<SoccerParse.Baris> baris, int max) {
+        java.util.ArrayList<SoccerParse.Baris> out = new java.util.ArrayList<>(max);
+        for (SoccerParse.Baris b : baris) {
+            if (b.pemisah) continue;
+            out.add(b);
+            if (out.size() >= max) break;
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- skor live
@@ -325,7 +370,8 @@ final class SoccerPanel {
     // ---------------------------------------------------------------- pertandingan favorit
 
     private void blokPertandingan(SoccerParse.Match next, SoccerParse.Match last,
-                                    SoccerParse.Data data, String fav, int maksJadwal) {
+                                    SoccerParse.Data data, String fav, int maksJadwal,
+                                    boolean tanpaKlasemen) {
         SoccerParse.Row favRow = SoccerParse.barisFavorit(data, fav);
         boolean kandang = SoccerParse.samaTim(fav, next.home);
 
@@ -333,25 +379,27 @@ final class SoccerPanel {
         GradientDrawable spot = new GradientDrawable();
         spot.setColor(0x18FFF3E2);
         spot.setStroke(Math.max(1, px(1)), 0x26FFE2C4);
-        spot.setCornerRadius(px(12));
+        spot.setCornerRadius(px(11));
         blok.setBackground(spot);
-        blok.setPadding(px(9), px(7), px(9), px(7));
+        int vpad = px(tanpaKlasemen ? 5 : 6);
+        blok.setPadding(px(8), vpad, px(8), vpad);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.bottomMargin = px(5);
+        blp.bottomMargin = tanpaKlasemen ? 0 : px(4);
         blok.setLayoutParams(blp);
 
         LinearLayout barisA = baris();
-        barisA.addView(lencana(fav, favRow), new LinearLayout.LayoutParams(px(28), px(28)));
-        TextView judul = teks(next.home + " vs " + next.away, 13.5f, TEXT, 600);
+        int cSize = px(24);
+        barisA.addView(lencana(fav, favRow, cSize), new LinearLayout.LayoutParams(cSize, cSize));
+        TextView judul = teks(next.home + " vs " + next.away, 12.5f, TEXT, 600);
         judul.setSingleLine(true);
         judul.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        jlp.setMarginStart(px(8));
+        jlp.setMarginStart(px(7));
         jlp.setMarginEnd(px(6));
         barisA.addView(judul, jlp);
 
-        TextView sisi = teks(kandang ? "KANDANG" : "TANDANG", 8.5f, GOLD, 700);
+        TextView sisi = teks(kandang ? "KANDANG" : "TANDANG", 8f, GOLD, 700);
         sisi.setLetterSpacing(0.06f);
         GradientDrawable sbg = new GradientDrawable();
         sbg.setColor(0x2EFFB340);
@@ -373,14 +421,14 @@ final class SoccerPanel {
                     : "Kick-off dalam " + mundur;
         }
         String gabung = hitung + " \u00b7 " + SoccerData.tanggalJam(next.utcTime);
-        TextView hitungV = teks(gabung, 11.5f, next.state == SoccerParse.ST_LIVE ? MINT : GOLD, 600);
+        TextView hitungV = teks(gabung, 11f, next.state == SoccerParse.ST_LIVE ? MINT : GOLD, 600);
         SpannableString ss = new SpannableString(gabung);
         ss.setSpan(new ForegroundColorSpan(DIM), hitung.length(), gabung.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         hitungV.setText(ss);
         hitungV.setSingleLine(true);
         hitungV.setEllipsize(TextUtils.TruncateAt.END);
-        hitungV.setPadding(0, px(3), 0, 0);
+        hitungV.setPadding(0, px(2), 0, 0);
         blok.addView(hitungV);
 
         List<Integer> form = SoccerParse.formTerakhir(data, fav);
@@ -390,7 +438,7 @@ final class SoccerPanel {
         for (SoccerParse.Match m : SoccerParse.lagaSetelahnya(data, fav, next, maksJadwal)) {
             boolean home = SoccerParse.samaTim(fav, m.home);
             TextView j = teks((home ? "vs " + m.away : "di " + m.home) + " \u00b7 "
-                    + SoccerData.hariJamSingkat(m.utcTime), 10f, DIM, 400);
+                    + SoccerData.hariJamSingkat(m.utcTime), 9.5f, DIM, 400);
             j.setSingleLine(true);
             j.setEllipsize(TextUtils.TruncateAt.END);
             blok.addView(j);
@@ -408,7 +456,7 @@ final class SoccerPanel {
 
     private TextView barisTerakhir(SoccerParse.Match last) {
         TextView t = teks("Terakhir: " + last.home + " " + last.homeScore + " - "
-                + last.awayScore + " " + last.away, 10.5f, 0xD9FFF5EA, 400);
+                + last.awayScore + " " + last.away, 10f, 0xD9FFF5EA, 400);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(0, px(2), 0, 0);
@@ -418,41 +466,41 @@ final class SoccerPanel {
     /** "PERFORMA" + lencana M (menang, hijau) / S (seri, abu) / K (kalah, merah), kronologis. */
     private LinearLayout barisForm(List<Integer> form) {
         LinearLayout baris = baris();
-        baris.setPadding(0, px(3), 0, 0);
-        TextView label = teks("PERFORMA", 8.5f, DIM, 700);
+        baris.setPadding(0, px(2), 0, 0);
+        TextView label = teks("PERFORMA", 8f, DIM, 700);
         label.setLetterSpacing(0.06f);
         baris.addView(label);
         for (int f : form) {
-            TextView b = teks(f > 0 ? "M" : f == 0 ? "S" : "K", 8.5f, TEXT, 700);
+            TextView b = teks(f > 0 ? "M" : f == 0 ? "S" : "K", 8f, TEXT, 700);
             b.setGravity(Gravity.CENTER);
             b.setIncludeFontPadding(false);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(f > 0 ? HIJAU : f == 0 ? ABU : MERAH);
-            bg.setCornerRadius(px(5));
+            bg.setCornerRadius(px(4));
             b.setBackground(bg);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(16), px(15));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(15), px(14));
             lp.setMarginStart(px(4));
             baris.addView(b, lp);
         }
         return baris;
     }
 
-    private View lencana(String fav, SoccerParse.Row favRow) {
+    private View lencana(String fav, SoccerParse.Row favRow, int sizePx) {
         FrameLayout f = new FrameLayout(ctx);
-        TextView inisial = teks(Crests.inisial(fav), 11, TEXT, 700);
+        TextView inisial = teks(Crests.inisial(fav), 10, TEXT, 700);
         inisial.setGravity(Gravity.CENTER);
         inisial.setIncludeFontPadding(false);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(Crests.warna(fav));
         inisial.setBackground(bg);
-        f.addView(inisial, new FrameLayout.LayoutParams(px(28), px(28)));
+        f.addView(inisial, new FrameLayout.LayoutParams(sizePx, sizePx));
 
         if (favRow == null || favRow.logo == null || favRow.logo.isEmpty()) return f;
         ImageView img = new ImageView(ctx);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
         img.setVisibility(View.GONE);
-        f.addView(img, new FrameLayout.LayoutParams(px(28), px(28)));
+        f.addView(img, new FrameLayout.LayoutParams(sizePx, sizePx));
         muatCrest(favRow.logo, img, inisial);
         return f;
     }
@@ -496,10 +544,10 @@ final class SoccerPanel {
 
         for (SoccerParse.Baris b : baris) {
             if (b.pemisah) {
-                TextView titik = teks("\u00b7 \u00b7 \u00b7", 10, DIM, 400);
+                TextView titik = teks("\u00b7 \u00b7 \u00b7", 9.5f, DIM, 600);
                 titik.setGravity(Gravity.CENTER);
                 blok.addView(titik, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, px(8)));
+                        ViewGroup.LayoutParams.MATCH_PARENT, px(11)));
                 continue;
             }
             SoccerParse.Row r = b.row;
@@ -512,15 +560,15 @@ final class SoccerPanel {
                 bg.setCornerRadius(px(6));
                 rowV.setBackground(bg);
             }
-            rowV.addView(sel(String.valueOf(r.rank), 22, 11.5f, b.favorit ? GOLD : DIM, 600, Gravity.START));
-            TextView nama = sel(r.name, 0, 11.5f, b.favorit ? GOLD : TEXT, b.favorit ? 700 : 500, Gravity.START);
+            rowV.addView(sel(String.valueOf(r.rank), 22, 11f, b.favorit ? GOLD : DIM, 600, Gravity.START));
+            TextView nama = sel(r.name, 0, 11f, b.favorit ? GOLD : TEXT, b.favorit ? 700 : 500, Gravity.START);
             nama.setSingleLine(true);
             nama.setEllipsize(TextUtils.TruncateAt.END);
             rowV.addView(nama, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            rowV.addView(sel(String.valueOf(r.played), 28, 11.5f, DIM, 400, Gravity.END));
-            rowV.addView(sel(String.valueOf(r.points), 38, 11.5f, b.favorit ? GOLD : TEXT, 700, Gravity.END));
+            rowV.addView(sel(String.valueOf(r.played), 28, 11f, DIM, 400, Gravity.END));
+            rowV.addView(sel(String.valueOf(r.points), 38, 11f, b.favorit ? GOLD : TEXT, 700, Gravity.END));
             blok.addView(rowV, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, px(16)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, px(b.favorit ? 16.5f : 15f)));
         }
         root.addView(blok);
     }
