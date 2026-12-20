@@ -224,7 +224,7 @@ if ! grep -q "PERANGKAT TV TERSAMBUNG" /tmp/check_conn.xml 2>/dev/null; then
   if adb root >/dev/null 2>&1; then
     sleep 1.5
     adb wait-for-device
-    adb shell "if [ -f /data/data/$PKG/files/adbkey.pub ]; then mkdir -p /data/misc/adb && cat /data/data/$PKG/files/adbkey.pub >> /data/misc/adb/adb_keys && chmod 640 /data/misc/adb/adb_keys; fi" || true
+    adb shell "for kp in /data/data/$PKG/no_backup/adbkey.pub /data/data/$PKG/files/adbkey.pub; do if [ -f \"\$kp\" ]; then mkdir -p /data/misc/adb && cat \"\$kp\" >> /data/misc/adb/adb_keys && chmod 640 /data/misc/adb/adb_keys; break; fi; done" || true
     adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
     sleep 1
     dismiss_system_anr

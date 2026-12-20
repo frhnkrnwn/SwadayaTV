@@ -18,8 +18,8 @@
         android:layout_width="170dp"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="98dp"
-        android:alpha="0"
+        android:layout_marginTop="96dp"
+        android:alpha="0.80"
         android:ellipsize="end"
         android:gravity="center"
         android:shadowColor="#B3000000"
@@ -27,6 +27,6 @@
         android:shadowDy="2"
         android:shadowRadius="6"
         android:singleLine="true"
-        android:textColor="#FFF9F2"
-        android:textSize="14.5sp" />
+        android:textColor="#D9FFEAD6"
+        android:textSize="13.5sp" />
 </FrameLayout>

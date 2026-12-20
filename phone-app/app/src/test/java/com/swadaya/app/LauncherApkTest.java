@@ -3,6 +3,7 @@ package com.swadaya.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -38,5 +39,12 @@ public class LauncherApkTest {
         assertNull(AppUpdateCheck.parseAndCheck(json, 6, "1.5.0"));
         assertEquals(1, AppUpdateCheck.compareVersionNames("1.4.0", "1.3.9"));
         assertEquals(0, AppUpdateCheck.compareVersionNames("v1.4.0", "1.4.0"));
+    }
+
+    @Test
+    public void compareVersionNamesHandlesLargeTimestampSegmentsWithoutOverflow() {
+        assertTrue(AppUpdateCheck.compareVersionNames("1.4.202612201130", "1.4.202612201129") > 0);
+        assertTrue(AppUpdateCheck.compareVersionNames("1.4.202612201129", "1.4.202612201130") < 0);
+        assertEquals(0, AppUpdateCheck.compareVersionNames(null, ""));
     }
 }

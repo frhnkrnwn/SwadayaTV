@@ -47,7 +47,7 @@ import java.util.concurrent.Executors;
 /**
  * Remote SwadayaTV lewat ADB Wi-Fi:
  * - Tab Remote: D-pad ergonomis (tahan-untuk-ulang), tombol Bahasa Indonesia lengkap, perintah suara
- *   ("buka YouTube", "beranda", "kembali", atau pencarian YouTube otomatis), slider volume, ketik cepat,
+ *   ("buka YouTube", "beranda", "kembali", atau pencarian YouTube otomatis), penggeser volume, ketik cepat,
  *   serta jalan pintas aplikasi favorit.
  * - Tab Aplikasi & Dock: membuka aplikasi Android TV (Leanback + reguler) dan menyusun urutan aplikasi
  *   pada Dock Beranda SwadayaTV (dock.txt) secara langsung.
@@ -55,7 +55,7 @@ import java.util.concurrent.Executors;
  */
 public class RemoteActivity extends Activity {
 
-    /** Set briefly by MainActivity before startActivity so the remote shares the active Dadb session. */
+    /** Set briefly by MainActivity (via tv.acquire()) before startActivity so Remote shares the active Dadb session. */
     static Tv sharedTv;
 
     private static final int REQ_AUDIO = 77;
@@ -85,14 +85,16 @@ public class RemoteActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Handler repeater = new Handler(Looper.getMainLooper());
     private Runnable repeatTask;
+    private Runnable cancelDiscovery;
+    private AlertDialog activeDialog;
 
     private Tv tv;
-    private boolean ownTv;
     private SpeechRecognizer recognizer;
     private boolean listening;
 
     private TextView statusPill, heardLine, actionLine, deviceStatus;
     private TextView infoLine, volPct, dockHint;
+    private LinearLayout volRowView;
     private SeekBar volSeek;
     private boolean volDragging;
     private EditText qInput;
@@ -106,6 +108,10 @@ public class RemoteActivity extends Activity {
     private List<String> appsCache = new ArrayList<>();
     private List<String> dockCache = new ArrayList<>();
     private boolean appsLoaded;
+
+    private boolean isAlive() {
+        return !isFinishing() && !isDestroyed();
+    }
 
     // ------------------------------------------------------------------ UI helpers
 
@@ -162,11 +168,9 @@ public class RemoteActivity extends Activity {
 
         if (sharedTv != null) {
             tv = sharedTv;
-            sharedTv = null; // consume handoff immediately so no static leak remains
-            ownTv = false;
+            sharedTv = null; // consume ref-counted handoff immediately so no static leak remains
         } else {
             tv = new Tv(this);
-            ownTv = true;
         }
 
         LinearLayout root = new LinearLayout(this);
@@ -381,10 +385,17 @@ public class RemoteActivity extends Activity {
         heardLp.topMargin = dp(8);
         col.addView(heardLine, heardLp);
 
-        infoLine = label("TV belum tersambung", 12, ACCENT_LIGHT, false);
+        infoLine = label("TV belum tersambung · ketuk “Atur TV” di kanan atas untuk menyambung", 12, ACCENT_LIGHT, false);
         infoLine.setGravity(Gravity.CENTER);
         infoLine.setBackground(roundRect(PANEL, 12, STROKE));
-        infoLine.setPadding(dp(12), dp(8), dp(12), dp(8));
+        infoLine.setPadding(dp(12), dp(9), dp(12), dp(9));
+        infoLine.setClickable(true);
+        infoLine.setFocusable(true);
+        infoLine.setOnClickListener(v -> {
+            if (tv == null || !tv.connected()) {
+                showTab(2);
+            }
+        });
         LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         infoLp.topMargin = dp(8);
@@ -403,8 +414,8 @@ public class RemoteActivity extends Activity {
         pad.addView(padRow(null, dirButton("▲", "Atas", KEY_UP), null));
         LinearLayout midRow = padRow(dirButton("◀", "Kiri", KEY_LEFT), okButton(), dirButton("▶", "Kanan", KEY_RIGHT));
         LinearLayout.LayoutParams midLp = (LinearLayout.LayoutParams) midRow.getLayoutParams();
-        midLp.topMargin = dp(6);
-        midLp.bottomMargin = dp(6);
+        midLp.topMargin = dp(8);
+        midLp.bottomMargin = dp(8);
         pad.addView(midRow);
         pad.addView(padRow(null, dirButton("▼", "Bawah", KEY_DOWN), null));
 
@@ -445,7 +456,7 @@ public class RemoteActivity extends Activity {
         sLp.leftMargin = dp(6);
         sendBtn.setOnClickListener(v -> sendTypedText());
         ketikRow.addView(sendBtn, sLp);
-        Button enterBtn = panelButton("Enter", 13);
+        Button enterBtn = panelButton("Masuk", 13);
         LinearLayout.LayoutParams eLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         eLp.leftMargin = dp(6);
@@ -473,28 +484,30 @@ public class RemoteActivity extends Activity {
         addSpacedButton(row3, smallKey("Berikutnya", KEY_MEDIA_NEXT), true);
         col.addView(row3);
 
-        // Volume slider.
-        LinearLayout volRow = new LinearLayout(this);
-        volRow.setOrientation(LinearLayout.HORIZONTAL);
-        volRow.setGravity(Gravity.CENTER_VERTICAL);
-        volRow.setBackground(roundRect(PANEL, 14, STROKE));
-        volRow.setPadding(dp(14), dp(8), dp(14), dp(8));
-        volRow.addView(label("Volume", 12, MUTED, true));
+        // Volume slider (disabled & thumb hidden whenever volume is unavailable / disconnected).
+        volRowView = new LinearLayout(this);
+        volRowView.setOrientation(LinearLayout.HORIZONTAL);
+        volRowView.setGravity(Gravity.CENTER_VERTICAL);
+        volRowView.setBackground(roundRect(PANEL, 14, STROKE));
+        volRowView.setPadding(dp(14), dp(8), dp(14), dp(8));
+        volRowView.addView(label("Volume", 12, MUTED, true));
         volSeek = new SeekBar(this);
         volSeek.setMax(100);
         volSeek.setProgressTintList(ColorStateList.valueOf(ACCENT));
+        volSeek.setProgressBackgroundTintList(ColorStateList.valueOf(0x33FFE2C4));
         volSeek.setThumbTintList(ColorStateList.valueOf(ACCENT_LIGHT));
-        volRow.addView(volSeek, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        volPct = label("—", 13, ACCENT_LIGHT, true);
-        volRow.addView(volPct);
+        volRowView.addView(volSeek, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        volPct = label("—", 13, SUBTLE, true);
+        volRowView.addView(volPct);
         LinearLayout.LayoutParams volRowLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         volRowLp.topMargin = dp(10);
-        col.addView(volRow, volRowLp);
+        col.addView(volRowView, volRowLp);
+        setVolumeUi(null);
         volSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
-                if (fromUser && sb.getMax() > 0) {
+                if (fromUser && sb.isEnabled() && sb.getMax() > 0) {
                     volPct.setText(Math.round(100f * progress / sb.getMax()) + "%");
                 }
             }
@@ -507,6 +520,9 @@ public class RemoteActivity extends Activity {
             @Override
             public void onStopTrackingTouch(SeekBar sb) {
                 volDragging = false;
+                if (!sb.isEnabled() || tv == null || !tv.connected()) {
+                    return;
+                }
                 final int v = sb.getProgress();
                 io.execute(() -> {
                     try {
@@ -578,6 +594,36 @@ public class RemoteActivity extends Activity {
         return scroll;
     }
 
+    private void setVolumeUi(int[] v) {
+        if (volSeek == null || volPct == null || volRowView == null) {
+            return;
+        }
+        boolean available = tv != null && tv.connected() && v != null && v[1] > 0;
+        if (!available) {
+            volDragging = false;
+            volSeek.setEnabled(false);
+            volSeek.setProgress(0);
+            if (volSeek.getThumb() != null) {
+                volSeek.getThumb().mutate().setAlpha(0);
+            }
+            volPct.setText("—");
+            volPct.setTextColor(SUBTLE);
+            volRowView.setAlpha(0.55f);
+            return;
+        }
+        volRowView.setAlpha(1f);
+        volSeek.setEnabled(true);
+        if (volSeek.getThumb() != null) {
+            volSeek.getThumb().mutate().setAlpha(255);
+        }
+        volPct.setTextColor(ACCENT_LIGHT);
+        if (!volDragging) {
+            volSeek.setMax(v[1]);
+            volSeek.setProgress(v[0]);
+            volPct.setText(Math.round(100f * v[0] / v[1]) + "%");
+        }
+    }
+
     private void addSpacedButton(LinearLayout row, View btn, boolean addLeftGap) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         if (addLeftGap) {
@@ -601,8 +647,16 @@ public class RemoteActivity extends Activity {
     private FrameLayout padCell(View child) {
         FrameLayout cell = new FrameLayout(this);
         if (child != null) {
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ViewGroup.LayoutParams existing = child.getLayoutParams();
+            FrameLayout.LayoutParams lp;
+            if (existing instanceof FrameLayout.LayoutParams) {
+                lp = (FrameLayout.LayoutParams) existing;
+            } else if (existing != null) {
+                lp = new FrameLayout.LayoutParams(existing.width, existing.height);
+            } else {
+                lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
             lp.gravity = Gravity.CENTER;
             cell.addView(child, lp);
         }
@@ -612,8 +666,13 @@ public class RemoteActivity extends Activity {
     private Button dirButton(String arrow, String desc, int keyCode) {
         Button b = panelButton(arrow, 19);
         b.setContentDescription(desc);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(64), dp(58));
-        lp.gravity = Gravity.CENTER;
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(0, 0, 0, 0);
+        b.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(64), dp(58), Gravity.CENTER);
         b.setLayoutParams(lp);
         bindRepeat(b, keyCode);
         return b;
@@ -627,13 +686,19 @@ public class RemoteActivity extends Activity {
         b.setTextColor(ACCENT_DARK);
         b.setAllCaps(false);
         b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setGravity(Gravity.CENTER);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(0, 0, 0, 0);
         GradientDrawable circle = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{ACCENT_LIGHT, ACCENT});
         circle.setShape(GradientDrawable.OVAL);
+        int size = dp(76);
+        circle.setSize(size, size);
         b.setBackground(circle);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(78), dp(78));
-        lp.gravity = Gravity.CENTER;
-        b.setLayoutParams(lp);
+        b.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
         b.setOnClickListener(v -> sendKey(KEY_OK));
         return b;
     }
@@ -729,14 +794,17 @@ public class RemoteActivity extends Activity {
                 Collections.sort(pkgs, (a, b) -> friendlyName(a).compareToIgnoreCase(friendlyName(b)));
                 List<String> dock = tv.readDock();
                 ui.post(() -> {
+                    if (!isAlive()) return;
                     appsCache = pkgs;
                     dockCache = dock;
                     appsLoaded = true;
                     renderAppsAndDock();
-                    feedback(pkgs.size() + " aplikasi ditemukan di TV.");
+                    feedback(pkgs.size() + " aplikasi ditemukan di " + tv.model + ".");
                 });
             } catch (Exception e) {
-                ui.post(() -> feedback("Gagal membaca aplikasi TV: " + msg(e)));
+                ui.post(() -> {
+                    if (isAlive()) feedback("Gagal membaca aplikasi TV: " + msg(e));
+                });
             }
         });
     }
@@ -745,7 +813,7 @@ public class RemoteActivity extends Activity {
         dockList.removeAllViews();
         dockHint.setText("Sambungkan HP ke TV pada tab Perangkat untuk mengatur urutan Dock dan membuka aplikasi TV.");
         appsList.removeAllViews();
-        TextView empty = label("Belum tersambung ke TV. Buka tab Perangkat untuk menyambungkan.", 13, MUTED, false);
+        TextView empty = label("Belum tersambung ke TV. Buka tab Perangkat atau ketuk “Atur TV” di kanan atas untuk menyambungkan.", 13, MUTED, false);
         empty.setBackground(roundRect(PANEL, 14, STROKE));
         empty.setPadding(dp(14), dp(14), dp(14), dp(14));
         appsList.addView(empty);
@@ -799,6 +867,7 @@ public class RemoteActivity extends Activity {
         appsList.removeAllViews();
         for (String pkg : appsCache) {
             final boolean inDock = dockCache.contains(pkg);
+            final String appLabel = friendlyName(pkg);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -808,20 +877,31 @@ public class RemoteActivity extends Activity {
 
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
-            texts.addView(label(friendlyName(pkg), 15, TEXT, true));
-            texts.addView(label(pkg, 11, SUBTLE, false));
+            texts.addView(label(appLabel, 15, TEXT, true));
+            texts.addView(label(
+                    inDock ? "Tersemat di Dock Beranda · Ketuk untuk membuka"
+                            : "Ketuk baris ini untuk membuka di TV",
+                    12, inDock ? OK_GREEN : SUBTLE, false));
             row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
             row.setOnClickListener(v -> {
-                feedback("Membuka " + friendlyName(pkg) + " di TV…");
+                feedback("Membuka " + appLabel + " di TV…");
                 io.execute(() -> {
                     try {
                         tv.launch(pkg);
-                        ui.post(() -> feedback(friendlyName(pkg) + " dibuka di TV."));
+                        ui.post(() -> {
+                            if (isAlive()) feedback(appLabel + " dibuka di TV.");
+                        });
                     } catch (Exception e) {
-                        ui.post(() -> feedback("Gagal membuka aplikasi: " + msg(e)));
+                        ui.post(() -> {
+                            if (isAlive()) feedback("Gagal membuka aplikasi: " + msg(e));
+                        });
                     }
                 });
+            });
+            row.setOnLongClickListener(v -> {
+                Toast.makeText(RemoteActivity.this, appLabel + " · ID paket: " + pkg, Toast.LENGTH_LONG).show();
+                return true;
             });
 
             Button dockBtn = panelButton(inDock ? "✓ Dock" : "+ Dock", 12);
@@ -885,9 +965,13 @@ public class RemoteActivity extends Activity {
         io.execute(() -> {
             try {
                 tv.writeDock(updated);
-                ui.post(() -> feedback(okMsg));
+                ui.post(() -> {
+                    if (isAlive()) feedback(okMsg);
+                });
             } catch (Exception e) {
-                ui.post(() -> feedback("Gagal menyimpan Dock ke TV: " + msg(e)));
+                ui.post(() -> {
+                    if (isAlive()) feedback("Gagal menyimpan Dock ke TV: " + msg(e));
+                });
             }
         });
     }
@@ -908,7 +992,7 @@ public class RemoteActivity extends Activity {
         head.setLetterSpacing(0.08f);
         col.addView(head);
 
-        deviceStatus = label("Status: Belum tersambung", 15, TEXT, true);
+        deviceStatus = label("Status: Belum tersambung ke TV", 15, TEXT, true);
         LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         stLp.topMargin = dp(8);
@@ -987,6 +1071,40 @@ public class RemoteActivity extends Activity {
         fdLp.topMargin = dp(10);
         wrap.addView(foundDevicesBox, fdLp);
 
+        // Quick TV preparation & workflow shortcut card so the Perangkat screen is balanced and self-sufficient.
+        LinearLayout guideCard = new LinearLayout(this);
+        guideCard.setOrientation(LinearLayout.VERTICAL);
+        guideCard.setBackground(roundRect(PANEL, 18, STROKE));
+        guideCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        LinearLayout.LayoutParams gcLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gcLp.topMargin = dp(12);
+        guideCard.setLayoutParams(gcLp);
+
+        TextView guideTitle = label("PANDUAN SAMBUNG CEPAT DI TV", 11, ACCENT_LIGHT, true);
+        guideTitle.setLetterSpacing(0.08f);
+        guideCard.addView(guideTitle);
+
+        TextView guideBody = label(
+                "1. Buka Pengaturan TV → Tentang → tekan Build 7× hingga Opsi Pengembang aktif.\n"
+                        + "2. Buka Opsi Pengembang → aktifkan Debugging USB serta Debugging jaringan.\n"
+                        + "3. Lihat alamat IPv4 TV di menu Pengaturan → Jaringan & Internet.\n"
+                        + "4. Setujui jendela “Izinkan debugging USB?” di layar TV dengan mencentang “Selalu izinkan”.",
+                13, MUTED, false);
+        guideBody.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams gbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gbLp.topMargin = dp(8);
+        guideCard.addView(guideBody, gbLp);
+
+        Button backSetupBtn = panelButton("Buka Menu Pasang & Bersihkan TV", 13);
+        backSetupBtn.setOnClickListener(v -> finish());
+        LinearLayout.LayoutParams bsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bsLp.topMargin = dp(12);
+        guideCard.addView(backSetupBtn, bsLp);
+        wrap.addView(guideCard);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(wrap);
@@ -1010,18 +1128,37 @@ public class RemoteActivity extends Activity {
         return e;
     }
 
+    private void stopDiscovery() {
+        if (cancelDiscovery != null) {
+            cancelDiscovery.run();
+            cancelDiscovery = null;
+        }
+    }
+
+    private void dismissActiveDialog() {
+        if (activeDialog != null) {
+            try {
+                activeDialog.dismiss();
+            } catch (Throwable ignored) {
+            }
+            activeDialog = null;
+        }
+    }
+
     private void discoverDevices() {
         hideKeyboard();
+        stopDiscovery();
         findDeviceBtn.setEnabled(false);
         findDeviceBtn.setText("Mencari…");
         foundDevicesBox.removeAllViews();
         feedback("Memindai TV di jaringan Wi-Fi…");
-        TvFinder.discover(this, new TvFinder.Listener() {
+        cancelDiscovery = TvFinder.discover(this, new TvFinder.Listener() {
             @Override
             public void onFound(String name, String hostAddr, int port) {
                 ui.post(() -> {
+                    if (!isAlive()) return;
                     View row = getLayoutInflater().inflate(R.layout.row_device, foundDevicesBox, false);
-                    ((TextView) row.findViewById(R.id.name)).setText(name);
+                    ((TextView) row.findViewById(R.id.name)).setText(Tv.formatDeviceDisplayName("", name, "", ""));
                     ((TextView) row.findViewById(R.id.addr)).setText(hostAddr + ":" + port);
                     row.setOnClickListener(v -> {
                         devHost.setText(hostAddr);
@@ -1035,6 +1172,8 @@ public class RemoteActivity extends Activity {
             @Override
             public void onFinished() {
                 ui.post(() -> {
+                    if (!isAlive()) return;
+                    cancelDiscovery = null;
                     findDeviceBtn.setEnabled(true);
                     findDeviceBtn.setText("Cari TV");
                     if (foundDevicesBox.getChildCount() == 0) {
@@ -1054,7 +1193,6 @@ public class RemoteActivity extends Activity {
             try {
                 if (tv == null) {
                     tv = new Tv(RemoteActivity.this);
-                    ownTv = true;
                 }
                 tv.connect(host, port);
                 appsLoaded = false;
@@ -1062,6 +1200,7 @@ public class RemoteActivity extends Activity {
                 getSharedPreferences(MainActivity.SHARED_PREFS, MODE_PRIVATE).edit()
                         .putString("host", host).putInt("port", port).apply();
                 ui.post(() -> {
+                    if (!isAlive()) return;
                     connectBtn.setEnabled(true);
                     refreshStatus();
                     refreshInfo();
@@ -1069,6 +1208,7 @@ public class RemoteActivity extends Activity {
                 });
             } catch (Exception e) {
                 ui.post(() -> {
+                    if (!isAlive()) return;
                     connectBtn.setEnabled(true);
                     refreshStatus();
                     feedback("Gagal menyambung: " + msg(e));
@@ -1089,7 +1229,9 @@ public class RemoteActivity extends Activity {
             try {
                 tv.key(keyCode);
             } catch (Exception e) {
-                ui.post(() -> feedback("Gagal mengirim tombol: " + msg(e)));
+                ui.post(() -> {
+                    if (isAlive()) feedback("Gagal mengirim tombol: " + msg(e));
+                });
             }
         });
     }
@@ -1146,11 +1288,14 @@ public class RemoteActivity extends Activity {
             try {
                 tv.inputText(t);
                 ui.post(() -> {
+                    if (!isAlive()) return;
                     ketikInput.setText("");
                     feedback("Teks terkirim ke TV.");
                 });
             } catch (Exception e) {
-                ui.post(() -> feedback("Gagal mengirim teks: " + msg(e)));
+                ui.post(() -> {
+                    if (isAlive()) feedback("Gagal mengirim teks: " + msg(e));
+                });
             }
         });
     }
@@ -1315,7 +1460,9 @@ public class RemoteActivity extends Activity {
             appsCache = pkgs;
             dockCache = dock;
             appsLoaded = true;
-            ui.post(this::renderAppsAndDock);
+            ui.post(() -> {
+                if (isAlive()) renderAppsAndDock();
+            });
         }
         String want = normalize(target);
         String best = null;
@@ -1348,6 +1495,8 @@ public class RemoteActivity extends Activity {
                 return "Play Games";
             case "com.google.android.tv":
             case "com.mediatek.wwtv.tvcenter":
+            case "com.tcl.live":
+            case "org.droidtv.playtv":
                 return "TV Langsung";
             case "io.gh.reisxd.tizentube.cobalt":
             case "com.google.android.youtube.tv":
@@ -1371,6 +1520,7 @@ public class RemoteActivity extends Activity {
             case "in.startv.hotstar.dplus.tv":
                 return "Disney+ Hotstar";
             case "com.amazon.amazonvideo.livingroom":
+            case "com.amazon.avod":
                 return "Prime Video";
             case "com.vidio.android.tv":
             case "com.vidio.android":
@@ -1399,12 +1549,64 @@ public class RemoteActivity extends Activity {
                 return "Apple TV";
             case "com.google.android.videos":
                 return "Google TV";
+            case "com.android.camera2":
+            case "com.android.camera":
+            case "com.google.android.GoogleCamera":
+                return "Kamera";
+            case "com.android.calendar":
+            case "com.google.android.calendar":
+                return "Kalender";
+            case "com.google.android.apps.docs":
+                return "Google Drive";
+            case "com.google.android.apps.photos":
+                return "Google Foto";
+            case "com.google.android.apps.maps":
+                return "Google Maps";
+            case "com.google.android.apps.tachyon":
+                return "Google Meet";
+            case "com.google.android.apps.chromecast.app":
+                return "Google Home";
+            case "com.android.contacts":
+            case "com.google.android.contacts":
+                return "Kontak";
+            case "com.android.gallery3d":
+            case "com.xiaomi.tv.gallery":
+            case "com.hisense.tv.gallery":
+                return "Galeri";
+            case "com.android.deskclock":
+            case "com.google.android.deskclock":
+                return "Jam & Alarm";
+            case "com.android.calculator2":
+            case "com.google.android.calculator":
+                return "Kalkulator";
+            case "com.android.documentsui":
+            case "com.google.android.documentsui":
+                return "Pengelola Berkas";
+            case "com.android.music":
+                return "Pemutar Musik";
+            case "com.android.email":
+                return "Pos-el";
+            case "com.android.chrome":
+                return "Google Chrome";
+            case "com.android.browser":
+            case "com.hisense.tv.browser":
+                return "Peramban Web";
+            case "com.google.android.katniss":
+            case "com.google.android.tv.assistant":
+                return "Asisten Google";
+            case "com.google.android.googlequicksearchbox":
+                return "Pencarian Google";
+            case "com.google.android.tvlauncher":
+            case "com.google.android.leanbacklauncher":
+                return "Beranda Android TV";
+            case "com.google.android.apps.tv.launcherx":
+                return "Beranda Google TV";
             default:
                 break;
         }
         String[] parts = pkg.split("\\.");
         for (int i = parts.length - 1; i >= 0; i--) {
-            String s = parts[i];
+            String s = parts[i].replaceFirst("\\d+$", "");
             if (s.length() < 2 || s.equals("android") || s.equals("tv") || s.equals("app")
                     || s.equals("apps") || s.equals("google") || s.equals("mediaclient")
                     || s.equals("mobile") || s.equals("client") || s.equals("atv")) {
@@ -1428,7 +1630,8 @@ public class RemoteActivity extends Activity {
     private void refreshInfo() {
         if (infoLine == null) return;
         if (tv == null || !tv.connected()) {
-            infoLine.setText("TV belum tersambung · ketuk status di kanan atas untuk menyambung");
+            infoLine.setText("TV belum tersambung · ketuk “Atur TV” di kanan atas untuk menyambung");
+            setVolumeUi(null);
             return;
         }
         io.execute(() -> {
@@ -1445,7 +1648,7 @@ public class RemoteActivity extends Activity {
             final String f = fg;
             final int[] v = vol;
             ui.post(() -> {
-                if (infoLine == null) return;
+                if (!isAlive() || infoLine == null) return;
                 String clock = new SimpleDateFormat("HH:mm", LOCALE_ID).format(new Date());
                 String name = (f == null || f.isEmpty()) ? "TV menyala"
                         : f.equals(Tv.SWADAYA_TV) ? "Beranda SwadayaTV" : friendlyName(f);
@@ -1455,11 +1658,7 @@ public class RemoteActivity extends Activity {
                 }
                 sb.append("  ·  ").append(clock);
                 infoLine.setText(sb.toString());
-                if (v != null && v[1] > 0 && volSeek != null && !volDragging) {
-                    volSeek.setMax(v[1]);
-                    volSeek.setProgress(v[0]);
-                    volPct.setText(Math.round(100f * v[0] / v[1]) + "%");
-                }
+                setVolumeUi(v);
             });
         });
     }
@@ -1477,11 +1676,14 @@ public class RemoteActivity extends Activity {
             try {
                 tv.inputText(t);
                 ui.post(() -> {
+                    if (!isAlive()) return;
                     qInput.setText("");
                     feedback("Teks terkirim ke TV.");
                 });
             } catch (IOException e) {
-                ui.post(() -> feedback("Gagal mengirim teks: " + e.getMessage()));
+                ui.post(() -> {
+                    if (isAlive()) feedback("Gagal mengirim teks: " + e.getMessage());
+                });
             }
         });
     }
@@ -1499,11 +1701,14 @@ public class RemoteActivity extends Activity {
             try {
                 tv.youtubeSearch(t);
                 ui.post(() -> {
+                    if (!isAlive()) return;
                     qInput.setText("");
                     feedback("Mencari di YouTube TV: " + t);
                 });
             } catch (IOException e) {
-                ui.post(() -> feedback("Gagal membuka YouTube: " + e.getMessage()));
+                ui.post(() -> {
+                    if (isAlive()) feedback("Gagal membuka YouTube: " + e.getMessage());
+                });
             }
         });
     }
@@ -1558,9 +1763,13 @@ public class RemoteActivity extends Activity {
                 io.execute(() -> {
                     try {
                         tv.launch(pkg);
-                        ui.post(() -> feedback("Membuka " + friendlyName(pkg) + " di TV…"));
+                        ui.post(() -> {
+                            if (isAlive()) feedback("Membuka " + friendlyName(pkg) + " di TV…");
+                        });
                     } catch (IOException e) {
-                        ui.post(() -> feedback("Gagal membuka: " + e.getMessage()));
+                        ui.post(() -> {
+                            if (isAlive()) feedback("Gagal membuka: " + e.getMessage());
+                        });
                     }
                 });
             });
@@ -1588,7 +1797,8 @@ public class RemoteActivity extends Activity {
             labels[i] = friendlyName(appsCache.get(i));
             checked[i] = sel.contains(appsCache.get(i));
         }
-        new AlertDialog.Builder(this)
+        dismissActiveDialog();
+        activeDialog = new AlertDialog.Builder(this)
                 .setTitle("Pilih Pintasan Aplikasi (maks. 6)")
                 .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> {
                     if (isChecked) {
@@ -1613,15 +1823,19 @@ public class RemoteActivity extends Activity {
 
     private void refreshStatus() {
         if (tv != null && tv.connected()) {
-            statusPill.setText("Terhubung · " + tv.host);
+            String shortName = "TV Android (Emulator)".equals(tv.model) ? "TV Emulator"
+                    : (tv.model.isEmpty() ? "TV Android" : tv.model);
+            statusPill.setText("● " + shortName + " · " + tv.host);
             statusPill.setTextColor(OK_GREEN);
-            deviceStatus.setText("Status: Terhubung ke " + tv.model + " (Android " + tv.androidVersion + ")");
+            String ver = tv.androidVersion.isEmpty() ? "" : " (Android " + tv.androidVersion + ")";
+            deviceStatus.setText("Status: Terhubung ke " + tv.model + ver);
             deviceStatus.setTextColor(OK_GREEN);
         } else {
             statusPill.setText("Belum tersambung ke TV");
             statusPill.setTextColor(DANGER);
             deviceStatus.setText("Status: Belum tersambung ke TV");
             deviceStatus.setTextColor(MUTED);
+            setVolumeUi(null);
         }
     }
 
@@ -1636,7 +1850,9 @@ public class RemoteActivity extends Activity {
     }
 
     private void done(String s) {
-        ui.post(() -> feedback(s));
+        ui.post(() -> {
+            if (isAlive()) feedback(s);
+        });
     }
 
     private static String msg(Throwable e) {
@@ -1647,13 +1863,15 @@ public class RemoteActivity extends Activity {
     @Override
     protected void onDestroy() {
         stopRepeat();
+        stopDiscovery();
+        dismissActiveDialog();
         ui.removeCallbacksAndMessages(null);
         if (recognizer != null) {
             recognizer.destroy();
             recognizer = null;
         }
-        if (ownTv && tv != null) {
-            tv.close();
+        if (tv != null) {
+            tv.release();
         }
         io.shutdownNow();
         super.onDestroy();

@@ -73,9 +73,14 @@ static int http_request(const unsigned char *p, size_t n, char *host, size_t hca
     if (!ok) return 0;
     size_t eol = 0;
     while (eol < n && p[eol] != '\r' && p[eol] != '\n') eol++;
-    /* "GET /path HTTP/1.1": drop the version */
+    /* "GET /path HTTP/1.1": drop the trailing HTTP/x.y version only if present */
     size_t cut = eol;
-    for (size_t k = eol; k > 0; k--) if (p[k - 1] == ' ') { cut = k - 1; break; }
+    for (size_t k = eol; k > 0; k--) {
+        if (p[k - 1] == ' ') {
+            if (k + 4 < eol && memcmp(p + k, "HTTP/", 5) == 0) cut = k - 1;
+            break;
+        }
+    }
     copy_text(line, lcap, p, cut);
     for (size_t k = eol; k + 6 < n; k++) {
         if ((p[k] == '\n') && (p[k + 1] == 'H' || p[k + 1] == 'h') && strncasecmp((const char *)p + k + 1, "host:", 5) == 0) {
@@ -98,13 +103,28 @@ static int dns_query(const unsigned char *p, size_t n, char *name, size_t cap) {
         unsigned l = p[i++];
         if (l > 63 || i + l > n) return 0;
         if (j && j + 1 < cap) name[j++] = '.';
-        for (unsigned k = 0; k < l && j + 1 < cap; k++, i++) name[j++] = (p[i] >= 0x20 && p[i] < 0x7f) ? (char)p[i] : '?';
+        for (unsigned k = 0; k < l; k++, i++) {
+            if (j + 1 < cap) name[j++] = (p[i] >= 0x20 && p[i] < 0x7f) ? (char)p[i] : '?';
+        }
     }
     name[j] = 0;
     return j > 0;
 }
 
-static jstring jstr(JNIEnv *e, const char *s) { return s && *s ? (*e)->NewStringUTF(e, s) : NULL; }
+static int jni_check(JNIEnv *e, monitor_t *m) {
+    if ((*e)->ExceptionCheck(e)) {
+        (*e)->ExceptionClear(e);
+        m->failed = 1;
+        return 1;
+    }
+    return 0;
+}
+
+static jstring jstr(JNIEnv *e, monitor_t *m, const char *s) {
+    if (!s || !*s || m->failed) return NULL;
+    jstring r = (*e)->NewStringUTF(e, s);
+    return jni_check(e, m) ? NULL : r;
+}
 static atomic_bool stopping = ATOMIC_VAR_INIT(0);
 
 static int send_client(zdtun_t *tun, zdtun_pkt_t *pkt, const zdtun_conn_t *conn) {
@@ -116,7 +136,13 @@ static int send_client(zdtun_t *tun, zdtun_pkt_t *pkt, const zdtun_conn_t *conn)
 
 static void protect_socket(zdtun_t *tun, socket_t fd) {
     monitor_t *m = zdtun_userdata(tun);
-    if (fd >= FD_SETSIZE || !(*m->env)->CallBooleanMethod(m->env, m->service, m->protect, fd)) {
+    if (fd < 0 || fd >= FD_SETSIZE || m->failed) {
+        m->failed = 1;
+        if (fd >= 0) shutdown(fd, SHUT_RDWR);
+        return;
+    }
+    jboolean ok = (*m->env)->CallBooleanMethod(m->env, m->service, m->protect, fd);
+    if (jni_check(m->env, m) || !ok) {
         m->failed = 1;
         shutdown(fd, SHUT_RDWR);
     }
@@ -124,17 +150,25 @@ static void protect_socket(zdtun_t *tun, socket_t fd) {
 
 static int opened(zdtun_t *tun, zdtun_conn_t *conn) {
     monitor_t *m = zdtun_userdata(tun);
+    if (m->failed) return 1;
     const zdtun_5tuple_t *t = zdtun_conn_get_5tuple(conn);
     char src[INET6_ADDRSTRLEN], dst[INET6_ADDRSTRLEN];
     int family = t->ipver == 4 ? AF_INET : AF_INET6;
-    inet_ntop(family, &t->src_ip, src, sizeof(src));
-    inet_ntop(family, &t->dst_ip, dst, sizeof(dst));
+    if (!inet_ntop(family, &t->src_ip, src, sizeof(src))) src[0] = 0;
+    if (!inet_ntop(family, &t->dst_ip, dst, sizeof(dst))) dst[0] = 0;
     JNIEnv *e = m->env;
-    jstring source = (*e)->NewStringUTF(e, src), target = (*e)->NewStringUTF(e, dst);
+    jstring source = (*e)->NewStringUTF(e, src);
+    if (jni_check(e, m) || !source) return 1;
+    jstring target = (*e)->NewStringUTF(e, dst);
+    if (jni_check(e, m) || !target) {
+        (*e)->DeleteLocalRef(e, source);
+        return 1;
+    }
     jlong id = (*e)->CallLongMethod(e, m->service, m->opened, source, target,
             (jint)ntohs(t->src_port), (jint)ntohs(t->dst_port), (jint)t->ipproto);
     (*e)->DeleteLocalRef(e, source);
     (*e)->DeleteLocalRef(e, target);
+    if (jni_check(e, m)) return 1;
     counter_t *c = calloc(1, sizeof(counter_t));
     if (!c) { m->failed = 1; return 1; }
     c->id = id;
@@ -169,9 +203,13 @@ static void account(zdtun_t *tun, const zdtun_pkt_t *pkt, uint8_t outbound, cons
     }
     c->looked = 2; /* done with this connection */
     monitor_t *m = zdtun_userdata(tun);
+    if (m->failed) return;
     JNIEnv *e = m->env;
-    jstring h = jstr(e, host), d = jstr(e, detail), k = jstr(e, kind);
-    (*e)->CallVoidMethod(e, m->service, m->info, c->id, h, d, k);
+    jstring h = jstr(e, m, host), d = jstr(e, m, detail), k = jstr(e, m, kind);
+    if (!m->failed) {
+        (*e)->CallVoidMethod(e, m->service, m->info, c->id, h, d, k);
+        jni_check(e, m);
+    }
     if (h) (*e)->DeleteLocalRef(e, h);
     if (d) (*e)->DeleteLocalRef(e, d);
     if (k) (*e)->DeleteLocalRef(e, k);
@@ -180,8 +218,9 @@ static void account(zdtun_t *tun, const zdtun_pkt_t *pkt, uint8_t outbound, cons
 static int flush(zdtun_t *tun, const zdtun_conn_t *conn, void *unused) {
     monitor_t *m = zdtun_userdata(tun);
     counter_t *c = zdtun_conn_get_userdata(conn);
-    if (c && (c->sent || c->received)) {
+    if (c && !m->failed && (c->sent || c->received)) {
         (*m->env)->CallVoidMethod(m->env, m->service, m->traffic, c->id, c->sent, c->received);
+        jni_check(m->env, m);
         c->sent = c->received = 0;
     }
     return 0;
@@ -211,8 +250,11 @@ static void closed(zdtun_t *tun, const zdtun_conn_t *conn) {
     monitor_t *m = zdtun_userdata(tun);
     counter_t *c = zdtun_conn_get_userdata(conn);
     flush(tun, conn, NULL);
-    if (c) (*m->env)->CallVoidMethod(m->env, m->service, m->closed, c->id);
-    free(zdtun_conn_get_userdata(conn));
+    if (c && !m->failed) {
+        (*m->env)->CallVoidMethod(m->env, m->service, m->closed, c->id);
+        jni_check(m->env, m);
+    }
+    free(c);
     zdtun_conn_set_userdata((zdtun_conn_t *)conn, NULL);
 }
 
@@ -235,7 +277,10 @@ Java_com_swadaya_tv_TrafficVpnService_nativeRun(JNIEnv *e, jobject service, jint
     m.traffic = (*e)->GetMethodID(e, cls, "traffic", "(JJJ)V");
     m.closed = (*e)->GetMethodID(e, cls, "connectionClosed", "(J)V");
     m.info = (*e)->GetMethodID(e, cls, "connectionInfo", "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
-    if (!m.protect || !m.opened || !m.traffic || !m.closed || !m.info || fd >= FD_SETSIZE) return -1;
+    if (!m.protect || !m.opened || !m.traffic || !m.closed || !m.info || fd < 0 || fd >= FD_SETSIZE) {
+        if ((*e)->ExceptionCheck(e)) (*e)->ExceptionClear(e);
+        return -1;
+    }
     zdtun_callbacks_t callbacks = {.send_client = send_client, .on_socket_open = protect_socket,
             .on_connection_open = opened, .on_connection_close = closed, .account_packet = account};
     zdtun_t *tun = zdtun_init(&callbacks, &m);

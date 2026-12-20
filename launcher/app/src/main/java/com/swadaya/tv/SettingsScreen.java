@@ -1001,9 +1001,9 @@ final class SettingsScreen {
     }
 
     private void homeRows(List<Row> out) {
-        out.add(choice(LauncherSettings.CLOCK, "Jam", "Otomatis mengikuti pengaturan TV",
-                new int[] {LauncherSettings.CLOCK_AUTO, LauncherSettings.CLOCK_12, LauncherSettings.CLOCK_24},
-                new String[] {"Otomatis", "12 jam", "24 jam"}));
+        out.add(choice(LauncherSettings.CLOCK, "Jam", "Format 24 jam standar Indonesia, atau ikuti pengaturan TV",
+                new int[] {LauncherSettings.CLOCK_24, LauncherSettings.CLOCK_AUTO, LauncherSettings.CLOCK_12},
+                new String[] {"24 jam", "Otomatis", "12 jam"}));
         Row un = new Row(ACTION, "Nama pengguna");
         un.sub = "Ditampilkan pada sapaan di beranda";
         un.value = () -> {

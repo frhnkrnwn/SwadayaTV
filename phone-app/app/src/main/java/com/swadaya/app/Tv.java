@@ -3,13 +3,19 @@ package com.swadaya.app;
 import android.content.Context;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import dadb.AdbKeyPair;
 import dadb.AdbShellResponse;
@@ -19,8 +25,8 @@ import dadb.Dadb;
  * One ADB connection to the TV. All methods block, so callers run them on a background thread.
  *
  * The phone is the ADB host: it speaks the adb protocol to the TV's adbd itself, with no computer
- * and no adb binary in between. The key pair lives in the app's private storage; the TV asks once
- * whether to trust it ("Allow USB debugging?").
+ * and no adb binary in between. The key pair lives in the app's no-backup private storage; the TV
+ * asks once whether to trust it ("Allow USB debugging?").
  */
 final class Tv {
 
@@ -32,17 +38,36 @@ final class Tv {
 
     private final Context ctx;
     private volatile Dadb dadb;
+    private int refs = 1;
     private final Map<String, String> resolvedComponents = Collections.synchronizedMap(new LinkedHashMap<>());
 
     volatile String host = "";
     volatile int port = 5555;
+    /** Human-readable TV display name shown in the UI (never raw sdk_gphone64_x86_64). */
     volatile String model = "";
+    /** Raw ro.product.model kept for backward-compatible RestoreStore matching. */
+    volatile String rawModel = "";
     volatile String brand = "";
     volatile String brandDisplay = "";
     volatile String androidVersion = "";
 
     Tv(Context ctx) {
         this.ctx = ctx.getApplicationContext();
+    }
+
+    /** Retains this shared Tv session for another Activity (e.g. RemoteActivity). */
+    synchronized Tv acquire() {
+        refs++;
+        return this;
+    }
+
+    /** Releases one Activity's hold; closes the underlying ADB socket only when the last owner exits. */
+    synchronized void release() {
+        refs--;
+        if (refs <= 0) {
+            refs = 0;
+            close();
+        }
     }
 
     boolean connected() {
@@ -63,27 +88,88 @@ final class Tv {
         }
     }
 
+    private File[] resolveKeyFiles() {
+        File dir = ctx.getNoBackupFilesDir();
+        if (dir == null) {
+            dir = ctx.getFilesDir();
+        }
+        File priv = new File(dir, "adbkey");
+        File pub = new File(dir, "adbkey.pub");
+
+        // Seamlessly migrate legacy keys from getFilesDir() so existing paired TVs stay trusted
+        // while removing private RSA keys from the cloud-backup directory.
+        File legacyPriv = new File(ctx.getFilesDir(), "adbkey");
+        File legacyPub = new File(ctx.getFilesDir(), "adbkey.pub");
+        if ((!priv.isFile() || !pub.isFile())
+                && legacyPriv.isFile() && legacyPub.isFile()
+                && !legacyPriv.equals(priv)) {
+            try {
+                copyKeyFile(legacyPriv, priv);
+                copyKeyFile(legacyPub, pub);
+                //noinspection ResultOfMethodCallIgnored
+                legacyPriv.delete();
+                //noinspection ResultOfMethodCallIgnored
+                legacyPub.delete();
+            } catch (IOException ignored) {
+            }
+        }
+        if (!priv.isFile() || !pub.isFile()) {
+            AdbKeyPair.Companion.generate(priv, pub);
+        }
+        restrictOwnerOnly(priv);
+        restrictOwnerOnly(pub);
+        return new File[]{priv, pub};
+    }
+
+    private static void copyKeyFile(File src, File dst) throws IOException {
+        try (FileInputStream in = new FileInputStream(src);
+             FileOutputStream out = new FileOutputStream(dst)) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+        }
+    }
+
+    private static void restrictOwnerOnly(File f) {
+        if (f == null || !f.exists()) return;
+        //noinspection ResultOfMethodCallIgnored
+        f.setReadable(false, false);
+        //noinspection ResultOfMethodCallIgnored
+        f.setReadable(true, true);
+        //noinspection ResultOfMethodCallIgnored
+        f.setWritable(false, false);
+        //noinspection ResultOfMethodCallIgnored
+        f.setWritable(true, true);
+    }
+
     synchronized void connect(String host, int port) throws Exception {
         if (port < 1 || port > 65535) {
             throw new IllegalArgumentException("Port ADB harus di antara 1 dan 65535.");
         }
         close();
-        File priv = new File(ctx.getFilesDir(), "adbkey");
-        File pub = new File(ctx.getFilesDir(), "adbkey.pub");
-        if (!priv.isFile() || !pub.isFile()) {
-            AdbKeyPair.Companion.generate(priv, pub);
-        }
-        AdbKeyPair keys = AdbKeyPair.Companion.read(priv, pub);
+        File[] keyFiles = resolveKeyFiles();
+        AdbKeyPair keys = AdbKeyPair.Companion.read(keyFiles[0], keyFiles[1]);
         Dadb d = Dadb.Companion.create(host, port, keys, 8000, 0, false);
 
         // Read the TV's identity on the new connection before making it "the" connection: a TV
         // that accepts the socket but never answers must not leave a half-open session behind.
-        String newModel;
+        String newRawModel;
+        String newDisplayName;
         String newBrand;
         String newBrandDisplay;
         String newVersion;
         try {
-            newModel = shell("getprop ro.product.model", d).trim();
+            newRawModel = shell("getprop ro.product.model", d).trim();
+            String market = shell("getprop ro.product.marketname", d).trim();
+            if (market.isEmpty()) {
+                market = shell("getprop ro.vendor.product.marketname", d).trim();
+            }
+            String devName = shell("settings get global device_name 2>/dev/null", d).trim();
+            if ("null".equalsIgnoreCase(devName)) {
+                devName = "";
+            }
             String b = shell("getprop ro.product.brand", d).trim();
             String manufacturer = shell("getprop ro.product.manufacturer", d).trim();
             if (b.isEmpty()) {
@@ -91,12 +177,13 @@ final class Tv {
             }
             newBrand = (b + " " + manufacturer).toLowerCase(Locale.ROOT).trim();
             newBrandDisplay = formatBrandDisplay(b, manufacturer);
+            newDisplayName = formatDeviceDisplayName(market, devName, newRawModel, newBrandDisplay);
             newVersion = shell("getprop ro.build.version.release", d).trim();
         } catch (Throwable e) {
             quietClose(d);
             throw e;
         }
-        if (newModel.isEmpty() && newVersion.isEmpty()) {
+        if (newRawModel.isEmpty() && newVersion.isEmpty()) {
             quietClose(d);
             throw new IOException("TV tersambung tetapi tidak menjawab perintah ADB.");
         }
@@ -104,11 +191,75 @@ final class Tv {
         this.dadb = d;
         this.host = host;
         this.port = port;
-        this.model = newModel.isEmpty() ? "Android TV" : newModel;
+        this.rawModel = newRawModel.isEmpty() ? "Android TV" : newRawModel;
+        this.model = newDisplayName;
         this.brand = newBrand;
         this.brandDisplay = newBrandDisplay;
         this.androidVersion = newVersion;
         this.resolvedComponents.clear();
+    }
+
+    /**
+     * Converts raw Android property/codename strings (such as {@code sdk_gphone64_x86_64} or
+     * {@code AOSP TV on x86}) into a concise, human-friendly TV label in Bahasa Indonesia.
+     */
+    static String formatDeviceDisplayName(String marketName, String settingsDeviceName,
+                                          String modelProp, String brandDisplay) {
+        String mkt = cleanToken(marketName);
+        String dev = cleanToken(settingsDeviceName);
+        String mod = cleanToken(modelProp);
+        String br = cleanToken(brandDisplay);
+
+        String chosen = !mkt.isEmpty() && !isEmulatorToken(mkt) ? mkt
+                : (!dev.isEmpty() && !isEmulatorToken(dev) ? dev : mod);
+
+        if (chosen.isEmpty()) {
+            return br.isEmpty() || isGenericGoogleBrand(br) ? "TV Android" : "TV " + br;
+        }
+        if (isEmulatorToken(chosen)) {
+            return "TV Android (Emulator)";
+        }
+
+        // Replace internal underscore codenames ("MiTV_MOOQ0") with clean spacing.
+        String tidy = chosen.replace('_', ' ').replaceAll("\\s+", " ").trim();
+        if (!br.isEmpty() && !isGenericGoogleBrand(br)
+                && !tidy.toLowerCase(Locale.ROOT).contains(br.toLowerCase(Locale.ROOT).split("[ (]")[0])) {
+            String shortBrand = br.split("\\s*\\(")[0].trim();
+            if (!shortBrand.isEmpty() && !tidy.toLowerCase(Locale.ROOT).startsWith(shortBrand.toLowerCase(Locale.ROOT))) {
+                tidy = shortBrand + " " + tidy;
+            }
+        }
+        if (tidy.length() > 30) {
+            tidy = tidy.substring(0, 29).trim() + "…";
+        }
+        return tidy;
+    }
+
+    private static String cleanToken(String s) {
+        if (s == null) return "";
+        String t = s.replaceAll("[\\r\\n\\p{Cntrl}]", " ").trim();
+        return "null".equalsIgnoreCase(t) || "unknown".equalsIgnoreCase(t) ? "" : t;
+    }
+
+    private static boolean isEmulatorToken(String s) {
+        String low = s.toLowerCase(Locale.ROOT);
+        return low.startsWith("sdk_")
+                || low.startsWith("sdk ")
+                || low.contains("gphone")
+                || low.startsWith("emu64")
+                || low.startsWith("emulator")
+                || low.startsWith("generic_")
+                || low.startsWith("aosp ")
+                || low.startsWith("android sdk built for")
+                || low.contains("x86_64")
+                || low.endsWith("_x86")
+                || low.endsWith("_arm64")
+                || low.equals("mainline");
+    }
+
+    private static boolean isGenericGoogleBrand(String br) {
+        String low = br.toLowerCase(Locale.ROOT);
+        return low.equals("google") || low.equals("android") || low.startsWith("google (");
     }
 
     /** Formats a clean human-readable brand label without repeating identical brand/manufacturer tokens. */
@@ -185,10 +336,74 @@ final class Tv {
         return list;
     }
 
-    /** Every package that can answer Home on this TV. */
+    /**
+     * Real usable Home launcher packages on this TV, excluding boot/provisioning stubs
+     * ({@code FallbackHome}, {@code setupwraith}, {@code tv.settings}, factory-test stubs)
+     * that declare {@code CATEGORY_HOME} but cannot serve as an interactive user Home screen.
+     */
     List<String> homeClaims() throws IOException {
-        return new ArrayList<>(parseComponents(shell(
-                "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME")).keySet());
+        return usableHomeLaunchers(shell(
+                "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME"));
+    }
+
+    static List<String> usableHomeLaunchers(String queryOut) {
+        List<String> out = new ArrayList<>();
+        if (queryOut == null) {
+            return out;
+        }
+        for (String line : queryOut.split("\\r?\\n")) {
+            String s = line.trim();
+            int slash = s.indexOf('/');
+            if (slash <= 0 || slash >= s.length() - 1) {
+                continue;
+            }
+            String pkg = s.substring(0, slash).trim();
+            String cls = s.substring(slash + 1).trim();
+            if (!isValidPkg(pkg) || !cls.matches("[A-Za-z0-9_.$]+")) {
+                continue;
+            }
+            if (cls.endsWith("FallbackHome") || cls.endsWith("RecoveryActivity")) {
+                continue;
+            }
+            if (!isUsableHomePackage(pkg)) {
+                continue;
+            }
+            if (!out.contains(pkg)) {
+                out.add(pkg);
+            }
+        }
+        return out;
+    }
+
+    static boolean isUsableHomePackage(String pkg) {
+        if (!isValidPkg(pkg)) {
+            return false;
+        }
+        if ("android".equals(pkg)
+                || "com.android.settings".equals(pkg)
+                || "com.android.tv.settings".equals(pkg)
+                || "com.android.provision".equals(pkg)
+                || "com.google.android.tungsten.setupwraith".equals(pkg)
+                || "com.tcl.keycustomfunctionservice".equals(pkg)) {
+            return false;
+        }
+        String low = pkg.toLowerCase(Locale.ROOT);
+        return !low.contains("factorytest")
+                && !low.contains("factory_test")
+                && !low.contains("factorymode");
+    }
+
+    static List<String> filterUsableHomePackages(List<String> pkgs) {
+        List<String> out = new ArrayList<>();
+        if (pkgs == null) {
+            return out;
+        }
+        for (String p : pkgs) {
+            if (isUsableHomePackage(p) && !out.contains(p)) {
+                out.add(p);
+            }
+        }
+        return out;
     }
 
     /** The package that currently owns Home, or "". */
@@ -203,8 +418,9 @@ final class Tv {
             }
             int slash = last.indexOf('/');
             if (slash > 0) {
-                String pkg = last.substring(0, slash);
-                if (isValidPkg(pkg)) {
+                String pkg = last.substring(0, slash).trim();
+                String cls = last.substring(slash + 1).trim();
+                if (!cls.endsWith("FallbackHome") && isUsableHomePackage(pkg)) {
                     return pkg;
                 }
             }
@@ -339,42 +555,104 @@ final class Tv {
         shell("input keyevent " + keyCode);
     }
 
-    /** {current, max} for the music stream, or null when the TV does not answer. */
+    /** {current, max} for the music stream, or null when the TV uses fixed HDMI/CEC audio or doesn't report it. */
     int[] volume() throws IOException {
-        String out = shell("media volume --stream 3 --get");
-        if (out == null) return null;
-        java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("(\\d+)\\D+\\[(\\d+)\\.\\.(\\d+)\\]").matcher(out);
-        if (m.find()) {
-            return new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(3))};
+        String out = shell("cmd media_session volume --stream 3 --get 2>/dev/null"
+                + " || media volume --stream 3 --get 2>/dev/null"
+                + " || dumpsys audio 2>/dev/null");
+        return parseVolumeOutput(out);
+    }
+
+    static int[] parseVolumeOutput(String out) {
+        if (out == null || out.isEmpty()) {
+            return null;
+        }
+        Matcher m = Pattern.compile("volume is\\s+(\\d+)\\s+in range\\s+\\[(\\d+)\\.\\.(\\d+)\\]")
+                .matcher(out);
+        boolean found = m.find();
+        if (!found) {
+            m = Pattern.compile("(\\d+)\\D+\\[(\\d+)\\.\\.(\\d+)\\]").matcher(out);
+            found = m.find();
+        }
+        if (found) {
+            int cur = Integer.parseInt(m.group(1));
+            int max = Integer.parseInt(m.group(3));
+            if (max > 0) {
+                return new int[]{Math.max(0, Math.min(cur, max)), max};
+            }
+        }
+        // Fallback: parse dumpsys audio's STREAM_MUSIC section on Android 12–15 TVs without `media`.
+        int idx = out.indexOf("- STREAM_MUSIC:");
+        if (idx >= 0) {
+            String block = out.substring(idx, Math.min(out.length(), idx + 900));
+            int nextStream = block.indexOf("\n- STREAM_", 15);
+            if (nextStream > 0) {
+                block = block.substring(0, nextStream);
+            }
+            Matcher maxM = Pattern.compile("Max:\\s*(\\d+)").matcher(block);
+            if (maxM.find()) {
+                int max = Integer.parseInt(maxM.group(1));
+                if (max > 0) {
+                    Matcher curM = Pattern.compile("streamVolume:(\\d+)").matcher(block);
+                    if (!curM.find()) {
+                        curM = Pattern.compile("\\((?:speaker|hdmi|tv_out|headset|usb_device|bt_a2dp)\\):\\s*(\\d+)",
+                                Pattern.CASE_INSENSITIVE).matcher(block);
+                    }
+                    if (!curM.find()) {
+                        curM = Pattern.compile("Current:[^\\n]*?\\):\\s*(\\d+)").matcher(block);
+                    }
+                    if (curM.find()) {
+                        int cur = Integer.parseInt(curM.group(1));
+                        return new int[]{Math.max(0, Math.min(cur, max)), max};
+                    }
+                }
+            }
         }
         return null;
     }
 
     void volumeSet(int v) throws IOException {
-        shell("media volume --stream 3 --set " + Math.max(0, v));
+        int clamped = Math.max(0, v);
+        shell("cmd media_session volume --stream 3 --set " + clamped + " 2>/dev/null"
+                + " || media volume --stream 3 --set " + clamped + " 2>/dev/null");
     }
 
     /** Package of the app currently in front on the TV, or "" when unknown. */
     String foregroundPackage() throws IOException {
         String out = shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'");
         if (out == null) return "";
-        java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile(" ([a-zA-Z][a-zA-Z0-9_.]*)/").matcher(out);
+        Matcher m = Pattern.compile(" ([a-zA-Z][a-zA-Z0-9_.]*)/").matcher(out);
         return m.find() ? m.group(1) : "";
     }
 
-    void inputText(String s) throws IOException {
+    /**
+     * Safely formats an {@code input text '...'} shell command so {@code /system/bin/sh} never
+     * interprets shell metacharacters ({@code ; & | $ ` ( ) * ? < > \ "}). Returns {@code null}
+     * when no printable characters remain.
+     */
+    static String formatInputTextCommand(String s) {
+        if (s == null || s.isEmpty()) {
+            return null;
+        }
         StringBuilder b = new StringBuilder();
-        for (char c : s.toCharArray()) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
             if (c == ' ') {
                 b.append("%s");
-            } else if (Character.isLetterOrDigit(c) || ".,!?@#%&*+-/=:;()".indexOf(c) >= 0) {
+            } else if (c >= 0x21 && c <= 0x7E && c != '\'') {
                 b.append(c);
             }
         }
-        if (b.length() > 0) {
-            shell("input text " + b);
+        if (b.length() == 0) {
+            return null;
+        }
+        return "input text '" + b + "'";
+    }
+
+    void inputText(String s) throws IOException {
+        String cmd = formatInputTextCommand(s);
+        if (cmd != null) {
+            shell(cmd);
         }
     }
 
@@ -429,10 +707,15 @@ final class Tv {
         if (!isValidPkg(pkg)) {
             throw new IOException("Nama paket tidak valid.");
         }
-        String comp = resolvedComponents.get(pkg);
+        String comp;
+        synchronized (resolvedComponents) {
+            comp = resolvedComponents.get(pkg);
+        }
         if (comp == null) {
             launcherPackages();
-            comp = resolvedComponents.get(pkg);
+            synchronized (resolvedComponents) {
+                comp = resolvedComponents.get(pkg);
+            }
         }
         if (comp != null) {
             String res = shell("am start -n " + comp + " 2>&1");
@@ -501,8 +784,8 @@ final class Tv {
 
     /** Opens a YouTube search for the phrase on the TV (the TV's YouTube app answers the link). */
     void youtubeSearch(String query) throws IOException {
-        String enc = java.net.URLEncoder.encode(query, "UTF-8");
-        shell("am start -a android.intent.action.VIEW -d \"https://www.youtube.com/results?search_query=" + enc + "\"");
+        String enc = java.net.URLEncoder.encode(query == null ? "" : query, "UTF-8");
+        shell("am start -a android.intent.action.VIEW -d 'https://www.youtube.com/results?search_query=" + enc + "'");
     }
 
     synchronized void close() {

@@ -118,4 +118,37 @@ public class AuditFixesTest {
         Globe.registerZone(null, 0, 0);
         assertEquals(-6.17638, Globe.zonePlace(null)[0], 1e-4);
     }
+
+    private static SoccerParse.Row makeRow(int rank, String name, int played, int points) {
+        SoccerParse.Row r = new SoccerParse.Row();
+        r.rank = rank;
+        r.name = name;
+        r.played = played;
+        r.points = points;
+        return r;
+    }
+
+    @Test
+    public void compactFavoriteStandingsKeepsLeaderAndOutOfTopFavorite() {
+        SoccerParse.Data data = new SoccerParse.Data();
+        data.table.add(makeRow(1, "Persib Bandung", 20, 45));
+        data.table.add(makeRow(2, "Persebaya Surabaya", 20, 41));
+        data.table.add(makeRow(3, "Dewa United", 20, 38));
+        data.table.add(makeRow(4, "Persija Jakarta", 20, 37));
+        data.table.add(makeRow(9, "PSM Makassar", 20, 29));
+
+        // No favorite selected: full 4-row top standings preserved.
+        java.util.List<SoccerParse.Baris> top4 = SoccerParse.barisKlasemen(data, "");
+        assertEquals(4, top4.size());
+        assertEquals("Persija Jakarta", top4.get(3).row.name);
+
+        // Favorite ranked #9: compact favorite view keeps #1 leader + #9 favorite (2 rows).
+        java.util.List<SoccerParse.Baris> withFav = SoccerParse.barisKlasemen(data, "PSM Makassar");
+        java.util.List<SoccerParse.Baris> compactFav = SoccerPanel.barisFavoritRingkas(withFav);
+        assertEquals(2, compactFav.size());
+        assertEquals("Persib Bandung", compactFav.get(0).row.name);
+        assertEquals("PSM Makassar", compactFav.get(1).row.name);
+        assertTrue(compactFav.get(1).favorit);
+        assertEquals(2, LauncherSettings.CLOCK_24);
+    }
 }

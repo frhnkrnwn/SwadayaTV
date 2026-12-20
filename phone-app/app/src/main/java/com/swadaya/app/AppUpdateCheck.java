@@ -84,16 +84,28 @@ final class AppUpdateCheck {
     }
 
     static int compareVersionNames(String a, String b) {
-        String[] pa = a.replaceFirst("^[vV]", "").split("[^0-9]+");
-        String[] pb = b.replaceFirst("^[vV]", "").split("[^0-9]+");
+        String[] pa = (a == null ? "" : a).replaceFirst("^[vV]", "").split("[^0-9]+");
+        String[] pb = (b == null ? "" : b).replaceFirst("^[vV]", "").split("[^0-9]+");
         int len = Math.max(pa.length, pb.length);
         for (int i = 0; i < len; i++) {
-            int va = i < pa.length && !pa[i].isEmpty() ? Integer.parseInt(pa[i]) : 0;
-            int vb = i < pb.length && !pb[i].isEmpty() ? Integer.parseInt(pb[i]) : 0;
+            long va = i < pa.length ? parseVersionPart(pa[i]) : 0L;
+            long vb = i < pb.length ? parseVersionPart(pb[i]) : 0L;
             if (va != vb) {
-                return Integer.compare(va, vb);
+                return Long.compare(va, vb);
             }
         }
         return 0;
+    }
+
+    private static long parseVersionPart(String s) {
+        if (s == null || s.isEmpty()) {
+            return 0L;
+        }
+        String trimmed = s.length() > 18 ? s.substring(0, 18) : s;
+        try {
+            return Long.parseLong(trimmed);
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
     }
 }

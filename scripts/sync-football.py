@@ -444,7 +444,11 @@ def ileague_matches(comp, played):
             away = name
             state = 0
             y, mo, dd = cur
-            base = datetime(y, mo, dd, tzinfo=WIB)
+            try:
+                base = datetime(y, mo, dd, tzinfo=WIB)
+            except ValueError:
+                cur = None
+                continue
             fm = FT_RE.match(mid)
             sm = SCORE_RE.match(mid)
             tm = TIME_RE.match(mid)
@@ -497,6 +501,13 @@ def state_from_status(s):
     return 0
 
 
+def safe_int(v):
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def fetch_thesportsdb(code, lid):
     table = []
     data = get(BASE + "/lookuptable.php?l=%s&s=%s" % (lid, SEASON))
@@ -505,15 +516,15 @@ def fetch_thesportsdb(code, lid):
             table.append({
                 "n": r.get("strTeam", ""),
                 "g": r.get("strGroup", "") or "",
-                "r": int(r.get("intRank", 0) or 0),
-                "p": int(r.get("intPlayed", 0) or 0),
-                "w": int(r.get("intWin", 0) or 0),
-                "d": int(r.get("intDraw", 0) or 0),
-                "l": int(r.get("intLoss", 0) or 0),
-                "gd": int(r.get("intGoalDifference", 0) or 0),
-                "pt": int(r.get("intPoints", 0) or 0),
+                "r": safe_int(r.get("intRank")),
+                "p": safe_int(r.get("intPlayed")),
+                "w": safe_int(r.get("intWin")),
+                "d": safe_int(r.get("intDraw")),
+                "l": safe_int(r.get("intLoss")),
+                "gd": safe_int(r.get("intGoalDifference")),
+                "pt": safe_int(r.get("intPoints")),
                 "q": 0,
-                "tid": int(r.get("idTeam", 0) or 0),
+                "tid": safe_int(r.get("idTeam")),
                 "lg": r.get("strBadge", "") or "",
             })
     time.sleep(1)
@@ -532,8 +543,8 @@ def fetch_thesportsdb(code, lid):
                 "hs": "" if hs is None else str(hs),
                 "as": "" if as_ is None else str(as_),
                 "dt": e.get("strStatus", "") or "",
-                "hid": int(e.get("idHomeTeam", 0) or 0),
-                "aid": int(e.get("idAwayTeam", 0) or 0),
+                "hid": safe_int(e.get("idHomeTeam")),
+                "aid": safe_int(e.get("idAwayTeam")),
             })
     if not table and not matches:
         return None
@@ -608,7 +619,7 @@ def write_if_changed(code, d):
     old = None
     if os.path.exists(path):
         try:
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 old = json.load(f)
         except Exception:
             old = None
@@ -618,8 +629,10 @@ def write_if_changed(code, d):
         if a == b:
             print("  unchanged, keeping", path)
             return
-    with open(path, "w") as f:
-        json.dump(d, f)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False)
+    os.replace(tmp, path)
     print("  wrote", path, "rows=", len(d["table"]), "matches=", len(d["matches"]), "source=", d["source"])
 
 

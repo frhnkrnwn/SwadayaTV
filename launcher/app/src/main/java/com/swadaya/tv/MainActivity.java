@@ -93,17 +93,17 @@ public class MainActivity extends Activity {
      */
     private static final int RIGHT_CARD_W = 401; // System and Now Playing cards, dp
     // Apps per row (Settings → Home screen): the dock and each app-list row, 5 to 7.
-    private static final float TILE_SCALE = 1.1f, PILL_SCALE = 1.06f;
+    private static final float TILE_SCALE = 1.08f, GRID_TILE_SCALE = 1.0f, PILL_SCALE = 1.06f;
+    private static final float GRID_LABEL_IDLE_ALPHA = 0.80f;
     // dp
     // Tile sizes for that many columns (applyGridSize): the row always spans ROW_W, the width
     // five 172dp columns had, so tiles grow or shrink to fill it (5 per row: 152 x 86). The gap
     // between tiles and their shape scale with them. dp.
-    private static final int ROW_W = 5 * 172, LABEL_GAP = 12, LABEL_ROOM = 46;
+    private static final int ROW_W = 5 * 172, LABEL_GAP = 10, LABEL_ROOM = 46;
     private int cols, tileW, tileH, colW, rowPitch;
-    // The grid runs to the top of the screen (GRID_TOP 0) with its first row 70dp down, so the
-    // row above scrolls up under the top edge (shaded by gridTopFade) instead of vanishing at a
-    // hard edge 56dp down and leaving a blank band.
-    private static final int GRID_TOP = 0, GRID_PAD_TOP = 70, GRID_PAD_BOTTOM = 48;
+    // The grid runs to the top of the screen (GRID_TOP 0) with its first row 78dp down, clearing
+    // the pinned All Apps header while scrolled rows shade cleanly under gridTopFade.
+    private static final int GRID_TOP = 0, GRID_PAD_TOP = 78, GRID_PAD_BOTTOM = 48;
     // PEEK: 0 keeps row-0 grid tiles cleanly off-screen on Home so tiles are never sliced mid-tile at rest.
     // Focused dock app's name above the dock: line height (layout: 22dp) and gap to the dock.
     private static final int HERO_H = 22, HERO_GAP = 4;
@@ -171,8 +171,9 @@ public class MainActivity extends Activity {
     private WeatherPanel weather;
     private SoccerPanel soccer;
     private DailyPanel daily;
-    private View prayerCard, weatherCard, soccerCard, sysCardView, dailyCardView;
-    private TextView greeting, holidayCountdown;
+    private View prayerCard, weatherCard, soccerCard, sysCardView, dailyCardView, leftCardsView;
+    private View emptyDockHint, gridHeader;
+    private TextView greeting, holidayCountdown, gridMeta, gridFooterHint;
     private WeatherEffects weatherFx;
     /** Usage scores; all time drives the grid order. */
     private UsageScores.Scores usageScores = UsageScores.Scores.NONE;
@@ -389,8 +390,28 @@ public class MainActivity extends Activity {
         this.soccerCard = soccerCard;
         this.sysCardView = sysCard;
         this.dailyCardView = dailyCard;
+        this.leftCardsView = findViewById(R.id.leftCards);
+        emptyDockHint = findViewById(R.id.emptyDockHint);
+        TextView emptyBadge = findViewById(R.id.emptyDockBadge);
+        TextView emptyText = findViewById(R.id.emptyDockText);
+        emptyBadge.setTypeface(Fonts.outfit(this, 700));
+        emptyText.setTypeface(Fonts.outfit(this, 400));
+        emptyDockHint.setOnClickListener(v -> {
+            if (!apps.isEmpty()) moveFocus(GRID, 0);
+        });
+        gridHeader = findViewById(R.id.gridHeader);
+        TextView gridTitle = findViewById(R.id.gridTitle);
+        gridMeta = findViewById(R.id.gridMeta);
+        gridFooterHint = findViewById(R.id.gridFooterHint);
+        gridTitle.setTypeface(Fonts.outfit(this, 600));
+        gridMeta.setTypeface(Fonts.outfit(this, 500));
+        gridFooterHint.setTypeface(Fonts.outfit(this, 400));
+        hero.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if ((r - l) != (or - ol)) positionHero(false);
+        });
         homeViews = new View[] {findViewById(R.id.clockBlock), findViewById(R.id.pills), findViewById(R.id.dockBand),
-                sysCard, prayerCard, dailyCard, weatherCard, soccerCard, findViewById(R.id.peekFade), nowCard};
+                emptyDockHint, sysCard, prayerCard, dailyCard, weatherCard, soccerCard,
+                findViewById(R.id.peekFade), nowCard};
         system = new SystemPanel(this, sysCard, worker);
         nowPlaying = new NowPlayingPanel(this, nowCard, worker, shown -> {
             // Playback ended while its buttons had focus: back to the dock (or top bar if dock is empty).
@@ -560,6 +581,7 @@ public class MainActivity extends Activity {
         int bandH = px(tileH + 2 * BAND_PAD_V);
         int bandTop = screenH - px(PEEK + BAND_GAP) - bandH;
         place(findViewById(R.id.dockBand), bandTop, 0);
+        place(emptyDockHint, screenH - px(PEEK + 60), 0);
         int heroTop = bandTop - px(HERO_GAP + HERO_H);
         place(hero, heroTop, 0);
         place(glow, heroTop + px(HERO_H / 2) - px(410), 0);
@@ -576,6 +598,8 @@ public class MainActivity extends Activity {
         }
         int side = (screenW - px(cols * colW)) / 2;
         grid.setPadding(side, px(GRID_PAD_TOP), side, px(GRID_PAD_BOTTOM));
+        int headerSide = side + px((colW - tileW) / 2f);
+        gridHeader.setPaddingRelative(headerSide, px(20), headerSide, px(8));
     }
 
     /**
@@ -629,7 +653,7 @@ public class MainActivity extends Activity {
         ViewGroup.MarginLayoutParams sp = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
         boolean below = card.getVisibility() != View.GONE;
         if (below && card.getBottom() == 0) return; // not laid out yet
-        int gap = px(!dock.isEmpty() ? 6 : 7);
+        int gap = px(!dock.isEmpty() ? 5.5f : 9f);
         int top = below ? card.getBottom() + gap : sp.topMargin;
         int width = sp.width > 0 ? sp.width : card.getWidth();
         if (lp.width != width || lp.getMarginEnd() != sp.getMarginEnd() || lp.topMargin != top) {
@@ -641,18 +665,37 @@ public class MainActivity extends Activity {
 
     }
 
-    /** Tightens card container vertical paddings and gaps slightly when dock is populated so cards never touch hero/dockBand. */
+    /**
+     * Adjusts card container top positions, vertical paddings and gaps so populated-dock Home fits
+     * every card row (including 4-row Sepak Bola + footer) cleanly above hero/dockBand, while
+     * empty-dock Home redistributes the cards with breathing room above the onboarding dock bar.
+     */
     private void applyCompactCards(boolean hasDock) {
         if (prayer != null) prayer.setCompact(hasDock);
         if (weather != null) weather.setCompact(hasDock);
         if (system != null) system.setCompact(hasDock);
         if (soccer != null) soccer.setCompact(hasDock);
         if (daily != null) daily.setCompact(hasDock);
-        int pt = px(hasDock ? 7 : 9), pb = px(hasDock ? 7.5f : 10);
+        int cardTop = px(hasDock ? 88 : 98);
+        if (leftCardsView != null) {
+            ViewGroup.MarginLayoutParams llp = (ViewGroup.MarginLayoutParams) leftCardsView.getLayoutParams();
+            if (llp.topMargin != cardTop) {
+                llp.topMargin = cardTop;
+                leftCardsView.setLayoutParams(llp);
+            }
+        }
+        if (sysCardView != null) {
+            ViewGroup.MarginLayoutParams slp = (ViewGroup.MarginLayoutParams) sysCardView.getLayoutParams();
+            if (slp.topMargin != cardTop) {
+                slp.topMargin = cardTop;
+                sysCardView.setLayoutParams(slp);
+            }
+        }
+        int pt = px(hasDock ? 6f : 9.5f), pb = px(hasDock ? 6.5f : 10.5f);
         for (View cv : new View[] {prayerCard, weatherCard, soccerCard, sysCardView, dailyCardView}) {
             if (cv != null) cv.setPaddingRelative(cv.getPaddingStart(), pt, cv.getPaddingEnd(), pb);
         }
-        int gap = px(hasDock ? 5.5f : 7);
+        int gap = px(hasDock ? 4.5f : 9f);
         if (weatherCard != null) {
             ViewGroup.MarginLayoutParams wlp = (ViewGroup.MarginLayoutParams) weatherCard.getLayoutParams();
             boolean showPrayer = prayerCard != null && prayerCard.getVisibility() != View.GONE;
@@ -744,8 +787,9 @@ public class MainActivity extends Activity {
         shownDock = new ArrayList<>();
         for (AppEntry e : newDock) shownDock.add(e.pkg);
         installedPkgs = new HashSet<>(byPkg.keySet());
+        // Keep ALL launchable apps in Semua Aplikasi (even those pinned to the Home dock) so the
+        // All Apps screen is always complete and never strands a single leftover app on an empty page.
         List<AppEntry> newApps = new ArrayList<>(all);
-        newApps.removeAll(newDock);
         usageScores = scores;
         sortByUsage(newApps);
 
@@ -779,9 +823,15 @@ public class MainActivity extends Activity {
         if (dock.isEmpty()) {
             dockShown = false;
             band.setVisibility(View.INVISIBLE);
-        } else if (!dockShown && dockTilesReady()) {
-            revealDock(firstLoad); // cached icons: no need to wait for a render
+            emptyDockHint.setVisibility(View.VISIBLE);
+            emptyDockHint.setAlpha(onGridPage(section) ? 0f : 1f);
+        } else {
+            emptyDockHint.setVisibility(View.GONE);
+            if (!dockShown && dockTilesReady()) {
+                revealDock(firstLoad); // cached icons: no need to wait for a render
+            }
         }
+        updateGridChrome();
         adapter.notifyDataSetChanged();
 
         // Keep focus on the same app across reloads (installs, updates).
@@ -1144,17 +1194,56 @@ public class MainActivity extends Activity {
         fade.animate().alpha(show ? 1f : 0f).setDuration(show ? 320 : 220).start();
     }
 
+    private void updateGridChrome() {
+        int n = apps.size();
+        gridMeta.setText(n + " aplikasi  \u00b7  Diurutkan menurut pemakaian  \u00b7  Tahan OK untuk opsi Dock");
+        if (n == 0) {
+            gridFooterHint.setText("Belum ada aplikasi TV yang terpasang");
+        } else if (n <= cols) {
+            gridFooterHint.setText("Menampilkan semua " + n + " aplikasi aktif di TV ini  \u00b7  Tekan \u25b2 untuk kembali ke Beranda");
+        } else {
+            gridFooterHint.setText("");
+        }
+        boolean gridOn = onGridPage(section);
+        boolean showFooter = gridOn && n <= cols;
+        gridFooterHint.setVisibility(showFooter ? View.VISIBLE : View.GONE);
+        if (!showFooter) gridFooterHint.setAlpha(0f);
+    }
+
     private void setHomeVisible(boolean visible, boolean animate) {
         View topFade = findViewById(R.id.gridTopFade);
         topFade.animate().cancel();
         if (animate) topFade.animate().alpha(visible ? 0f : 1f).setDuration(visible ? 220 : 320).start();
         else topFade.setAlpha(visible ? 0f : 1f);
+
+        gridHeader.animate().cancel();
+        if (!visible) gridHeader.setVisibility(View.VISIBLE);
+        if (animate) {
+            gridHeader.animate().alpha(visible ? 0f : 1f).setDuration(visible ? 180 : 300)
+                    .withEndAction(visible ? () -> gridHeader.setVisibility(View.GONE) : null).start();
+        } else {
+            gridHeader.setAlpha(visible ? 0f : 1f);
+            gridHeader.setVisibility(visible ? View.GONE : View.VISIBLE);
+        }
+
+        boolean wantFooter = !visible && appsLoaded && apps.size() <= cols;
+        gridFooterHint.animate().cancel();
+        if (wantFooter) gridFooterHint.setVisibility(View.VISIBLE);
+        if (animate) {
+            gridFooterHint.animate().alpha(wantFooter ? 1f : 0f).setDuration(wantFooter ? 300 : 180)
+                    .withEndAction(!wantFooter ? () -> gridFooterHint.setVisibility(View.GONE) : null).start();
+        } else {
+            gridFooterHint.setAlpha(wantFooter ? 1f : 0f);
+            gridFooterHint.setVisibility(wantFooter ? View.VISIBLE : View.GONE);
+        }
+
         grid.animate().cancel();
         if (animate) grid.animate().alpha(visible ? PEEK_ALPHA : 1f).setDuration(visible ? 320 : 220).start();
         else grid.setAlpha(visible ? PEEK_ALPHA : 1f);
         View dockBand = findViewById(R.id.dockBand);
         for (View v : homeViews) {
             if (v == dockBand && !dockShown) continue;
+            if (v == emptyDockHint && (!appsLoaded || !dock.isEmpty())) continue;
             v.animate().cancel();
             if (animate) v.animate().alpha(visible ? 1f : 0f).setDuration(visible ? 320 : 220).start();
             else v.setAlpha(visible ? 1f : 0f);
@@ -1164,7 +1253,7 @@ public class MainActivity extends Activity {
     private void applyLook(int sec, int idx, boolean on, boolean animate) {
         if (sec == CARD) return; // cards aren't scaled; the glass ring alone marks the focused one
         View v = null;
-        View label = null;
+        TextView label = null;
         float scale = on ? TILE_SCALE : 1f;
         if (sec == TOP && idx < pills.length) {
             v = pills[idx];
@@ -1175,6 +1264,7 @@ public class MainActivity extends Activity {
             v = nowPlaying.button(idx);
             scale = on ? NOW_SCALE : 1f;
         } else if (sec == GRID) {
+            scale = on ? GRID_TILE_SCALE : 1f;
             RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(idx);
             if (vh instanceof Holder) {
                 v = ((Holder) vh).tile;
@@ -1195,8 +1285,10 @@ public class MainActivity extends Activity {
         }
         if (label != null) {
             label.animate().cancel();
-            if (animate) label.animate().alpha(on ? 1f : 0f).setDuration(180).start();
-            else label.setAlpha(on ? 1f : 0f);
+            label.setTextColor(on ? 0xFFFFFBF7 : 0xD9FFEAD6);
+            float targetAlpha = on ? 1f : GRID_LABEL_IDLE_ALPHA;
+            if (animate) label.animate().alpha(targetAlpha).setDuration(180).start();
+            else label.setAlpha(targetAlpha);
         }
     }
 
@@ -1244,7 +1336,7 @@ public class MainActivity extends Activity {
             case GRID:
                 RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(gridIdx);
                 if (vh instanceof Holder) v = ((Holder) vh).tile;
-                scale = TILE_SCALE;
+                scale = GRID_TILE_SCALE;
                 radius *= scale;
                 break;
             case MENU:
@@ -1303,11 +1395,13 @@ public class MainActivity extends Activity {
 
     private void updateHero(boolean animate) {
         boolean show = dockShown && section == DOCK && !dock.isEmpty();
+        boolean wasVisible = hero.getAlpha() > 0.1f;
         if (dockIdx < dock.size()) {
             AppEntry e = dock.get(dockIdx);
-            if (editMode == EDIT_MOVE) hero.setText("Pindahkan " + e.label + "  ◀ ▶   ·   OK untuk menempatkan");
+            if (editMode == EDIT_MOVE) hero.setText("Pindahkan " + e.label + "  \u25c0 \u25b6   \u00b7   OK untuk menempatkan");
             else if (editMode == EDIT_REPLACE && replaceWith != null) hero.setText("Ganti aplikasi mana dengan " + replaceWith.label + "?");
             else hero.setText(e.label);
+            positionHero(animate && show && wasVisible);
             setGlow(e.glow, animate);
         }
         float a = show ? 1f : 0f;
@@ -1317,6 +1411,41 @@ public class MainActivity extends Activity {
         } else {
             hero.setAlpha(a);
             glow.setAlpha(a);
+        }
+    }
+
+    /**
+     * Centers the dock label directly above the focused dock tile (clamped inside safe screen
+     * margins so long names never clip at the edges); centers over the whole dock during edit mode.
+     */
+    private void positionHero(boolean animate) {
+        if (dock.isEmpty() || dockIdx >= dock.size()) return;
+        View band = findViewById(R.id.dockBand);
+        int n = dock.size();
+        float rowW = n * px(colW);
+        float bandPadH = px(10);
+        float bandW = band.getWidth() > 0 ? band.getWidth() : rowW + 2f * bandPadH;
+        float bandLeft = band.getWidth() > 0 ? band.getLeft() : (screenW - bandW) / 2f;
+        float anchorCenterX = (editMode == EDIT_MOVE || editMode == EDIT_REPLACE)
+                ? (bandLeft + bandW / 2f)
+                : (bandLeft + bandPadH + (dockIdx + 0.5f) * px(colW));
+        CharSequence text = hero.getText();
+        int measuredW = Math.min(px(860),
+                (int) Math.ceil(hero.getPaint().measureText(text == null ? "" : text.toString()))
+                        + hero.getPaddingLeft() + hero.getPaddingRight());
+        int heroW = measuredW > 0 ? measuredW : hero.getWidth();
+        float minX = px(40);
+        float maxX = Math.max(minX, screenW - px(40) - heroW);
+        float targetX = Math.max(minX, Math.min(maxX, anchorCenterX - heroW / 2f));
+        float glowX = anchorCenterX - screenW / 2f;
+        if (animate) {
+            hero.animate().translationX(targetX).setDuration(180)
+                    .setInterpolator(new DecelerateInterpolator()).start();
+            glow.animate().translationX(glowX).setDuration(240)
+                    .setInterpolator(new DecelerateInterpolator()).start();
+        } else {
+            hero.setTranslationX(targetX);
+            glow.setTranslationX(glowX);
         }
     }
 
@@ -1742,6 +1871,12 @@ public class MainActivity extends Activity {
         List<MenuItem> items = new ArrayList<>();
         if (inDock) {
             if (dock.size() > 1) items.add(new MenuItem("Pindahkan", this::startMove));
+            items.add(new MenuItem("Hapus dari dock", () -> {
+                List<String> d = dockPkgs();
+                d.remove(e.pkg);
+                DockConfig.save(this, d);
+            }));
+        } else if (shownDock.contains(e.pkg)) {
             items.add(new MenuItem("Hapus dari dock", () -> {
                 List<String> d = dockPkgs();
                 d.remove(e.pkg);
@@ -3088,10 +3223,11 @@ public class MainActivity extends Activity {
             h.name.setText(e.label);
             boolean on = section == GRID && position == gridIdx;
             h.tile.animate().cancel();
-            h.tile.setScaleX(on ? TILE_SCALE : 1f);
-            h.tile.setScaleY(on ? TILE_SCALE : 1f);
+            h.tile.setScaleX(on ? GRID_TILE_SCALE : 1f);
+            h.tile.setScaleY(on ? GRID_TILE_SCALE : 1f);
             h.name.animate().cancel();
-            h.name.setAlpha(on ? 1f : 0f);
+            h.name.setTextColor(on ? 0xFFFFFBF7 : 0xD9FFEAD6);
+            h.name.setAlpha(on ? 1f : GRID_LABEL_IDLE_ALPHA);
         }
 
         @Override

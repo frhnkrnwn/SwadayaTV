@@ -70,6 +70,9 @@ final class WeatherPanel {
     private final ImageView titleIcon, skyIcon;
     private final TextView title, outlook, temp, feelsLabel, feelsTemp, skyTime;
     private final ImageView[] partIcons = new ImageView[3]; // morning, afternoon, night
+    private final TextView[] partLabels = new TextView[3];
+    private static final String[] PART_NAMES = {"PAGI", "SIANG", "MALAM"};
+    private final LinearLayout skyCol, pm25Col, aqiCol;
     private final Gauge pm25, aqi;
     private final WeatherEffects effects; // the home screen's rain, lightning and haze, or null
     private final LinearLayout contentRow, partsRow;
@@ -116,7 +119,7 @@ final class WeatherPanel {
         root.addView(contentRow, rlp);
 
         // Weather: the day's range, then morning / afternoon / night, then when BMKG's forecast came in.
-        LinearLayout sky = column(contentRow, 1.38f, false, true);
+        skyCol = column(contentRow, 1.38f, false, true);
         LinearLayout top = new LinearLayout(ctx);
         top.setGravity(Gravity.CENTER_VERTICAL);
         skyIcon = icon(R.drawable.ic_cloud, SKY_ACCENT);
@@ -134,24 +137,26 @@ final class WeatherPanel {
         feelsTemp.setTextSize(14f);
         temps.addView(feelsTemp, start(4));
         top.addView(temps);
-        sky.addView(top);
+        skyCol.addView(top);
         partsRow = new LinearLayout(ctx);
         partsRow.setGravity(Gravity.CENTER_VERTICAL);
-        String[] names = {"PAGI", "SIANG", "MALAM"};
         for (int i = 0; i < 3; i++) {
             partIcons[i] = icon(R.drawable.ic_cloud, ICON);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(px(12), px(12));
             ilp.setMarginEnd(px(3));
             if (i > 0) ilp.setMarginStart(px(6));
             partsRow.addView(partIcons[i], ilp);
-            partsRow.addView(small(names[i], DIM, 7.5f, 0.03f));
+            partLabels[i] = small(PART_NAMES[i], DIM, 7.5f, 0.03f);
+            partsRow.addView(partLabels[i]);
         }
-        sky.addView(partsRow, top(6));
+        skyCol.addView(partsRow, top(6));
         skyTime = small("BMKG", DIM, 8.5f, 0.05f);
-        sky.addView(skyTime, top(5));
+        skyCol.addView(skyTime, top(5));
 
-        pm25 = new Gauge(column(contentRow, 1f, true, true));
-        aqi = new Gauge(column(contentRow, 1f, true, false));
+        pm25Col = column(contentRow, 1f, true, true);
+        aqiCol = column(contentRow, 1f, true, false);
+        pm25 = new Gauge(pm25Col);
+        aqi = new Gauge(aqiCol);
         render();
     }
 
@@ -253,22 +258,42 @@ final class WeatherPanel {
 
         File af = place == null ? null : file(ctx, airName(place.id));
         Weather.Air air = af == null ? null : airCache.get(af, "", Weather::parseAir);
-        if (air != null) {
-            boolean old = System.currentTimeMillis() - af.lastModified() > OLD_MS;
-            boolean pmKnown = !Double.isNaN(air.pm25);
-            int pb = pmKnown ? Weather.pm25Band(air.pm25) : 0;
-            String haze = Double.isNaN(air.haze) ? "" : String.format(Locale.ROOT, "Kabut %.2f", air.haze);
-            LocalDateTime airLocal = airLocalTime(air);
-            pm25.set(pmKnown ? "PM2.5 " + Math.round(air.pm25) : "PM2.5 –",
-                    pmKnown ? Weather.US_SHORT[pb] : "", Weather.US_COLORS[pb], haze, DIM,
-                    "COPERNICUS" + (airLocal != null ? " · " + clock(airLocal) : ""), old);
-            int ab = Weather.band(air.aqi, Weather.US_TOP);
-            aqi.set("AQI " + air.aqi, Weather.US_SHORT[ab], Weather.US_COLORS[ab],
-                    pmKnown ? "PM2.5 " + Math.round(air.pm25) : "", DIM,
-                    "COPERNICUS" + (airLocal != null ? " · " + clock(airLocal) : ""), old);
+        boolean pmKnown = air != null && !Double.isNaN(air.pm25) && air.pm25 >= 0;
+        boolean aqiKnown = air != null && air.aqi > 0;
+        boolean anyAir = pmKnown || aqiKnown;
+
+        // When Copernicus air quality is absent/empty, hide the two gauge boxes completely instead
+        // of wasting 59% of the card on "PM2.5 –" / "AQI –", and enrich the BMKG part-of-day row.
+        if (day != null) {
+            String[] p = {day.morning, day.afternoon, day.night};
+            for (int i = 0; i < 3; i++) {
+                String w = !anyAir ? Weather.word(p[i]) : "";
+                setText(partLabels[i], w.isEmpty() ? PART_NAMES[i] : PART_NAMES[i] + " · " + w);
+            }
         } else {
-            pm25.none("PM2.5 –", "COPERNICUS");
-            aqi.none("AQI –", "COPERNICUS");
+            for (int i = 0; i < 3; i++) setText(partLabels[i], PART_NAMES[i]);
+        }
+
+        pm25Col.setVisibility(pmKnown ? android.view.View.VISIBLE : android.view.View.GONE);
+        aqiCol.setVisibility(aqiKnown ? android.view.View.VISIBLE : android.view.View.GONE);
+        setMarginEnd(skyCol, anyAir ? px(6) : 0);
+        setMarginEnd(pm25Col, aqiKnown ? px(6) : 0);
+
+        if (air != null && anyAir) {
+            boolean old = System.currentTimeMillis() - af.lastModified() > OLD_MS;
+            LocalDateTime airLocal = airLocalTime(air);
+            String src = "COPERNICUS" + (airLocal != null ? " · " + clock(airLocal) : "");
+            if (pmKnown) {
+                int pb = Weather.pm25Band(air.pm25);
+                String haze = Double.isNaN(air.haze) ? "" : String.format(Locale.ROOT, "Kabut %.2f", air.haze);
+                pm25.set("PM2.5 " + Math.round(air.pm25), Weather.US_SHORT[pb],
+                        Weather.US_COLORS[pb], haze, DIM, src, old);
+            }
+            if (aqiKnown) {
+                int ab = Weather.band(air.aqi, Weather.US_TOP);
+                aqi.set("AQI " + air.aqi, Weather.US_SHORT[ab], Weather.US_COLORS[ab],
+                        pmKnown ? "PM2.5 " + Math.round(air.pm25) : "", DIM, src, old);
+            }
         }
 
         kodeCuaca = cur == null || nowOld ? -1 : cur.code;
@@ -619,6 +644,14 @@ final class WeatherPanel {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMarginStart(px(margin));
         return lp;
+    }
+
+    private static void setMarginEnd(LinearLayout col, int endPx) {
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) col.getLayoutParams();
+        if (lp.getMarginEnd() != endPx) {
+            lp.setMarginEnd(endPx);
+            col.setLayoutParams(lp);
+        }
     }
 
     private LinearLayout column(LinearLayout row, float weight, boolean boxed, boolean gapAfter) {

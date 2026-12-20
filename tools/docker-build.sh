@@ -21,7 +21,7 @@ KEY_DIR="${KEY_DIR:-/gradle/.android}"
 
 PROJECT="${PROJECT%/}"
 if [ ! -f "$ROOT/$PROJECT/settings.gradle" ] && [ ! -f "$ROOT/$PROJECT/settings.gradle.kts" ]; then
-  echo "ERROR: $PROJECT is not a Gradle project in this repository (try launcher or addons/<name>)." >&2
+  echo "ERROR: $PROJECT is not a Gradle project in this repository (try launcher, phone-app, or addons/<name>)." >&2
   exit 1
 fi
 command -v docker >/dev/null || { echo "ERROR: docker is not installed or not on PATH." >&2; exit 1; }

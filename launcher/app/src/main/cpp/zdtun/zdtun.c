@@ -431,13 +431,15 @@ zdtun_t* zdtun_init(struct zdtun_callbacks *callbacks, void *udata) {
     return NULL;
   }
 
-  /* Verify mandatory callbacks */
+  /* Verify mandatory callbacks (SwadayaTV change: free tun on early return) */
   if(!callbacks) {
     error("callbacks parameter is NULL");
+    free(tun);
     return NULL;
   }
   if(!callbacks->send_client) {
     error("missing mandatory send_client callback");
+    free(tun);
     return NULL;
   }
 
@@ -510,6 +512,10 @@ static int get_available_sndbuf(zdtun_conn_t *conn) {
   int bufsize = 0;
   int queued = 0;
   socklen_t len = sizeof(bufsize);
+
+  /* SwadayaTV change: synthetic RST replies (reset_unknown_tcp) carry INVALID_SOCKET */
+  if(conn->sock == INVALID_SOCKET)
+    return 0;
 
   // Get the available bytes in the send buffer
   getsockopt(conn->sock, SOL_SOCKET, SO_SNDBUF, &bufsize, &len);
@@ -941,8 +947,9 @@ int zdtun_parse_pkt(zdtun_t *tun, const char *_pkt_buf, uint16_t pkt_len, zdtun_
     struct iphdr *ip_header = (struct iphdr*) pkt_buf;
     iphdr_len = ip_header->ihl * 4;
 
-    if(pkt_len < iphdr_len) {
-      debug("IPv4 packet too short: %d bytes", pkt_len);
+    /* SwadayaTV change: reject truncated IHL (< 20 bytes) before L4 offset math */
+    if((iphdr_len < IPV4_HEADER_LEN) || (pkt_len < iphdr_len)) {
+      debug("IPv4 packet too short: %d bytes (ihl=%d)", pkt_len, iphdr_len);
       return -1;
     }
 
@@ -1028,7 +1035,8 @@ int zdtun_parse_pkt(zdtun_t *tun, const char *_pkt_buf, uint16_t pkt_len, zdtun_
 
     tcp_header_len = data->th_off * 4;
 
-    if(pkt_len < (iphdr_len + tcp_header_len)) {
+    /* SwadayaTV change: reject th_off < 5 (< 20 bytes) so option length never underflows */
+    if((tcp_header_len < TCP_HEADER_LEN) || (pkt_len < (iphdr_len + tcp_header_len))) {
       debug("Malformed TCP packet");
       return -1;
     }
@@ -1268,8 +1276,8 @@ static int handle_tcp_fwd(zdtun_t *tun, const zdtun_pkt_t *pkt,
       if((kind == 2) && (len == 4)) // MSS
         mss = ntohs(*(uint16_t*)opts);
 
-      if((kind == 3) && (len == 3)) // Window Scale
-        scale = *opts;
+      if((kind == 3) && (len == 3)) // Window Scale (SwadayaTV change: RFC 7323 max shift is 14)
+        scale = (*opts > 14) ? 14 : *opts;
 
       opts += (len - 2);
       optslen -= len;
@@ -1381,8 +1389,9 @@ static int handle_tcp_fwd(zdtun_t *tun, const zdtun_pkt_t *pkt,
         // TCP seq wrapped
         in_flight = 0xFFFFFFFF - ack_num + conn->tcp.zdtun_seq + 1;
 
-      uint32_t window = ntohs(data->th_win) << conn->tcp.window_scale;
-      conn->tcp.window_size = window - in_flight;
+      uint32_t window = ((uint32_t)ntohs(data->th_win)) << conn->tcp.window_scale;
+      /* SwadayaTV change: clamp at 0 instead of wrapping uint32_t to ~4 GB when in_flight > window */
+      conn->tcp.window_size = (window > in_flight) ? (window - in_flight) : 0;
 
       if(!FD_ISSET(conn->sock, &tun->all_fds) && (conn->tcp.window_size > 0)) {
         log_tcp_window("[%d][Window size: %u] enabling socket", conn->tuple.src_port, conn->tcp.window_size);

@@ -226,13 +226,19 @@ final class WeatherEffects extends View {
             float min = rain == Weather.FX_MIST ? 1.2f : 2.5f, max = maxRadius();
             for (spawnDue += spawnRate() * dt; spawnDue >= 1; spawnDue--) {
                 float r = (min + (max - min) * (float) Math.pow(rnd.nextFloat(), 2.2)) * unit;
-                stamps.add(new float[] {rnd.nextFloat() * getWidth(), rnd.nextFloat() * getHeight(), r,
-                        r * (1f + rnd.nextFloat() * 0.15f)});
+                float ry = r * (1f + rnd.nextFloat() * 0.15f);
+                float padX = Math.max(20f * unit, r + 4f * unit);
+                float padY = Math.max(14f * unit, ry + 4f * unit);
+                float spanX = Math.max(1f, getWidth() - 2f * padX);
+                float spanY = Math.max(1f, getHeight() - 2f * padY);
+                stamps.add(new float[] {padX + rnd.nextFloat() * spanX, padY + rnd.nextFloat() * spanY, r, ry});
             }
             for (slideDue += slideRate() * dt; slideDue >= 1; slideDue--) {
                 Slider s = new Slider();
-                s.x = rnd.nextFloat() * getWidth();
-                s.y = rnd.nextFloat() * getHeight() * 0.7f;
+                float padX = 26f * unit;
+                float spanX = Math.max(1f, getWidth() - 2f * padX);
+                s.x = padX + rnd.nextFloat() * spanX;
+                s.y = padX + rnd.nextFloat() * Math.max(1f, getHeight() * 0.7f - padX);
                 s.r = (9f + rnd.nextFloat() * 5f) * unit;
                 s.vy = 30f * unit;
                 s.drift = (rnd.nextFloat() - 0.5f) * 20f * unit;
@@ -244,15 +250,18 @@ final class WeatherEffects extends View {
             s.vy = Math.min(s.vy + 260f * unit * dt * (0.5f + rnd.nextFloat()), 380f * unit);
             float dy = s.vy * dt;
             s.y += dy;
-            s.x += (s.drift + (rnd.nextFloat() - 0.5f) * 60f * unit) * dt;
             s.r = Math.min(s.r + 1.5f * unit * dt, 16f * unit); // picks up the drops in its way
+            float minX = Math.max(24f * unit, s.r + 6f * unit);
+            float maxX = Math.max(minX, getWidth() - minX);
+            s.x = Math.max(minX, Math.min(maxX, s.x + (s.drift + (rnd.nextFloat() - 0.5f) * 60f * unit) * dt));
             clears.add(new float[] {s.x, s.y, s.r * 0.7f});
             s.sinceTrail += dy;
             if (s.sinceTrail > 14f * unit) { // little drops left behind in the trail
                 s.sinceTrail = 0;
                 if (rnd.nextFloat() < 0.6f) {
                     float r = (1.5f + rnd.nextFloat() * 2.5f) * unit;
-                    stamps.add(new float[] {s.x + (rnd.nextFloat() - 0.5f) * s.r * 0.6f, s.y - s.r * 1.6f, r, r * 1.1f});
+                    float tx = Math.max(minX, Math.min(maxX, s.x + (rnd.nextFloat() - 0.5f) * s.r * 0.6f));
+                    stamps.add(new float[] {tx, s.y - s.r * 1.6f, r, r * 1.1f});
                 }
             }
             if (s.y - s.r > getHeight()) sliders.remove(i); // ran off the bottom: never left hanging

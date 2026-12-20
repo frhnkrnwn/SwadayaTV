@@ -3,7 +3,15 @@
 # saved in .tv once it reached the TV. Port 5555 is assumed when none is given.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [ -n "${TV:-}" ]; then
-  case "$TV" in *:*) ;; *) TV="$TV:5555" ;; esac
+  case "$TV" in
+    *:*) ;;
+    emulator-* ) ;;
+    *.* ) TV="$TV:5555" ;;
+    * )
+      if ! adb devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1}' | grep -Fxq "$TV"; then
+        TV="$TV:5555"
+      fi ;;
+  esac
 elif [ -f "$ROOT/.tv" ]; then
   TV="$(tr -d '\r\n ' < "$ROOT/.tv")"
 fi

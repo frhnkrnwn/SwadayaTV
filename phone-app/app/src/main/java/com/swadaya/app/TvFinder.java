@@ -10,6 +10,7 @@ import android.os.Looper;
 import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Finds TVs that advertise ADB (wireless debugging) on the same Wi-Fi. */
 final class TvFinder {
@@ -29,11 +30,11 @@ final class TvFinder {
     private TvFinder() {
     }
 
-    static void discover(Context ctx, Listener listener) {
+    static Runnable discover(Context ctx, Listener listener) {
         NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
         if (nsd == null) {
             listener.onFinished();
-            return;
+            return () -> {};
         }
 
         WifiManager.MulticastLock[] lock = new WifiManager.MulticastLock[1];
@@ -49,15 +50,15 @@ final class TvFinder {
 
         Handler main = new Handler(Looper.getMainLooper());
         NsdManager.DiscoveryListener[] started = new NsdManager.DiscoveryListener[TYPES.length];
-        final boolean[] finished = {false};
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
         // The same TV answers on both service types: show it once.
         final Set<String> seen = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
         Runnable finish = () -> {
-            if (finished[0]) {
+            if (!finished.compareAndSet(false, true)) {
                 return;
             }
-            finished[0] = true;
             for (NsdManager.DiscoveryListener l : started) {
                 if (l != null) {
                     try {
@@ -67,9 +68,14 @@ final class TvFinder {
                 }
             }
             if (lock[0] != null && lock[0].isHeld()) {
-                lock[0].release();
+                try {
+                    lock[0].release();
+                } catch (Throwable ignored) {
+                }
             }
-            listener.onFinished();
+            if (!cancelled.get()) {
+                listener.onFinished();
+            }
         };
 
         for (int i = 0; i < TYPES.length; i++) {
@@ -81,6 +87,9 @@ final class TvFinder {
 
                 @Override
                 public void onServiceFound(NsdServiceInfo info) {
+                    if (finished.get()) {
+                        return;
+                    }
                     try {
                         nsd.resolveService(info, new NsdManager.ResolveListener() {
                             @Override
@@ -89,7 +98,7 @@ final class TvFinder {
 
                             @Override
                             public void onServiceResolved(NsdServiceInfo serviceInfo) {
-                                if (serviceInfo.getHost() == null) {
+                                if (finished.get() || serviceInfo.getHost() == null) {
                                     return;
                                 }
                                 String host = serviceInfo.getHost().getHostAddress();
@@ -132,5 +141,10 @@ final class TvFinder {
             }
         }
         main.postDelayed(finish, 6000);
+        return () -> {
+            cancelled.set(true);
+            main.removeCallbacks(finish);
+            finish.run();
+        };
     }
 }

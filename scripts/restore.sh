@@ -14,22 +14,26 @@
 source "$(dirname "$0")/env.sh"
 PKG=com.swadaya.tv
 tv_backup || exit 1
+valid_pkg() {
+  case "$1" in ''|*[!A-Za-z0-9_.]*) return 1 ;; *) return 0 ;; esac
+}
 if [ -f "$B/disabled-by-us.txt" ]; then
   while read -r p; do
-    [ -z "$p" ] && continue
+    valid_pkg "$p" || continue
     echo "$p -> $(A shell pm enable --user 0 "$p" 2>&1 | tr -d '\r')"
   done < "$B/disabled-by-us.txt"
 fi
 # Apps disabled from the phone remote's app manager (logged on the TV itself).
 REMOTE_LOG="/sdcard/Android/data/$PKG/files/disabled-by-remote.txt"
-for p in $(A shell "cat $REMOTE_LOG 2>/dev/null" | tr -d '\r'); do
+while read -r p; do
+  valid_pkg "$p" || continue
   echo "$p -> $(A shell pm enable --user 0 "$p" 2>&1 | tr -d '\r')"
-done
+done < <(A shell "cat $REMOTE_LOG 2>/dev/null" | tr -d '\r' || true)
 A shell "rm -f $REMOTE_LOG"
 # Speed tweaks: background restrictions and Wi-Fi scanning.
 if [ -f "$B/bg-restricted.txt" ]; then
   while read -r p; do
-    [ -z "$p" ] && continue
+    valid_pkg "$p" || continue
     A shell cmd appops set "$p" RUN_ANY_IN_BACKGROUND allow
     A shell cmd appops set "$p" RUN_IN_BACKGROUND allow
     echo "$p -> background allowed"
@@ -46,7 +50,7 @@ if [ "$KEEPER" = "1" ]; then
   A shell settings put secure tvhome_keep_accessibility_enabled 0 || exit 1
 fi
 CUR="$(A shell settings get secure enabled_accessibility_services | tr -d '\r')"
-NEW="$(echo "$CUR" | tr ':' '\n' | grep -v "$PKG/" | paste -sd: - || true)"
+NEW="$(echo "$CUR" | tr ':' '\n' | grep -Fv "$PKG/" | paste -sd: - || true)"
 if [ "$NEW" != "$CUR" ]; then
   if [ -n "$NEW" ]; then A shell settings put secure enabled_accessibility_services "$NEW"
   else A shell settings delete secure enabled_accessibility_services; fi
@@ -59,18 +63,19 @@ if [ -n "$BEFORE" ] && [ "$BEFORE" != "1" ] && [ -z "$NEW" ]; then
   else A shell settings put secure accessibility_enabled "$BEFORE"; fi
 fi
 # Private DNS, as recorded before it was changed ("before: <mode> / <specifier>").
+# Write specifier before mode so hostname mode never hits an empty specifier.
 if [ -f "$B/private-dns-before.txt" ]; then
   DNS="$(sed -n 's/^before: //p' "$B/private-dns-before.txt" | tr -d '\r')"
   MODE="${DNS%% / *}"; SPEC="${DNS##* / }"
-  if [ -z "$MODE" ] || [ "$MODE" = "null" ]; then
-    A shell settings put global private_dns_mode opportunistic   # Android's default ("Automatic")
-  else
-    A shell settings put global private_dns_mode "$MODE"
-  fi
   if [ -z "$SPEC" ] || [ "$SPEC" = "null" ]; then
     A shell settings delete global private_dns_specifier >/dev/null 2>&1
   else
     A shell settings put global private_dns_specifier "$SPEC"
+  fi
+  if [ -z "$MODE" ] || [ "$MODE" = "null" ]; then
+    A shell settings put global private_dns_mode opportunistic   # Android's default ("Automatic")
+  else
+    A shell settings put global private_dns_mode "$MODE"
   fi
 fi
 # Tweaks from the setup app, each as it was before the first change ("null" = it wasn't set).

@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /** The debloat lists: which packages are safe to switch off, per category and brand. */
@@ -66,6 +67,10 @@ final class Catalog {
             }
             json = new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
+        return parse(json);
+    }
+
+    static Catalog parse(String json) throws Exception {
         JSONObject root = new JSONObject(json);
         Catalog c = new Catalog();
 
@@ -90,7 +95,7 @@ final class Catalog {
                 if (bs != null && bs.length() > 0) {
                     brands = new String[bs.length()];
                     for (int j = 0; j < bs.length(); j++) {
-                        brands[j] = bs.getString(j).toLowerCase();
+                        brands[j] = bs.getString(j).toLowerCase(Locale.ROOT);
                     }
                 }
                 c.apps.add(new App(pkg, a.optString("n", pkg), a.optString("g", "bloat"),

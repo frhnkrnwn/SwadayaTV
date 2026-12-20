@@ -53,9 +53,9 @@ final class RemoteSettings {
     JSONObject schema() throws JSONException {
         JSONArray cats = new JSONArray();
         cats.put(category("Beranda", "Kartu, jam, dan wallpaper",
-                choice(LauncherSettings.CLOCK, "Jam", "Otomatis mengikuti pengaturan TV sendiri",
-                        new int[] {LauncherSettings.CLOCK_AUTO, LauncherSettings.CLOCK_12, LauncherSettings.CLOCK_24},
-                        new String[] {"Otomatis", "12 jam", "24 jam"}),
+                choice(LauncherSettings.CLOCK, "Jam", "Format 24 jam standar Indonesia, atau ikuti pengaturan TV",
+                        new int[] {LauncherSettings.CLOCK_24, LauncherSettings.CLOCK_AUTO, LauncherSettings.CLOCK_12},
+                        new String[] {"24 jam", "Otomatis", "12 jam"}),
                 choice(LauncherSettings.APPS_PER_ROW, "Aplikasi per baris", "Dock dan daftar aplikasi. Lebih banyak aplikasi, ubin lebih kecil",
                         new int[] {5, 6, 7}, new String[] {"5", "6", "7"}),
                 toggle(LauncherSettings.SHOW_SYSTEM, "Kartu sistem", "CPU, RAM, penyimpanan, jaringan, dan debugging USB"),

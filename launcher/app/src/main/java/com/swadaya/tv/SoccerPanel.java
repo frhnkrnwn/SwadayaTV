@@ -185,7 +185,7 @@ final class SoccerPanel {
         String fav = LauncherSettings.soccerTeam(ctx);
         SoccerParse.Row favRow = fav.isEmpty() ? null : SoccerParse.barisFavorit(data, fav);
         boolean hasFav = favRow != null;
-        String chipRank = compact && hasFav && favRow.rank > 0
+        String chipRank = hasFav && favRow.rank > 0
                 ? "#" + favRow.rank + " (" + favRow.points + " poin)" : null;
         root.addView(headerKartu(chipRank));
 
@@ -193,52 +193,58 @@ final class SoccerPanel {
         boolean favDiLuar = false;
         for (SoccerParse.Baris b : baris) if (b.pemisah) { favDiLuar = true; break; }
 
-        if (compact) {
-            if (hasFav) {
-                SoccerParse.Match next = SoccerParse.lagaBerikutnya(data, fav);
-                SoccerParse.Match last = SoccerParse.lagaTerakhir(data, fav);
-                if (next != null) blokPertandingan(next, null, data, fav, 0, true);
-                else if (last != null) blokTerakhir(last, data, fav);
-                else blokKlasemen(barisRingkas(baris, 3));
-            } else {
-                blokKlasemen(barisRingkas(baris, 3));
+        // Never silently truncate standings rows or drop the footer hint when the dock is populated:
+        // both empty-dock and populated-dock render the same complete 4-row standings + footer (or
+        // favorite match spotlight + standings), using slightly tighter line rhythm in compact mode.
+        if (hasFav) {
+            SoccerParse.Match next = SoccerParse.lagaBerikutnya(data, fav);
+            SoccerParse.Match last = SoccerParse.lagaTerakhir(data, fav);
+            if (next != null) {
+                blokPertandingan(next, compact ? null : last, data, fav,
+                        compact ? 0 : (favDiLuar ? 0 : 1), false);
+            } else if (last != null) {
+                blokTerakhir(last, data, fav);
             }
+            blokKlasemen(compact ? barisFavoritRingkas(baris) : baris);
         } else {
-            if (hasFav) {
-                SoccerParse.Match next = SoccerParse.lagaBerikutnya(data, fav);
-                SoccerParse.Match last = SoccerParse.lagaTerakhir(data, fav);
-                if (next != null) blokPertandingan(next, last, data, fav, favDiLuar ? 0 : 1, false);
-                else if (last != null) blokTerakhir(last, data, fav);
-            }
             blokKlasemen(baris);
-            if (fav.isEmpty()) {
-                TextView hint = teks("Pilih tim favorit di Pengaturan \u2192 Beranda untuk jadwal & sorotan",
-                        10f, DIM, 400);
-                hint.setSingleLine(true);
-                hint.setEllipsize(TextUtils.TruncateAt.END);
-                hint.setPadding(0, px(4), 0, 0);
-                root.addView(hint);
-            }
+            TextView hint = teks("Pilih tim favorit di Pengaturan \u2192 Beranda untuk jadwal & sorotan",
+                    compact ? 9.5f : 10f, DIM, 400);
+            hint.setSingleLine(true);
+            hint.setEllipsize(TextUtils.TruncateAt.END);
+            hint.setPadding(0, px(compact ? 2.5f : 4f), 0, 0);
+            root.addView(hint);
         }
-        if (!compact && r.error != null && !r.error.isEmpty()) {
+        if (r.error != null && !r.error.isEmpty()) {
             StringBuilder sb = new StringBuilder(r.error);
             if (data.fetchedAt > 0) sb.append(" \u00b7 ").append(SoccerData.jamPerbarui(data.fetchedAt));
-            TextView err = teks(sb.toString(), 9.5f, DIM, 400);
+            TextView err = teks(sb.toString(), 9f, DIM, 400);
             err.setSingleLine(true);
             err.setEllipsize(TextUtils.TruncateAt.END);
-            err.setPadding(0, px(3), 0, 0);
+            err.setPadding(0, px(2), 0, 0);
             root.addView(err);
         }
         jadwalkanLive();
         jadwalkanSegar();
     }
 
-    private static List<SoccerParse.Baris> barisRingkas(List<SoccerParse.Baris> baris, int max) {
-        java.util.ArrayList<SoccerParse.Baris> out = new java.util.ArrayList<>(max);
+    /** Keeps the leader + favorite team row (2 rows) when the match spotlight is also shown above a populated dock. */
+    static List<SoccerParse.Baris> barisFavoritRingkas(List<SoccerParse.Baris> baris) {
+        java.util.ArrayList<SoccerParse.Baris> out = new java.util.ArrayList<>(2);
+        SoccerParse.Baris fav = null;
+        for (SoccerParse.Baris b : baris) {
+            if (b.favorit) { fav = b; break; }
+        }
         for (SoccerParse.Baris b : baris) {
             if (b.pemisah) continue;
-            out.add(b);
-            if (out.size() >= max) break;
+            if (out.isEmpty() || (fav == null && out.size() < 2) || (b == fav && !out.contains(b))) {
+                out.add(b);
+            }
+            if (out.size() >= 2 && (fav == null || out.contains(fav))) break;
+        }
+        if (fav != null && !out.contains(fav)) {
+            if (out.size() >= 2) out.set(1, fav);
+            else out.add(fav);
         }
         return out;
     }
@@ -568,8 +574,9 @@ final class SoccerPanel {
             rowV.addView(nama, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             rowV.addView(sel(String.valueOf(r.played), 28, 11f, DIM, 400, Gravity.END));
             rowV.addView(sel(String.valueOf(r.points), 38, 11f, b.favorit ? GOLD : TEXT, 700, Gravity.END));
+            float rowH = compact ? (b.favorit ? 15f : 13.5f) : (b.favorit ? 16.5f : 15f);
             blok.addView(rowV, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, px(b.favorit ? 16.5f : 15f)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, px(rowH)));
         }
         root.addView(blok);
     }

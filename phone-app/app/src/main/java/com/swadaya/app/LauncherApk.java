@@ -30,6 +30,7 @@ final class LauncherApk {
     private static final String LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
     /** The site's own version file: one build, one APK, no API limit. */
     private static final String SITE = "https://frhnkrnwn.github.io/SwadayaTV/release/version.json";
+    static final long MAX_APK_BYTES = 200L * 1024L * 1024L;
 
     /** Download progress, 0–100. Called on the calling thread. */
     interface Progress {
@@ -122,12 +123,17 @@ final class LauncherApk {
             if (!name.startsWith("tvhome-") || !name.endsWith(".apk")) {
                 continue;
             }
+            String dlUrl = a.optString("browser_download_url", "").trim();
+            if (!dlUrl.startsWith("https://")) {
+                continue;
+            }
             String digest = a.optString("digest", "");
-            String sha = digest.startsWith("sha256:")
-                    ? digest.substring("sha256:".length()).toLowerCase(Locale.ROOT)
-                    : null;
-            return new Release(version, name, a.optString("browser_download_url"),
-                    a.optLong("size"), sha);
+            String rawSha = digest.startsWith("sha256:")
+                    ? digest.substring("sha256:".length()).trim().toLowerCase(Locale.ROOT)
+                    : "";
+            String sha = rawSha.matches("[0-9a-f]{64}") ? rawSha : null;
+            return new Release(version, name, dlUrl,
+                    Math.max(0L, a.optLong("size")), sha);
         }
         throw new Exception("rilis terbaru belum membawa APK tvhome");
     }
@@ -154,9 +160,14 @@ final class LauncherApk {
             c.disconnect();
         }
 
-        String tag = location.substring(location.lastIndexOf('/') + 1);
+        String cleanLoc = location;
+        int q = cleanLoc.indexOf('?');
+        if (q >= 0) cleanLoc = cleanLoc.substring(0, q);
+        int f = cleanLoc.indexOf('#');
+        if (f >= 0) cleanLoc = cleanLoc.substring(0, f);
+        String tag = cleanLoc.substring(cleanLoc.lastIndexOf('/') + 1);
         String version = versionFromTag(tag);
-        if (version.isEmpty()) {
+        if (version.isEmpty() || !version.matches("[0-9A-Za-z._-]+")) {
             throw new Exception("tag rilis terbaru tidak bisa dibaca");
         }
         String asset = "tvhome-" + version + ".apk";
@@ -185,7 +196,7 @@ final class LauncherApk {
                     return 0;
                 }
             }
-            return Math.max(0, c.getContentLength());
+            return Math.max(0L, c.getContentLengthLong());
         } finally {
             c.disconnect();
         }
@@ -201,6 +212,12 @@ final class LauncherApk {
      * the download is cut short, doesn't match the announced size, or doesn't match its SHA-256.
      */
     static void download(Release r, File dest, Progress progress) throws Exception {
+        if (r == null || r.url == null || !r.url.startsWith("https://")) {
+            throw new Exception("Tautan unduhan APK tidak aman atau tidak valid.");
+        }
+        if (r.size > MAX_APK_BYTES) {
+            throw new Exception("Ukuran berkas APK melebihi batas aman (200 MB).");
+        }
         HttpURLConnection c = (HttpURLConnection) new URL(r.url).openConnection();
         c.setConnectTimeout(20_000);
         c.setReadTimeout(30_000);
@@ -208,13 +225,17 @@ final class LauncherApk {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         long total = r.size;
         long read = 0;
+        boolean completed = false;
         try {
             int code = c.getResponseCode();
             if (code != 200) {
                 throw new Exception("Unduhan ditolak (HTTP " + code + ").");
             }
             if (total <= 0) {
-                total = c.getContentLength();
+                total = c.getContentLengthLong();
+            }
+            if (total > MAX_APK_BYTES) {
+                throw new Exception("Ukuran berkas APK melebihi batas aman (200 MB).");
             }
             try (InputStream in = c.getInputStream();
                  OutputStream out = new FileOutputStream(dest)) {
@@ -222,10 +243,13 @@ final class LauncherApk {
                 int n;
                 int last = -1;
                 while ((n = in.read(buf)) > 0) {
+                    read += n;
+                    if (read > MAX_APK_BYTES) {
+                        throw new Exception("Unduhan dihentikan: ukuran melebihi batas 200 MB.");
+                    }
                     out.write(buf, 0, n);
                     digest.update(buf, 0, n);
-                    read += n;
-                    if (total > 0) {
+                    if (total > 0 && progress != null) {
                         int pct = (int) Math.min(100, read * 100 / total);
                         if (pct != last) {
                             last = pct;
@@ -234,8 +258,13 @@ final class LauncherApk {
                     }
                 }
             }
+            completed = true;
         } finally {
             c.disconnect();
+            if (!completed) {
+                //noinspection ResultOfMethodCallIgnored
+                dest.delete();
+            }
         }
 
         if (total > 0 && read != total) {
@@ -251,7 +280,9 @@ final class LauncherApk {
                 throw new Exception("Berkas yang diunduh rusak (SHA-256 tidak cocok).");
             }
         }
-        progress.onPercent(100);
+        if (progress != null) {
+            progress.onPercent(100);
+        }
     }
 
     /** "1.2.0" from a release tag such as "v1.2.0-build35". */

@@ -65,11 +65,21 @@ final class Planner {
         return out;
     }
 
-    /** Packages never switched off, whatever a list says. */
+    /** Packages never switched off, whatever a list says (aligned with tools/disable.sh CORE_RE). */
     private static final String[] PROTECTED = {
             "android",
+            "android.ext.services",
+            "android.ext.shared",
+            "com.android.ext.services",
+            "com.android.ext.shared",
+            "com.google.android.ext.services",
+            "com.google.android.ext.shared",
+            "com.android.modulemetadata",
+            "com.google.android.modulemetadata",
             "com.android.systemui",
             "com.android.shell",
+            "com.android.phone",
+            "com.android.provision",
             "com.android.settings",
             "com.android.tv.settings",
             "com.android.permissioncontroller",
@@ -91,6 +101,13 @@ final class Planner {
             "com.google.android.inputmethod.latin",
             "com.google.android.tungsten.setupwraith",
             "com.android.tv.frameworkpackagestubs",
+            "com.cltv.mal",
+            "com.mediatek.tis",
+            "com.mediatek.tv.service",
+            "com.mediatek.tv.agent",
+            "com.mediatek.tvinput",
+            "com.mediatek.wwtv.tvcenter",
+            "mitv.service",
     };
 
     static Planner build(Catalog cat, List<String> enabled, List<String> disabled,
@@ -99,13 +116,26 @@ final class Planner {
         Set<String> on = new LinkedHashSet<>(enabled);
         Set<String> off = new LinkedHashSet<>(disabled);
         String brandText = brand == null ? "" : brand.toLowerCase(Locale.ROOT);
-        String home = homeOwner == null ? "" : homeOwner;
-        String kb = keyboard == null ? "" : keyboard;
+        String rawHome = homeOwner == null ? "" : homeOwner.trim();
+        // "android" is ResolverActivity (chooser when no default Home is set), not a real launcher.
+        String home = Tv.isUsableHomePackage(rawHome) ? rawHome : "";
+        String kb = keyboard == null ? "" : keyboard.trim();
 
-        // First pass: the catalog apps that match this TV, and the ones that would really go.
-        // Home's owner is left out here: whether it may go depends on the Home the TV keeps.
+        Set<String> usableHomes = new LinkedHashSet<>();
+        for (String h : Tv.filterUsableHomePackages(homeClaims)) {
+            if (on.contains(h)) {
+                usableHomes.add(h);
+            }
+        }
+        if (!home.isEmpty() && on.contains(home)) {
+            usableHomes.add(home);
+        }
+
+        // First pass: collect all matching catalog entries and every candidate target (including
+        // stock launchers) so we can verify at least one real enabled Home launcher survives outside
+        // the plan before letting ANY stock launcher be disabled.
         List<Catalog.App> matches = new ArrayList<>();
-        Set<String> targets = new LinkedHashSet<>();
+        Set<String> potentialTargets = new LinkedHashSet<>();
         for (Catalog.App a : cat.apps) {
             if (!on.contains(a.pkg) && !off.contains(a.pkg)) {
                 continue;
@@ -114,22 +144,32 @@ final class Planner {
                 continue;
             }
             matches.add(a);
-            if (off.contains(a.pkg) || a.keep || isProtected(a.pkg)
-                    || a.pkg.equals(kb) || a.pkg.equals(home)) {
+            if (off.contains(a.pkg) || a.keep || isProtected(a.pkg) || a.pkg.equals(kb)) {
                 continue;
             }
-            targets.add(a.pkg);
+            potentialTargets.add(a.pkg);
         }
 
-        // Home's owner only goes when another enabled Home claimant is not in the plan itself:
-        // two stock launchers switched off together would leave the TV with no Home at all.
-        boolean canSwitchHome = false;
-        if (!home.isEmpty()) {
-            for (String h : homeClaims) {
-                if (on.contains(h) && !h.equals(home) && !targets.contains(h)) {
-                    canSwitchHome = true;
-                    break;
-                }
+        // Count real enabled Home launchers that will remain active if all potentialTargets go.
+        // Fake/stub HOME activities (FallbackHome, setupwraith, tv.settings) were already stripped
+        // by Tv.filterUsableHomePackages, so they can never trick us into disabling the sole launcher.
+        boolean hasSurvivingHome = false;
+        for (String h : usableHomes) {
+            if (!potentialTargets.contains(h)) {
+                hasSurvivingHome = true;
+                break;
+            }
+        }
+
+        // If disabling all targeted stock launchers would leave ZERO real Home launchers (whether
+        // homeOwner is set to a stock launcher OR is "" / "android" chooser), keep the active Home
+        // owner (or the first enabled real Home launcher) so the TV is never left without a Home.
+        String protectedHome = "";
+        if (!hasSurvivingHome && !usableHomes.isEmpty()) {
+            if (!home.isEmpty() && usableHomes.contains(home)) {
+                protectedHome = home;
+            } else {
+                protectedHome = usableHomes.iterator().next();
             }
         }
 
@@ -143,11 +183,11 @@ final class Planner {
                 continue;
             }
             if (a.pkg.equals(kb)) {
-                p.kept.add(new Kept(a.pkg, a.name, "keyboard aktif"));
+                p.kept.add(new Kept(a.pkg, a.name, "papan ketik aktif"));
                 continue;
             }
-            if (a.pkg.equals(home) && !canSwitchHome) {
-                p.kept.add(new Kept(a.pkg, a.name, "satu-satunya Home; pasang SwadayaTV dulu"));
+            if (a.pkg.equals(protectedHome)) {
+                p.kept.add(new Kept(a.pkg, a.name, "satu-satunya Beranda aktif; pasang SwadayaTV dulu"));
                 continue;
             }
             p.items.add(new Item(a.pkg, a.name, a.group));

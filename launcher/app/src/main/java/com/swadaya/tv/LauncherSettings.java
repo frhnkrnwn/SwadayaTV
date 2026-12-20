@@ -196,6 +196,7 @@ final class LauncherSettings {
 
     private static int defaultChoice(String key) {
         switch (key) {
+            case CLOCK: return CLOCK_24;  // 24-hour Indonesian default (never ambiguous without AM/PM)
             case WALL_DIM: return 2;      // Medium: the old fixed scrim
             case MEMORY_LEVEL: return 85; // %
             case WEEK_START: return 1;    // DayOfWeek: 1 = Monday, 7 = Sunday

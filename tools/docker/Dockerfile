@@ -3,8 +3,10 @@
 FROM eclipse-temurin:17-jdk
 
 ARG CMDLINE_TOOLS_VERSION=11076708
-ARG COMPILE_SDK=34
-ARG BUILD_TOOLS=34.0.0
+ARG COMPILE_SDK=36
+ARG BUILD_TOOLS=36.0.0
+ARG CMAKE_VERSION=3.22.1
+ARG NDK_VERSION=28.2.13676358
 
 ENV ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk \
@@ -32,6 +34,8 @@ RUN yes | sdkmanager --licenses > /dev/null \
     "platform-tools" \
     "platforms;android-${COMPILE_SDK}" \
     "build-tools;${BUILD_TOOLS}" \
+    "cmake;${CMAKE_VERSION}" \
+    "ndk;${NDK_VERSION}" \
     && sdkmanager --list_installed
 
 # The Gradle home is a named volume at run time. Making it world-writable here

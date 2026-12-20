@@ -689,9 +689,62 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:fontFamily="monospace"
+                        android:lineSpacingExtra="2dp"
                         android:textColor="@color/muted"
-                        android:textSize="12sp" />
+                        android:textSize="12.5sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/cleanSelectedTitle"
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="DAFTAR APLIKASI TERPILIH" />
+
+                    <TextView
+                        android:id="@+id/cleanSelectedBody"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="" />
+
+                    <Button
+                        android:id="@+id/btnBackToPlan"
+                        style="@style/ButtonGhost"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Ubah Pilihan di Langkah Analisa" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="JAMINAN KEAMANAN SISTEM TV" />
+
+                    <TextView
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="• Tanpa penghapusan permanen: seluruh tindakan hanya menonaktifkan paket untuk pengguna aktif.\n• Wi-Fi, Bluetooth, Google Play Store, akun Google, masukan HDMI, dan Pengaturan TV selalu dijaga.\n• Beranda bawaan hanya dinonaktifkan bila launcher pengganti sudah aktif di TV." />
                 </LinearLayout>
 
                 <Button
@@ -699,7 +752,7 @@
                     style="@style/ButtonGhost"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="12dp"
                     android:text="Buka Riwayat &amp; Pemulihan" />
             </LinearLayout>
         </ScrollView>
@@ -760,6 +813,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
+                    android:enabled="false"
                     android:text="Pulihkan Semua Aplikasi" />
 
                 <Button
@@ -768,16 +822,37 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    android:enabled="false"
                     android:text="Bagikan Skrip Pemulihan (.sh)" />
 
-                <TextView
-                    style="@style/Body"
+                <LinearLayout
+                    style="@style/Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="Tidak ada aplikasi yang dihapus permanen. Setiap aplikasi bisa diaktifkan kembali kapan saja dari layar ini atau lewat Pengaturan → Aplikasi di TV."
-                    android:textColor="@color/subtle"
-                    android:textSize="13sp" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/SectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="CARA PEMULIHAN KAPAN SAJA" />
+
+                    <TextView
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="1. Dari Swadaya App: sambungkan HP ke TV lalu ketuk Pulihkan pada aplikasi tertentu atau Pulihkan Semua Aplikasi.\n2. Langsung dari remote TV (tanpa HP): buka Pengaturan TV → Aplikasi → Lihat semua aplikasi → gulir ke Aplikasi nonaktif → pilih Aktifkan.\n3. Lewat komputer (opsional): jalankan berkas skrip pemulihan (.sh) yang dibagikan dari tombol di atas." />
+
+                    <Button
+                        android:id="@+id/btnRestoreBackPlan"
+                        style="@style/ButtonGhost"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Kembali ke Analisa TV" />
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
