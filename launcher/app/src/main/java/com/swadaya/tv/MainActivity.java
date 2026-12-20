@@ -949,6 +949,13 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- focus
 
     private void restoreFocus() {
+        // Never clobber an overlay (Settings, CardDetail, Quick/Inputs menu, Running apps) that
+        // opened via an intent (e.g. ACTION_SETTINGS / ACTION_NET_TRAFFIC) while the first app
+        // list load was still running on the background worker.
+        if (section == SETTINGS || section == DETAIL || section == MENU || section == UP) {
+            refreshFocusLook();
+            return;
+        }
         String pkg = prefs.getString("pkg", null);
         int g = indexOf(apps, pkg), d = indexOf(dock, pkg);
         if (prefs.getInt("section", DOCK) == GRID && g >= 0) {
@@ -1031,7 +1038,7 @@ public class MainActivity extends Activity {
             if (open) {
                 settingsPage.setAlpha(0f);
                 settingsPage.setVisibility(View.VISIBLE);
-                settingsPage.animate().alpha(1f).setDuration(220).start();
+                settingsPage.animate().alpha(1f).setDuration(220).withEndAction(null).start();
             } else {
                 settingsScreen.hidden(); // Button Mapper works again
                 settingsPage.animate().alpha(0f).setDuration(180)
@@ -1055,7 +1062,7 @@ public class MainActivity extends Activity {
             if (open) {
                 detailPage.setAlpha(0f);
                 detailPage.setVisibility(View.VISIBLE);
-                detailPage.animate().alpha(1f).setDuration(220).start();
+                detailPage.animate().alpha(1f).setDuration(220).withEndAction(null).start();
             } else {
                 detailScreen.hidden();
                 detailPage.animate().alpha(0f).setDuration(180)
