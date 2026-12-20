@@ -14,6 +14,10 @@ adb shell wm density || true
 adb shell getprop ro.product.model || true
 adb shell getprop ro.build.version.release || true
 
+# Suppress background system ANR popups (e.g. Pixel Launcher on cold SwiftShader boot) before resizing.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure anr_show_background 0 || true
+
 # Force crisp modern phone viewport: 1080x2400 @ 420dpi (~411x914dp), Indonesian WIB timezone.
 adb shell wm size 1080x2400 || true
 adb shell wm density 420 || true
@@ -29,6 +33,30 @@ adb shell settings put global stay_on_while_plugged_in 3 || true
 adb shell settings put global window_animation_scale 0.0 || true
 adb shell settings put global transition_animation_scale 0.0 || true
 adb shell settings put global animator_duration_scale 0.0 || true
+sleep 3
+
+dismiss_system_anr() {
+  adb shell uiautomator dump /sdcard/anr_check.xml >/dev/null 2>&1 || return 0
+  adb pull /sdcard/anr_check.xml /tmp/anr_check.xml >/dev/null 2>&1 || return 0
+  local coords
+  coords="$(python3 - <<'PY' 2>/dev/null || true
+import re, xml.etree.ElementTree as ET
+tree = ET.parse("/tmp/anr_check.xml")
+for n in tree.iter("node"):
+    rid = (n.attrib.get("resource-id") or "").strip()
+    if rid in ("android:id/aerr_close", "android:id/aerr_wait"):
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.attrib.get("bounds", ""))
+        if m:
+            print((int(m.group(1)) + int(m.group(3))) // 2, (int(m.group(2)) + int(m.group(4))) // 2)
+            break
+PY
+)"
+  if [ -n "$coords" ]; then
+    echo "Dismissing system ANR dialog at $coords"
+    adb shell input tap $coords || true
+    sleep 1.2
+  fi
+}
 
 echo "=== Installing real Swadaya App release APK: $APK ==="
 adb install -r -g "$APK"
@@ -44,6 +72,7 @@ rm -f "$DOCK_TMP"
 snap() {
   local name="$1"
   local xml_name="${name%.png}.xml"
+  dismiss_system_anr
   echo "Capturing $OUT_DIR/$name ..."
   adb exec-out screencap -p > "$OUT_DIR/$name"
   ls -lh "$OUT_DIR/$name"
@@ -53,6 +82,7 @@ snap() {
 tap_node() {
   local kind="$1"
   local target="$2"
+  dismiss_system_anr
   adb shell uiautomator dump /sdcard/phone_tap.xml >/dev/null 2>&1 || return 1
   adb pull /sdcard/phone_tap.xml /tmp/phone_tap.xml >/dev/null 2>&1 || return 1
   local coords
@@ -64,6 +94,7 @@ for n in tree.iter("node"):
     rid = (n.attrib.get("resource-id") or "").strip().lower()
     txt = (n.attrib.get("text") or "").strip().lower()
     desc = (n.attrib.get("content-desc") or "").strip().lower()
+    cls = (n.attrib.get("class") or "")
     ok = False
     if kind == "id" and (rid == want or rid.endswith(":id/" + want)):
         ok = True
@@ -72,6 +103,8 @@ for n in tree.iter("node"):
     elif kind == "contains" and want in txt:
         ok = True
     elif kind == "desc" and desc == want:
+        ok = True
+    elif kind == "first_edit" and "EditText" in cls:
         ok = True
     if ok:
         m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.attrib.get("bounds", ""))
@@ -96,8 +129,10 @@ dismiss_ime_if_shown() {
 
 # Launch MainActivity cleanly
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS 2>/dev/null || true
+dismiss_system_anr
 adb shell am start -W -n "$PKG/.MainActivity"
 sleep 2.5
+dismiss_system_anr
 dismiss_ime_if_shown
 
 # 1. Step 1: Sambung (clean default state)
@@ -109,7 +144,7 @@ sleep 1.5
 dismiss_ime_if_shown
 snap "swadaya-app-remote-dpad-emulator-ci-1080x2400.png"
 
-tap_node text "Perangkat"
+tap_node text "Perangkat" || tap_node contains "perangkat"
 sleep 1.0
 dismiss_ime_if_shown
 snap "swadaya-app-remote-perangkat-emulator-ci-1080x2400.png"
@@ -130,6 +165,7 @@ fi
 # Re-bring MainActivity to front in case adbd restart dismissed focus
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
 sleep 1.2
+dismiss_system_anr
 dismiss_ime_if_shown
 
 auto_accept_adb_dialog() {
@@ -166,20 +202,21 @@ PY
   done
 }
 
-tap_node id "host"
-sleep 0.5
-adb shell input keyevent KEYCODE_MOVE_END || true
-for _ in $(seq 1 16); do adb shell input keyevent KEYCODE_DEL || true; done
-adb shell input text "127.0.0.1"
-sleep 0.5
-dismiss_ime_if_shown
+if tap_node id "host" || tap_node contains "192.168.1.50" || tap_node first_edit ""; then
+  sleep 0.5
+  adb shell input keyevent KEYCODE_MOVE_END || true
+  for _ in $(seq 1 16); do adb shell input keyevent KEYCODE_DEL || true; done
+  adb shell input text "127.0.0.1"
+  sleep 0.5
+  dismiss_ime_if_shown
 
-# Attempt 1: connect (triggers adbkey generation + optional authorization dialog)
-auto_accept_adb_dialog &
-AUTH_PID=$!
-tap_node id "btnConnect" || tap_node text "Sambungkan"
-wait "$AUTH_PID" 2>/dev/null || true
-sleep 3
+  # Attempt 1: connect (triggers adbkey generation + optional authorization dialog)
+  auto_accept_adb_dialog &
+  AUTH_PID=$!
+  tap_node id "btnConnect" || tap_node text "Sambungkan" || true
+  wait "$AUTH_PID" 2>/dev/null || true
+  sleep 3.5
+fi
 
 # If userdebug root is available and still on Step 1, authorize dadb's adbkey.pub in /data/misc/adb/adb_keys and reconnect
 adb shell uiautomator dump /sdcard/check_conn.xml >/dev/null 2>&1 && adb pull /sdcard/check_conn.xml /tmp/check_conn.xml >/dev/null 2>&1 || true
@@ -191,6 +228,7 @@ if ! grep -q "PERANGKAT TV TERSAMBUNG" /tmp/check_conn.xml 2>/dev/null; then
     adb shell "if [ -f /data/data/$PKG/files/adbkey.pub ]; then mkdir -p /data/misc/adb && cat /data/data/$PKG/files/adbkey.pub >> /data/misc/adb/adb_keys && chmod 640 /data/misc/adb/adb_keys; fi" || true
     adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
     sleep 1
+    dismiss_system_anr
     auto_accept_adb_dialog &
     AUTH_PID=$!
     tap_node id "btnConnect" || tap_node text "Sambungkan" || true
@@ -202,8 +240,8 @@ fi
 # Ensure we are on Step 2: Analisa
 adb shell uiautomator dump /sdcard/check_step2.xml >/dev/null 2>&1 && adb pull /sdcard/check_step2.xml /tmp/check_step2.xml >/dev/null 2>&1 || true
 if ! grep -q "PERANGKAT TV TERSAMBUNG" /tmp/check_step2.xml 2>/dev/null; then
-  tap_node id "step1" || true
-  sleep 1.2
+  tap_node id "step1" || tap_node contains "analisa" || true
+  sleep 1.5
 fi
 snap "swadaya-app-step2-analisa-emulator-ci-1080x2400.png"
 
@@ -213,23 +251,23 @@ sleep 1.0
 snap "swadaya-app-step2-analisa-kategori-emulator-ci-1080x2400.png"
 
 # 4. Step 3: Bersihkan
-tap_node id "step2" || tap_node contains "lanjut ke langkah bersihkan"
+tap_node id "step2" || tap_node contains "bersihkan" || true
 sleep 1.2
 snap "swadaya-app-step3-bersihkan-emulator-ci-1080x2400.png"
 
 # 5. Step 4: Pulihkan
-tap_node id "step3" || tap_node contains "buka riwayat"
+tap_node id "step3" || tap_node contains "pulihkan" || true
 sleep 1.2
 snap "swadaya-app-step4-pulihkan-emulator-ci-1080x2400.png"
 
 # 6. Return to Step 1 -> launch RemoteActivity with LIVE sharedTv session -> capture Aplikasi & Dock!
-tap_node id "step0"
+tap_node id "step0" || tap_node contains "sambung" || true
 sleep 1.0
 adb shell input swipe 540 700 540 1800 300 || true
 sleep 0.6
-tap_node id "btnRemote" || tap_node contains "buka remote tv"
+tap_node id "btnRemote" || tap_node contains "buka remote tv" || true
 sleep 1.5
-tap_node text "Aplikasi & Dock"
+tap_node text "Aplikasi & Dock" || tap_node contains "aplikasi & dock" || true
 sleep 3.0
 snap "swadaya-app-remote-aplikasi-dock-emulator-ci-1080x2400.png"
 

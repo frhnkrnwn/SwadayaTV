@@ -25,6 +25,7 @@ adb shell service call alarm 3 s16 Asia/Jakarta 2>/dev/null || true
 adb shell cmd time_zone set_time_zone_for_tests Asia/Jakarta 2>/dev/null || true
 
 # Dismiss keyguard / system dialogs and keep screen awake during capture.
+adb shell settings put global hide_error_dialogs 1 || true
 adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
 adb shell settings put global stay_on_while_plugged_in 3 || true
@@ -249,19 +250,25 @@ PY
   sleep 0.4
   adb shell input keyevent KEYCODE_DPAD_CENTER
   sleep 1.2
-  # Close Settings cleanly back to Home
+  # Close Settings cleanly back to Home (Zona picker -> col=1 -> col=0 -> Home)
+  adb shell input keyevent KEYCODE_BACK
+  sleep 0.5
   adb shell input keyevent KEYCODE_BACK
   sleep 0.5
   adb shell input keyevent KEYCODE_BACK
   sleep 1.2
 
-  # 3. Ensure focus is on Home TOP (pillBell) out of Touch Mode, go Down x3 to SEPAK BOLA card -> OK -> CardDetailScreen -> Down to TIM FAVORIT -> cycle Right until Chelsea!
+  # 3. Ensure focus is on Home TOP col 0 (pillBell) out of Touch Mode, go Down x3 to SEPAK BOLA card -> OK -> CardDetailScreen -> Down to TIM FAVORIT -> cycle Right until Chelsea!
   adb shell input keyevent KEYCODE_DPAD_UP
-  sleep 0.3
+  sleep 0.25
   adb shell input keyevent KEYCODE_DPAD_UP
-  sleep 0.3
+  sleep 0.25
   adb shell input keyevent KEYCODE_DPAD_UP
-  sleep 0.4
+  sleep 0.25
+  for _ in 1 2 3 4; do
+    adb shell input keyevent KEYCODE_DPAD_LEFT
+    sleep 0.2
+  done
   adb shell input keyevent KEYCODE_DPAD_DOWN
   sleep 0.35
   adb shell input keyevent KEYCODE_DPAD_DOWN
