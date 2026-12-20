@@ -17,7 +17,6 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.PorterDuff;
-import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -62,6 +61,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -71,6 +71,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -108,7 +109,8 @@ public class MainActivity extends Activity {
     // Focused dock app's name above the dock: line height (layout: 54dp) and gap to the dock.
     private static final int HERO_H = 54, HERO_GAP = 6;
     private static final float PEEK_ALPHA = 0.55f;
-    private static final int PEEK = 15, BAND_GAP = 18, BAND_PAD_V = 15, TILE_RADIUS = 11;
+    private static final int PEEK = 15, BAND_GAP = 18, BAND_PAD_V = 15, TILE_RADIUS = 14;
+    private static final Locale LOCALE_ID = new Locale("id", "ID");
     private static final Object PAYLOAD_TILE = new Object();
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -397,15 +399,18 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         weather = new WeatherPanel(this, weatherCard, weatherFx);
         soccer = new SoccerPanel(this, soccerCard);
-        daily = new DailyPanel(this, dailyCard);
+        daily = new DailyPanel(this, dailyCard, worker);
         alignSystemPanel();
         centreDatesOnClock();
 
         hijri.setTypeface(Fonts.outfit(this, 400));
-        clock.setTypeface(Fonts.outfit(this, 200));
-        date.setTypeface(Fonts.outfit(this, 400));
-        hero.setTypeface(Fonts.outfit(this, 300));
-        for (View p : pills) ((ImageView) p).setImageTintList(android.content.res.ColorStateList.valueOf(0xE6FFFFFF));
+        clock.setTypeface(Fonts.outfit(this, 300));
+        clock.setFontFeatureSettings("tnum");
+        greeting.setTypeface(Fonts.outfit(this, 600));
+        date.setTypeface(Fonts.outfit(this, 500));
+        holidayCountdown.setTypeface(Fonts.outfit(this, 500));
+        hero.setTypeface(Fonts.outfit(this, 500));
+        for (View p : pills) ((ImageView) p).setImageTintList(android.content.res.ColorStateList.valueOf(0xF2FFF7EE));
         Alerts.get().addListener(alertsChanged);
         updateBell();
 
@@ -939,8 +944,10 @@ public class MainActivity extends Activity {
             upPage.animate().translationY(y - screenH).setDuration(420)
                     .setInterpolator(new DecelerateInterpolator(2f)).start();
             if ((oldLevel == 0) != (newLevel == 0)) {
-                setSystemVisible(newLevel == 0);
-                nowPlaying.setVisible(newLevel == 0);
+                boolean homeOn = isHomeCardsOnScreen(newSection);
+                setSystemVisible(homeOn);
+                setSoccerVisible(homeOn);
+                nowPlaying.setVisible(homeOn);
                 showPeekFade(newLevel == 0);
             }
             if (newLevel == 1) up.reload();
@@ -965,8 +972,10 @@ public class MainActivity extends Activity {
                     loadWallpaper();
                 }
             }
-            setSystemVisible(!open);
-            nowPlaying.setVisible(!open);
+            boolean homeOn = isHomeCardsOnScreen(newSection);
+            setSystemVisible(homeOn);
+            setSoccerVisible(homeOn);
+            nowPlaying.setVisible(homeOn);
             showPeekFade(!open);
         }
         // The card detail (short OK on a card) fades in over home the same way.
@@ -983,8 +992,10 @@ public class MainActivity extends Activity {
                 detailPage.animate().alpha(0f).setDuration(180)
                         .withEndAction(() -> detailPage.setVisibility(View.GONE)).start();
             }
-            setSystemVisible(!open);
-            nowPlaying.setVisible(!open);
+            boolean homeOn = isHomeCardsOnScreen(newSection);
+            setSystemVisible(homeOn);
+            setSoccerVisible(homeOn);
+            nowPlaying.setVisible(homeOn);
             showPeekFade(!open);
         }
         if (onGridPage(oldSection) != onGridPage(newSection)) {
@@ -998,8 +1009,10 @@ public class MainActivity extends Activity {
                 gridScrollTarget = 0;
                 grid.smoothScrollBy(0, -scrolled, new DecelerateInterpolator(2f));
             }
-            setSystemVisible(!toGrid);
-            nowPlaying.setVisible(!toGrid);
+            boolean homeOn = isHomeCardsOnScreen(newSection);
+            setSystemVisible(homeOn);
+            setSoccerVisible(homeOn);
+            nowPlaying.setVisible(homeOn);
         }
         if (newSection == GRID) scrollGridToRow(newIndex / cols, true);
         updateHero(true);
@@ -1032,8 +1045,10 @@ public class MainActivity extends Activity {
         adapter.notifyDataSetChanged();
         setHomeVisible(!onGridPage(section), false);
         if (onUpPage(section) || section == SETTINGS || section == DETAIL) findViewById(R.id.peekFade).setAlpha(0f);
-        setSystemVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS && section != DETAIL);
-        nowPlaying.setVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS && section != DETAIL);
+        boolean homeOn = isHomeCardsOnScreen(section);
+        setSystemVisible(homeOn);
+        setSoccerVisible(homeOn);
+        nowPlaying.setVisible(homeOn);
         updateHero(false);
         page.invalidate();
     }
@@ -1136,7 +1151,7 @@ public class MainActivity extends Activity {
             case TOP:
                 v = pills[topIdx];
                 scale = PILL_SCALE;
-                radius = v.getHeight() * scale / 2f;
+                radius = px(15) * scale;
                 break;
             case DOCK:
                 // Hidden until its icons are drawn: no ring around an empty, invisible band.
@@ -1152,6 +1167,7 @@ public class MainActivity extends Activity {
                 break;
             case MENU:
                 v = menu.getChildAt(menuIdx + menuTop);
+                radius = px(12);
                 break;
             case NOW:
                 v = nowPlaying.button(nowIdx);
@@ -1162,7 +1178,7 @@ public class MainActivity extends Activity {
                 List<Integer> vc = visibleCards();
                 if (!vc.isEmpty()) v = cardView(vc.get(clamp(cardIdx, vc.size())));
                 scale = 1f;
-                radius = px(16);
+                radius = px(22);
                 break;
             }
             case UP:
@@ -1200,7 +1216,7 @@ public class MainActivity extends Activity {
         // Grid: where the tile will be once the scroll in progress finishes.
         if (section == GRID) cy += gridScroll() - gridScrollTarget;
         float hw = v.getWidth() * scale / 2f, hh = v.getHeight() * scale / 2f;
-        highlight.moveTo(new RectF(cx - hw, cy - hh, cx + hw, cy + hh), radius, snap);
+        highlight.moveTo(cx - hw, cy - hh, cx + hw, cy + hh, radius, snap);
     }
 
     private void updateHero(boolean animate) {
@@ -1315,6 +1331,10 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void applyNavTarget(HomeFocusNav.Target t) {
+        if (t != null) moveFocus(t.section, t.index);
+    }
+
     private void onUp() {
         if (editMode != EDIT_NONE) return; // finish (OK) or cancel (Back) first
         if (section == SETTINGS) {
@@ -1327,17 +1347,15 @@ public class MainActivity extends Activity {
         }
         switch (section) {
             case DOCK:
-                if (nowPlaying.isShown()) moveFocus(NOW, nowPlaying.focusTarget());
-                else if (!visibleCards().isEmpty()) moveFocus(CARD, visibleCards().size() - 1);
-                else moveFocus(TOP, topIdx);
+                applyNavTarget(HomeFocusNav.upFromBottom(dockIdx, Math.max(1, dock.size()),
+                        visibleCards(), nowPlaying.isShown(), nowPlaying.focusTarget(), topIdx));
                 break;
             case NOW:
-                if (!visibleCards().isEmpty()) moveFocus(CARD, visibleCards().size() - 1);
-                else moveFocus(TOP, topIdx);
+                applyNavTarget(HomeFocusNav.upFromNow(visibleCards(), topIdx));
                 break;
             case CARD:
-                if (cardIdx > 0) moveFocus(CARD, cardIdx - 1);
-                else moveFocus(TOP, topIdx);
+                applyNavTarget(HomeFocusNav.upFromCard(cardIdx, visibleCards(),
+                        nowPlaying.isShown(), nowPlaying.focusTarget(), topIdx));
                 break;
             case TOP:
                 moveFocus(UP, 0);
@@ -1348,7 +1366,8 @@ public class MainActivity extends Activity {
             case GRID:
                 if (gridIdx >= cols) moveFocus(GRID, gridIdx - cols);
                 else if (!dock.isEmpty()) moveFocus(DOCK, Math.min(gridIdx, dock.size() - 1));
-                else moveFocus(TOP, topIdx);
+                else applyNavTarget(HomeFocusNav.upFromBottom(gridIdx % Math.max(1, cols), cols,
+                        visibleCards(), nowPlaying.isShown(), nowPlaying.focusTarget(), topIdx));
                 break;
             case MENU:
                 if (menuIdx > 0) moveFocus(MENU, menuIdx - 1);
@@ -1372,19 +1391,15 @@ public class MainActivity extends Activity {
         int n = apps.size();
         switch (section) {
             case TOP:
-                if (nowPlaying.isShown()) moveFocus(NOW, nowPlaying.focusTarget());
-                else if (!visibleCards().isEmpty()) moveFocus(CARD, cardEntryFromTop());
-                else if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
-                else if (n > 0) moveFocus(GRID, 0);
+                applyNavTarget(HomeFocusNav.downFromTop(topIdx, visibleCards(),
+                        nowPlaying.isShown(), nowPlaying.focusTarget(), dock.size(), dockIdx, n));
                 break;
             case NOW:
-                if (!visibleCards().isEmpty()) moveFocus(CARD, cardEntryFromTop());
-                else if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
+                applyNavTarget(HomeFocusNav.downFromNow(dock.size(), dockIdx, n));
                 break;
             case CARD:
-                if (cardIdx < visibleCards().size() - 1) moveFocus(CARD, cardIdx + 1);
-                else if (!dock.isEmpty()) moveFocus(DOCK, dockIdx);
-                else if (n > 0) moveFocus(GRID, 0);
+                applyNavTarget(HomeFocusNav.downFromCard(cardIdx, visibleCards(),
+                        nowPlaying.isShown(), nowPlaying.focusTarget(), dock.size(), dockIdx, n));
                 break;
             case UP:
                 if (upIdx < up.count() - 1) moveFocus(UP, upIdx + 1);
@@ -1438,12 +1453,13 @@ public class MainActivity extends Activity {
                     i += dir;
                 } while (i >= 0 && i < NowPlayingPanel.BUTTONS && !nowPlaying.focusable(i));
                 if (i >= 0 && i < NowPlayingPanel.BUTTONS) moveFocus(NOW, i);
+                else if (dir < 0) applyNavTarget(HomeFocusNav.leftFromNowEdge(visibleCards(), nowPlaying.focusTarget()));
                 break;
             }
             case CARD: {
-                // Left/Right walk the same reading-order list as Up/Down.
-                int i = cardIdx + dir;
-                if (i >= 0 && i < visibleCards().size()) moveFocus(CARD, i);
+                // Cross horizontally between the left and right card columns.
+                applyNavTarget(HomeFocusNav.sideFromCard(cardIdx, dir, visibleCards(),
+                        nowPlaying.isShown(), nowPlaying.focusTarget()));
                 break;
             }
             case GRID: {
@@ -2045,10 +2061,16 @@ public class MainActivity extends Activity {
             if (visibleCards().isEmpty()) moveFocus(!dock.isEmpty() ? DOCK : TOP, dockIdx);
             else cardIdx = clamp(cardIdx, visibleCards().size());
         }
-        setSystemVisible(!onGridPage(section) && !onUpPage(section) && section != SETTINGS);
+        boolean homeOn = isHomeCardsOnScreen(section);
+        setSystemVisible(homeOn);
+        setSoccerVisible(homeOn);
         if (!LauncherSettings.flag(this, LauncherSettings.SHOW_NOW)) nowPlaying.disable();
         else if (live) nowPlaying.start();
         placeNowPlaying();
+    }
+
+    private boolean isHomeCardsOnScreen(int sec) {
+        return !onGridPage(sec) && !onUpPage(sec) && sec != SETTINGS && sec != DETAIL;
     }
 
     /** The Daily card: switched on, and Now Playing isn't in its spot. */
@@ -2064,6 +2086,13 @@ public class MainActivity extends Activity {
     /** The System card only samples while it's on screen and switched on. */
     private void setSystemVisible(boolean onScreen) {
         system.setVisible(onScreen && showSystem());
+    }
+
+    /** The Soccer card only polls while Home is live, on screen, and switched on. */
+    private void setSoccerVisible(boolean onScreen) {
+        if (soccer != null) {
+            soccer.setVisible(live && onScreen && LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER));
+        }
     }
 
     // ---------------------------------------------------------------- dock editing
@@ -2156,11 +2185,12 @@ public class MainActivity extends Activity {
     private void updateClock() {
         Calendar c = Calendar.getInstance();
         clock.setText(DateFormat.format(LauncherSettings.use24h(this) ? "HH:mm" : "h:mm", c));
-        date.setText(DateFormat.format("EEEE, d MMMM yyyy", c));
+        date.setText(new SimpleDateFormat("EEEE, d MMMM yyyy", LOCALE_ID).format(c.getTime()));
         updateGreeting(c);
         updateHolidayCountdown(c);
         prayer.refresh();
         weather.refresh();
+        if (daily != null) daily.refreshIfNewDay();
         // After midnight, pick up the new Bing photo of the day even if left on the home screen.
         java.time.LocalDate day = java.time.LocalDate.now();
         if (!day.equals(lastWallpaperDay)) {
@@ -2190,11 +2220,14 @@ public class MainActivity extends Activity {
     /** Countdown to the next major Islamic holiday. */
     private void updateHolidayCountdown(Calendar c) {
         if (holidayCountdown == null) return;
-        // Hardcoded major Islamic holidays (local date). Add more as needed.
+        // Major Islamic holidays (local Indonesian dates through 2030).
         String[][] holidays = {
             {"Idul Fitri", "2025-03-31"}, {"Idul Adha", "2025-06-07"},
             {"Idul Fitri", "2026-03-20"}, {"Idul Adha", "2026-05-27"},
-            {"Idul Fitri", "2027-03-10"}, {"Idul Adha", "2027-05-17"}
+            {"Idul Fitri", "2027-03-10"}, {"Idul Adha", "2027-05-17"},
+            {"Idul Fitri", "2028-02-27"}, {"Idul Adha", "2028-05-05"},
+            {"Idul Fitri", "2029-02-15"}, {"Idul Adha", "2029-04-24"},
+            {"Idul Fitri", "2030-02-05"}, {"Idul Adha", "2030-04-13"}
         };
         java.time.LocalDate today = java.time.LocalDate.now();
         java.time.LocalDate next = null;
@@ -2205,9 +2238,14 @@ public class MainActivity extends Activity {
                 if (next == null || d.isBefore(next)) { next = d; name = h[0]; }
             }
         }
-        if (next == null) { holidayCountdown.setText(""); return; }
+        if (next == null) {
+            holidayCountdown.setText("");
+            holidayCountdown.setVisibility(View.GONE);
+            return;
+        }
+        holidayCountdown.setVisibility(View.VISIBLE);
         long days = java.time.temporal.ChronoUnit.DAYS.between(today, next);
-        if (days == 0) holidayCountdown.setText(name + " hari ini");
+        if (days == 0) holidayCountdown.setText("Selamat Hari Raya " + name);
         else holidayCountdown.setText(days + " hari menuju " + name);
     }
 
@@ -2452,14 +2490,32 @@ public class MainActivity extends Activity {
         if (videoSurfaceReady) mulaiPlayer();
     }
 
-    /** The video's still on the photo layer, as the screen the video fades in over. */
+    /** The video's still on the photo layer, decoded off the UI thread at sampled RGB_565. */
     private void tampilPoster(File poster) {
-        Bitmap bmp = BitmapFactory.decodeFile(poster.getPath());
-        if (bmp == null) return;
-        wallpaper.setImageBitmap(bmp);
-        applyWallpaperDim();
-        wallpaper.setVisibility(View.VISIBLE);
-        findViewById(R.id.peekFade).setBackgroundResource(R.drawable.peek_fade_soft);
+        String identity = videoWanted;
+        int gen = ++wallpaperGen;
+        worker.execute(() -> {
+            if (gen != wallpaperGen || identity == null || !identity.equals(videoWanted)) return;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(poster.getPath(), o);
+            o.inSampleSize = 1;
+            while (o.outWidth / (o.inSampleSize * 2) >= screenW && o.outHeight / (o.inSampleSize * 2) >= screenH) {
+                o.inSampleSize *= 2;
+            }
+            o.inJustDecodeBounds = false;
+            o.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap bmp = BitmapFactory.decodeFile(poster.getPath(), o);
+            main.post(() -> {
+                if (bmp == null || gen != wallpaperGen || !identity.equals(videoWanted)) return;
+                // Only show the poster while the video has not finished fading in over it.
+                if (identity.equals(videoShown) && videoView.getAlpha() >= 1f) return;
+                wallpaper.setImageBitmap(bmp);
+                applyWallpaperDim();
+                wallpaper.setVisibility(View.VISIBLE);
+                findViewById(R.id.peekFade).setBackgroundResource(R.drawable.peek_fade_soft);
+            });
+        });
     }
 
     private void mulaiPlayer() {
@@ -2697,6 +2753,7 @@ public class MainActivity extends Activity {
                 || level == TRIM_MEMORY_RUNNING_CRITICAL) {
             main.removeCallbacks(dropTiles);
             dropGridTiles();
+            if (settingsScreen != null) settingsScreen.trimMemory();
         }
     }
 
@@ -2739,6 +2796,7 @@ public class MainActivity extends Activity {
             system.onPause();
             nowPlaying.stop();
         }
+        setSoccerVisible(isHomeCardsOnScreen(section));
         sinkronPutar(); // the live wallpaper only moves while home is live
     }
 
@@ -2812,6 +2870,7 @@ public class MainActivity extends Activity {
         LauncherSettings.removeListener(settingsChanged);
         Alerts.get().removeListener(alertsChanged);
         unregisterReceiver(packageReceiver);
+        if (soccer != null) soccer.stop();
         lepasPlayer();
         worker.shutdownNow();
         super.onDestroy();

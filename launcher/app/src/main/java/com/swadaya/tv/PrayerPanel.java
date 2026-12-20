@@ -49,7 +49,8 @@ final class PrayerPanel {
             R.drawable.ic_maghrib, R.drawable.ic_isya};
     private static final String[] HIJRI_MONTHS = {"Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir",
             "Jumadil Awal", "Jumadil Akhir", "Rajab", "Sya'ban", "Ramadan", "Syawal", "Zulkaidah", "Zulhijjah"};
-    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, NEXT = 0xFFFFC857;
+    private static final int TEXT = 0xFFFFFBF7, DIM = 0xA8FFEAD6, NEXT = 0xFFFFD166;
+    private static final int NEXT_BG = 0x2BFF9824, NEXT_STROKE = 0x66FFC46B;
 
     private final Context ctx;
     private final Executor worker;
@@ -57,10 +58,11 @@ final class PrayerPanel {
     private String zone; // Settings → Prayer times → Zone
     private final float dp;
     private final TextView hijriView, countdown, title;
+    private final LinearLayout[] cells = new LinearLayout[KEYS.length];
     private final TextView[] times = new TextView[KEYS.length];
     private final TextView[] names = new TextView[KEYS.length];
     private final ImageView[] icons = new ImageView[KEYS.length];
-    private final ImageView headerIcon; // the next prayer's icon, beside "PRAYER · zone"
+    private final ImageView headerIcon; // the next prayer's icon, beside "SALAT · zone"
 
     private JSONArray month;
     private YearMonth monthKey;
@@ -76,17 +78,35 @@ final class PrayerPanel {
 
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.FrameLayout badge = new android.widget.FrameLayout(ctx);
+        android.graphics.drawable.GradientDrawable bbg = new android.graphics.drawable.GradientDrawable();
+        bbg.setColor(0x2EFFB84D);
+        bbg.setCornerRadius(px(7));
+        badge.setBackground(bbg);
         headerIcon = new ImageView(ctx);
-        headerIcon.setImageResource(R.drawable.ic_crescent); // until the times are known
-        headerIcon.setImageTintList(ColorStateList.valueOf(DIM));
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(12), px(12));
-        mlp.setMarginEnd(px(5));
-        header.addView(headerIcon, mlp);
-        title = small("SALAT · " + WeatherPanel.zoneLabel(ctx, zone), DIM, 10.5f);
-        header.addView(title);
-        countdown = small("", NEXT, 10.5f);
-        countdown.setGravity(Gravity.END);
-        header.addView(countdown, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        headerIcon.setImageResource(R.drawable.ic_crescent);
+        headerIcon.setImageTintList(ColorStateList.valueOf(NEXT));
+        headerIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int ip = px(5);
+        headerIcon.setPadding(ip, ip, ip, ip);
+        badge.addView(headerIcon, new android.widget.FrameLayout.LayoutParams(px(22), px(22)));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(22), px(22));
+        mlp.setMarginEnd(px(7));
+        header.addView(badge, mlp);
+        title = small("SALAT · " + WeatherPanel.zoneLabel(ctx, zone).toUpperCase(Locale.ROOT), DIM, 10.5f);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.setMarginEnd(px(6));
+        header.addView(title, tlp);
+        countdown = small("", NEXT, 10f);
+        countdown.setLetterSpacing(0.03f);
+        android.graphics.drawable.GradientDrawable cbg = new android.graphics.drawable.GradientDrawable();
+        cbg.setColor(0x26FF9824);
+        cbg.setCornerRadius(px(10));
+        countdown.setBackground(cbg);
+        countdown.setPadding(px(8), px(3), px(8), px(3));
+        countdown.setVisibility(android.view.View.GONE);
+        header.addView(countdown, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(header);
 
         LinearLayout row = new LinearLayout(ctx);
@@ -97,10 +117,16 @@ final class PrayerPanel {
         for (int i = 0; i < KEYS.length; i++) {
             LinearLayout cell = new LinearLayout(ctx);
             cell.setOrientation(LinearLayout.VERTICAL);
-            row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(px(4), px(6), px(4), px(6));
+            cells[i] = cell;
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) clp.setMarginStart(px(3));
+            row.addView(cell, clp);
             times[i] = new TextView(ctx);
-            times[i].setTextSize(17f);
-            times[i].setTypeface(Fonts.outfit(ctx, 500));
+            times[i].setTextSize(16.5f);
+            times[i].setTypeface(Fonts.outfit(ctx, 600));
+            times[i].setFontFeatureSettings("tnum");
             times[i].setTextColor(TEXT);
             times[i].setIncludeFontPadding(false);
             times[i].setText("--:--");
@@ -113,9 +139,9 @@ final class PrayerPanel {
             icons[i].setImageResource(ICONS[i]);
             icons[i].setImageTintList(ColorStateList.valueOf(DIM));
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(px(10), px(10));
-            ilp.setMarginEnd(px(4));
+            ilp.setMarginEnd(px(3));
             label.addView(icons[i], ilp);
-            names[i] = small(NAMES[i].toUpperCase(Locale.ROOT), DIM, 9f);
+            names[i] = small(NAMES[i].toUpperCase(Locale.ROOT), DIM, 8.5f);
             label.addView(names[i]);
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -143,7 +169,7 @@ final class PrayerPanel {
     void setZone(String z) {
         if (z.equals(zone)) return;
         zone = z;
-        title.setText("SALAT · " + WeatherPanel.zoneLabel(ctx, zone));
+        title.setText("SALAT · " + WeatherPanel.zoneLabel(ctx, zone).toUpperCase(Locale.ROOT));
         month = null;
         monthKey = null;
         fetching = false; // a fetch for the old zone is dropped when it lands
@@ -172,6 +198,7 @@ final class PrayerPanel {
         if (day == null) {
             hijriView.setText("");
             countdown.setText(fetching ? "Memuat…" : "");
+            countdown.setVisibility(fetching ? android.view.View.VISIBLE : android.view.View.GONE);
             return;
         }
         hijriView.setText(hijri(day.optString("hijri")));
@@ -204,18 +231,30 @@ final class PrayerPanel {
             target = fajr == null ? null : today.plusDays(1).atTime(fajr);
         }
         for (int i = 0; i < KEYS.length; i++) {
-            int c = i == next ? NEXT : TEXT;
+            boolean isNext = i == next;
+            int c = isNext ? NEXT : TEXT;
             times[i].setTextColor(c);
-            names[i].setTextColor(i == next ? NEXT : DIM);
-            icons[i].setImageTintList(ColorStateList.valueOf(i == next ? NEXT : DIM));
+            names[i].setTextColor(isNext ? NEXT : DIM);
+            icons[i].setImageTintList(ColorStateList.valueOf(isNext ? NEXT : DIM));
+            if (isNext) {
+                android.graphics.drawable.GradientDrawable hl = new android.graphics.drawable.GradientDrawable();
+                hl.setColor(NEXT_BG);
+                hl.setStroke(Math.max(1, px(1)), NEXT_STROKE);
+                hl.setCornerRadius(px(11));
+                cells[i].setBackground(hl);
+            } else {
+                cells[i].setBackground(null);
+            }
         }
         headerIcon.setImageResource(ICONS[next]);
         if (target != null) {
             long mins = (long) Math.ceil(Duration.between(LocalDateTime.of(today, now), target).getSeconds() / 60.0);
             long h = mins / 60, m = mins % 60;
             countdown.setText(NAMES[next] + " dalam " + (h > 0 ? h + " jam " + m + " mnt" : m + " mnt"));
+            countdown.setVisibility(android.view.View.VISIBLE);
         } else {
             countdown.setText("");
+            countdown.setVisibility(android.view.View.GONE);
         }
     }
 
@@ -277,7 +316,11 @@ final class PrayerPanel {
                 if (d.length() >= 2 && TextUtils.isDigitsOnly(d.substring(0, 2))
                         && Integer.parseInt(d.substring(0, 2)) == date.getDayOfMonth()) {
                     LocalTime[] t = new LocalTime[KEYS.length];
-                    for (int k = 0; k < KEYS.length; k++) t[k] = parse(o.optString(KEYS[k]));
+                    boolean subuhOffset = LauncherSettings.flag(ctx, LauncherSettings.PRAYER_SUBUH_OFFSET);
+                    for (int k = 0; k < KEYS.length; k++) {
+                        t[k] = parse(o.optString(KEYS[k]));
+                        if (k == 0 && subuhOffset && t[k] != null) t[k] = t[k].plusMinutes(8);
+                    }
                     return t;
                 }
             }
@@ -427,7 +470,7 @@ final class PrayerPanel {
         t.setTextSize(size);
         t.setTextColor(color);
         t.setLetterSpacing(0.08f);
-        t.setTypeface(Fonts.outfit(ctx, 500));
+        t.setTypeface(Fonts.outfit(ctx, 600));
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         return t;

@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
  * instead of jumping a line at a time.
  */
 final class DreamView extends View {
+    private static final Locale LOCALE_ID = Locale.forLanguageTag("id-ID");
     /** One `logcat -v time` line, split for drawing. */
     static final class LogLine {
         final String time, tag, msg;
@@ -283,7 +284,7 @@ final class DreamView extends View {
 
     private void drawSmallClock(Canvas c, Calendar now) {
         boolean h24 = LauncherSettings.use24h(getContext());
-        String text = String.format(Locale.getDefault(), "%s  ·  %ta %<td %<tb",
+        String text = String.format(LOCALE_ID, "%s  ·  %ta %<td %<tb",
                 formatTime(now, h24), now);
         float w = clockPaint.measureText(text);
         // Placed by a fixed-width template, so the clock doesn't shuffle as the seconds change.
@@ -307,7 +308,7 @@ final class DreamView extends View {
         // Left-aligned from where the widest time would start: the digits don't wobble each second.
         String time = formatTime(now, h24);
         c.drawText(time, cx - bigTime.measureText(time.replaceAll("\\d", "8")) / 2, cy, bigTime);
-        String date = String.format(Locale.getDefault(), "%tA, %<te %<tB %<tY", now);
+        String date = String.format(LOCALE_ID, "%tA, %<te %<tB %<tY", now);
         float y = cy + bigDate.getFontSpacing() * 1.4f;
         c.drawText(date, cx, y, bigDate);
         if (hijri != null) {

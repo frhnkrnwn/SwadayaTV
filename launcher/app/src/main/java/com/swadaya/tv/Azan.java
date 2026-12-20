@@ -53,6 +53,11 @@ final class Azan {
     private final LauncherSettings.Listener onSetting = this::onSettingChanged;
 
     private void onSettingChanged(String key) {
+        if (LauncherSettings.PRAYER_SUBUH_OFFSET.equals(key) || LauncherSettings.ZONE.equals(key)) {
+            timesDay = null;
+            timesZone = null;
+            return;
+        }
         if (!LauncherSettings.AZAN_TEST.equals(key) || player != null) return;
         LocalTime[] t = PrayerPanel.cachedTimes(ctx, LauncherSettings.zone(ctx), LocalDate.now());
         int next = 0;

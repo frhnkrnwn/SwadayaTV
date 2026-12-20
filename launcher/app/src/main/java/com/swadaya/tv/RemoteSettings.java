@@ -219,7 +219,7 @@ final class RemoteSettings {
                                 && Aktivasi.cekStatus(ctx) != Aktivasi.Status.AKTIF) {
                             return "Wallpaper " + (LiveWallpapers.isOwn(id) ? "video" : "foto")
                                     + " sendiri adalah fitur Pro: "
-                                    + "aktifkan TV dulu (Settings → About → Aktivasi).";
+                                    + "aktifkan TV dulu (Pengaturan → Tentang → Aktivasi).";
                         }
                         LauncherSettings.setWallpaper(ctx, id);
                         return null;

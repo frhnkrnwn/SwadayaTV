@@ -184,7 +184,7 @@ final class AdbKeys {
         main.postDelayed(() -> {
             if (state != State.ALLOW) return;
             if (++allowRetries > ALLOW_RETRIES) {
-                close(State.ERROR, "USB debugging wasn't allowed for the launcher on the TV.");
+                close(State.ERROR, "Debugging USB tidak diizinkan untuk SwadayaTV di TV.");
                 return;
             }
             close(State.OFF, null);
@@ -200,7 +200,7 @@ final class AdbKeys {
             try (Socket probe = new Socket()) {
                 probe.connect(new InetSocketAddress("127.0.0.1", 5555), 1500);
             } catch (Exception e) {
-                close(State.ERROR, "Network debugging (port 5555) is off on the TV.");
+                close(State.ERROR, "Debugging jaringan (port 5555) belum aktif di TV.");
                 return;
             }
             File priv = new File(ctx.getFilesDir(), "adbkey"), pub = new File(ctx.getFilesDir(), "adbkey.pub");
@@ -226,7 +226,7 @@ final class AdbKeys {
         } catch (Throwable e) {
             synchronized (lock) {
                 // Only if this attempt is still the current one: a timeout/ADB-off already set its own message.
-                if (adb == d) close(State.ERROR, "Couldn't connect to the TV's ADB: " + e.getMessage());
+                if (adb == d) close(State.ERROR, "Tidak bisa tersambung ke ADB TV: " + e.getMessage());
             }
         }
     }
@@ -371,7 +371,7 @@ final class AdbKeys {
                 return true;
             } catch (Throwable e) {
                 // ADB restarted or was turned off: drop the session, reconnect on the next use.
-                close(State.ERROR, "The ADB connection dropped; reconnecting.");
+                close(State.ERROR, "Koneksi ADB terputus; menyambung ulang.");
                 lastAttempt = 0;
                 return false;
             }

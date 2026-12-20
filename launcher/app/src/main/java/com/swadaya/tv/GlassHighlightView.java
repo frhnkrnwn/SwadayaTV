@@ -14,12 +14,12 @@ import android.view.View;
 import java.util.Arrays;
 
 /**
- * The single translucent "glass" focus highlight. It springs (slightly under-damped) towards
- * whatever rect it is given, and only runs frame callbacks while it is moving.
+ * The single translucent warm-glass focus highlight. It springs smoothly towards whatever bounds
+ * it is given, allocates zero objects per frame, and only runs Choreographer callbacks while moving.
  */
 public final class GlassHighlightView extends View implements Choreographer.FrameCallback {
-    private static final float STIFFNESS = 340f;
-    private static final float DAMPING = 2f * (float) Math.sqrt(STIFFNESS) * 0.72f;
+    private static final float STIFFNESS = 380f;
+    private static final float DAMPING = 2f * (float) Math.sqrt(STIFFNESS) * 0.78f;
 
     // left, top, right, bottom, corner radius
     private final float[] cur = new float[5];
@@ -31,35 +31,38 @@ public final class GlassHighlightView extends View implements Choreographer.Fram
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix sheenMatrix = new Matrix();
+    private final Matrix edgeMatrix = new Matrix();
     private final LinearGradient sheenShader;
+    private final LinearGradient edgeShader;
     private final float dp;
     private boolean placed, running;
     private long lastFrame;
 
+    // The spring runs in the coordinates of the content it's on ("frame"): the sliding page, or
+    // the scrolling grid inside it. offsetY is where that frame currently is on screen, so page
+    // slides and grid scrolls carry the highlight rigidly instead of the spring chasing them.
+    private int frame = -1;
+    private float offsetY;
+
     public GlassHighlightView(Context context, AttributeSet attrs) {
         super(context, attrs);
         dp = getResources().getDisplayMetrics().density;
-        fill.setColor(0x14FFFFFF);
+        fill.setColor(0x1CFFF3E2);
         sheenShader = new LinearGradient(0, 0, 0, 1,
-                new int[] {0x3DFFFFFF, 0x0DFFFFFF, 0x00FFFFFF}, new float[] {0f, 0.45f, 1f},
+                new int[] {0x42FFF6E8, 0x12FFE4C2, 0x00FFE4C2}, new float[] {0f, 0.48f, 1f},
                 Shader.TileMode.CLAMP);
         sheen.setShader(sheenShader);
+        edgeShader = new LinearGradient(0, 0, 1, 1,
+                new int[] {0xF5FFF3DE, 0xEBFFB84D, 0xE6FF8C24}, new float[] {0f, 0.55f, 1f},
+                Shader.TileMode.CLAMP);
         edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(1.5f * dp);
-        edge.setColor(0x8CFFFFFF);
+        edge.setStrokeWidth(2f * dp);
+        edge.setShader(edgeShader);
         halo.setStyle(Paint.Style.STROKE);
-        halo.setStrokeWidth(5f * dp);
-        halo.setColor(0x14FFFFFF);
+        halo.setStrokeWidth(6f * dp);
+        halo.setColor(0x28FF9824);
         setWillNotDraw(false);
     }
-
-    /** Moves the highlight to {@code r} (in this view's coordinates). */
-    // The spring runs in the coordinates of the content it's on ("frame"): the sliding page, or
-    // the scrolling grid inside it. offsetY is where that frame currently is on screen, so page
-    // slides and grid scrolls carry the highlight rigidly instead of the spring chasing them
-    // (which overshot when moving between the dock and the app list).
-    private int frame = -1;
-    private float offsetY;
 
     /**
      * Sets the frame the next target is in and its current on-screen offset. Switching frames
@@ -72,26 +75,35 @@ public final class GlassHighlightView extends View implements Choreographer.Fram
             cur[3] += d;
         }
         frame = id;
-        if (offset != offsetY) {
+        if (Math.abs(offset - offsetY) > 0.05f) {
             offsetY = offset;
             invalidate();
         }
     }
 
-    /** {@code r} in screen coordinates; stored relative to the current frame. */
-    public void moveTo(RectF r, float radius, boolean snap) {
-        r = new RectF(r.left, r.top - offsetY, r.right, r.bottom - offsetY);
-        float[] next = {r.left, r.top, r.right, r.bottom, radius};
-        boolean changed = false;
-        for (int i = 0; i < 5; i++) {
-            if (Math.abs(next[i] - tgt[i]) > 0.25f) changed = true;
-            tgt[i] = next[i];
-        }
+    /** Zero-allocation target update in screen coordinates; stored relative to the current frame. */
+    public void moveTo(float left, float top, float right, float bottom, float radius, boolean snap) {
+        float tTop = top - offsetY;
+        float tBottom = bottom - offsetY;
+        boolean changed = Math.abs(left - tgt[0]) > 0.25f
+                || Math.abs(tTop - tgt[1]) > 0.25f
+                || Math.abs(right - tgt[2]) > 0.25f
+                || Math.abs(tBottom - tgt[3]) > 0.25f
+                || Math.abs(radius - tgt[4]) > 0.25f;
+        tgt[0] = left;
+        tgt[1] = tTop;
+        tgt[2] = right;
+        tgt[3] = tBottom;
+        tgt[4] = radius;
         if (!placed || snap) {
-            System.arraycopy(tgt, 0, cur, 0, 5);
-            Arrays.fill(vel, 0f);
-            placed = true;
-            invalidate();
+            if (!placed || changed
+                    || Math.abs(cur[0] - tgt[0]) > 0.25f
+                    || Math.abs(cur[1] - tgt[1]) > 0.25f) {
+                System.arraycopy(tgt, 0, cur, 0, 5);
+                Arrays.fill(vel, 0f);
+                placed = true;
+                invalidate();
+            }
             return;
         }
         if (changed && !running) {
@@ -134,15 +146,19 @@ public final class GlassHighlightView extends View implements Choreographer.Fram
         canvas.save();
         canvas.translate(0, offsetY);
         rect.set(cur[0], cur[1], cur[2], cur[3]);
-        rect.inset(-2.5f * dp, -2.5f * dp);
-        canvas.drawRoundRect(rect, r + 2.5f * dp, r + 2.5f * dp, halo);
+        rect.inset(-3f * dp, -3f * dp);
+        canvas.drawRoundRect(rect, r + 3f * dp, r + 3f * dp, halo);
         rect.set(cur[0], cur[1], cur[2], cur[3]);
         canvas.drawRoundRect(rect, r, r, fill);
-        sheenMatrix.setScale(1f, rect.height());
+        float w = Math.max(1f, rect.width()), h = Math.max(1f, rect.height());
+        sheenMatrix.setScale(1f, h);
         sheenMatrix.postTranslate(0f, rect.top);
         sheenShader.setLocalMatrix(sheenMatrix);
         canvas.drawRoundRect(rect, r, r, sheen);
-        rect.inset(0.75f * dp, 0.75f * dp);
+        edgeMatrix.setScale(w, h);
+        edgeMatrix.postTranslate(rect.left, rect.top);
+        edgeShader.setLocalMatrix(edgeMatrix);
+        rect.inset(0.85f * dp, 0.85f * dp);
         canvas.drawRoundRect(rect, r, r, edge);
         canvas.restore();
     }

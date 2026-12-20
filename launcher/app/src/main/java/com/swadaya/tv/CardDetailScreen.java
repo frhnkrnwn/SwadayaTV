@@ -43,9 +43,9 @@ final class CardDetailScreen {
     // Card ids mirror MainActivity's CARD_* constants.
     static final int PRAYER = 0, WEATHER = 1, SOCCER = 2;
 
-    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, FAINT = 0x59FFFFFF,
-            ACCENT = 0xFFFF9E00, RED = 0xFFFF6B5E, GREEN = 0xFF63D489, ROW_BG = 0x12FFFFFF,
-            ROW_BG_ON = 0x2EFF9E00;
+    private static final int TEXT = 0xFFFFFBF7, DIM = 0xA8FFEAD6, FAINT = 0x73FFEAD6,
+            ACCENT = 0xFFFF9F1C, RED = 0xFFFF6B5E, GREEN = 0xFF5CE6AA, ROW_BG = 0x1AFFF3E4,
+            ROW_BG_ON = 0x2EFF8C1A;
     private static final int KIND_SWITCH = 0, KIND_TABLE = 1, KIND_ACTION = 2;
     private static final int TABLE_WIN = 13;
 
@@ -97,7 +97,7 @@ final class CardDetailScreen {
         this.root = root;
         this.host = host;
         dp = ctx.getResources().getDisplayMetrics().density;
-        root.setBackgroundColor(0xF50A0A0C);
+        root.setBackgroundColor(0xFA17121F);
     }
 
     private int px(float v) {
@@ -246,7 +246,7 @@ final class CardDetailScreen {
             TextView b = text(badge, 13, badgeColor, 700);
             row.addView(b);
         }
-        TextView hint = text("Kembali: Back · Tahan OK di kartu: Pengaturan", 11, FAINT, 400);
+        TextView hint = text("Tombol Kembali: tutup · Tahan OK di kartu: Pengaturan", 11, FAINT, 500);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.setMarginStart(px(18));
@@ -301,9 +301,9 @@ final class CardDetailScreen {
     private void applyFocus() {
         for (int i = 0; i < focusViews.size(); i++) {
             GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(px(10));
+            bg.setCornerRadius(px(14));
             bg.setColor(i == focusIdx ? ROW_BG_ON : ROW_BG);
-            if (i == focusIdx) bg.setStroke(px(1), ACCENT);
+            bg.setStroke(px(1), i == focusIdx ? 0x73FFB84D : 0x1FFFE4C8);
             focusViews.get(i).setBackground(bg);
         }
     }
@@ -444,7 +444,7 @@ final class CardDetailScreen {
                 TextView d = text(Weather.terjemah(s.desc), 10, DIM, 400);
                 d.setGravity(Gravity.CENTER);
                 c.addView(d);
-                if (s.hu > 0) c.addView(text("RH " + s.hu + "%", 10, FAINT, 400));
+                if (s.hu > 0) c.addView(text("Lembap " + s.hu + "%", 10, FAINT, 400));
                 strip.addView(c, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 shown++;
             }
@@ -589,7 +589,7 @@ final class CardDetailScreen {
             for (SoccerParse.Match m : sData.matches) if (m.state == SoccerParse.ST_LIVE) anyLive = true;
         }
         String sub = league.name + (sData != null && !sData.season.isEmpty() ? " · " + sData.season : "");
-        header("Sepak Bola", sub, anyLive ? "● LIVE" : "", RED);
+        header("Sepak Bola", sub, anyLive ? "● LANGSUNG" : "", RED);
 
         LinearLayout cols = new LinearLayout(ctx);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
@@ -666,7 +666,7 @@ final class CardDetailScreen {
                 LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 fp.topMargin = px(10);
-                TextView cap = text("FORMA  ", 11, FAINT, 600);
+                TextView cap = text("PERFORMA  ", 11, FAINT, 600);
                 fr.addView(cap);
                 for (int i = 0; i < form.size(); i++) {
                     TextView b = text(" " + form.get(i) + " ", 12, formColor.get(i), 700);
@@ -726,7 +726,7 @@ final class CardDetailScreen {
         LinearLayout r = new LinearLayout(ctx);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(px(10), px(4), px(10), px(4));
-        String[] cols = {"#", "TIM", "M", "M", "S", "K", "+/-", "POIN"};
+        String[] cols = {"#", "TIM", "MN", "M", "S", "K", "+/-", "POIN"};
         int[] w = {30, 0, 34, 34, 34, 34, 48, 44};
         for (int i = 0; i < cols.length; i++) {
             TextView t = text(cols[i], 11, FAINT, 600);
@@ -821,7 +821,7 @@ final class CardDetailScreen {
             ep.topMargin = px(20);
             page.addView(e, ep);
         } else {
-            boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
+            boolean h24 = LauncherSettings.use24h(ctx);
             DateTimeFormatter tf = DateTimeFormatter.ofPattern(h24 ? "HH:mm" : "h:mm");
             LocalTime now = LocalTime.now();
             int next = -1;

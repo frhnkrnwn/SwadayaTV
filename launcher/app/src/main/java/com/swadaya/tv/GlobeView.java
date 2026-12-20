@@ -52,6 +52,7 @@ import javax.microedition.khronos.opengles.GL10;
  */
 @SuppressLint("ViewConstructor") // only built in code (GlobeDream), with its feeds
 final class GlobeView extends GLSurfaceView {
+    private static final Locale LOCALE_ID = Locale.forLanguageTag("id-ID");
     static final long SPIN_MS = 120_000;
     /** The globe's radius, as a share of the screen's short side. */
     static final float RADIUS = 0.45f;
@@ -1754,7 +1755,7 @@ final class GlobeView extends GLSurfaceView {
             String time = h24 ? String.format(Locale.ROOT, "%02d:%02d:%02d", h, now.get(Calendar.MINUTE), now.get(Calendar.SECOND))
                     : String.format(Locale.ROOT, "%d:%02d:%02d", h % 12 == 0 ? 12 : h % 12, now.get(Calendar.MINUTE),
                     now.get(Calendar.SECOND));
-            String t = String.format(Locale.getDefault(), "%s  ·  %ta %<td %<tb", time, now);
+            String t = String.format(LOCALE_ID, "%s  ·  %ta %<td %<tb", time, now);
             float place = clock.measureText(t.replaceAll("\\d", "8")); // fixed width: no shuffle each second
             clock.setAlpha(a);
             c.drawText(t, (legendRight ? getWidth() - pad - place : pad) + jitterX, pad + clock.getTextSize() + jitterY, clock);
@@ -1864,6 +1865,9 @@ final class GlobeView extends GLSurfaceView {
          * globe's frames, so in step with it), and fades early if the country turns away. Dim, for burn-in: the
          * name at 65 %, the flag at 60 %.
          */
+        private Countries.Country popupVecFor;
+        private double[] popupVec;
+
         private void drawPopup(Canvas c) {
             Countries.Country k = popup;
             float[] view = globe.shownView;
@@ -1871,11 +1875,17 @@ final class GlobeView extends GLSurfaceView {
             long t = SystemClock.uptimeMillis() - popupAt;
             if (t >= POPUP_MS) {
                 popup = null;
+                popupVecFor = null;
+                popupVec = null;
                 globe.afterFrame = null;
                 globe.border = null;
                 return;
             }
-            double[] p = Globe.vector(k.lat, k.lon);
+            if (k != popupVecFor || popupVec == null) {
+                popupVecFor = k;
+                popupVec = Globe.vector(k.lat, k.lon);
+            }
+            double[] p = popupVec;
             float vx = (float) (view[0] * p[0] + view[3] * p[1] + view[6] * p[2]);
             float vy = (float) (view[1] * p[0] + view[4] * p[1] + view[7] * p[2]);
             float vz = (float) (view[2] * p[0] + view[5] * p[1] + view[8] * p[2]);

@@ -65,7 +65,7 @@ final class NetState {
             name = ssid == null || ssid.isEmpty() || WifiManager.UNKNOWN_SSID.equals(ssid)
                     ? ctx.getString(R.string.wifi) : ssid.replaceAll("^\"|\"$", "");
         } else {
-            name = "Connected";
+            name = "Terhubung";
         }
         // VALIDATED: Android's own internet check passed (also fails behind a captive portal).
         boolean internet = nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);

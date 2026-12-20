@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warm twilight dusk backdrop when wallpaper is set to "Tidak ada", avoiding dead pitch-black. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:startColor="#FF1B1422"
+        android:centerColor="#FF211726"
+        android:endColor="#FF131822" />
+</shape>

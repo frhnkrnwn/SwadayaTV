@@ -1,6 +1,7 @@
 package com.swadaya.tv;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -42,6 +43,12 @@ public class RemoteWallpaperActivity extends Activity {
     private TextView status;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        applyOverrideConfiguration(UiScale.config(base));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (Aktivasi.cekStatus(this) != Aktivasi.Status.AKTIF) {
@@ -58,10 +65,10 @@ public class RemoteWallpaperActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(0xFF0B0F0C);
+        root.setBackgroundColor(0xFF17121F);
         TextView t = label("Foto sendiri sebagai wallpaper adalah fitur Pro.\n"
-                + "Aktifkan TV ini di Settings → About → Aktivasi, lalu kembali ke sini.",
-                20, 0xFFFFFFFF, 0f, false);
+                + "Aktifkan TV ini di Pengaturan → Tentang → Aktivasi, lalu kembali ke sini.",
+                20, 0xFFFFFBF7, 0f, false);
         t.setGravity(Gravity.CENTER);
         root.addView(t);
         return root;
@@ -93,41 +100,41 @@ public class RemoteWallpaperActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER_VERTICAL);
-        root.setBackgroundColor(0xFF0B0F0C);
+        root.setBackgroundColor(0xFF17121F);
         root.setPadding(dp(56), dp(32), dp(48), dp(32));
 
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
         root.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        text.addView(label("WALLPAPER · DARI HP KAMU", 12, 0xFF8FA096, 0.14f, false));
-        TextView title = label("Pasang foto kamu sendiri sebagai latar beranda", 30, 0xFFF2F5F0, 0f, true);
+        text.addView(label("WALLPAPER · DARI HP KAMU", 12, 0xFFFFD166, 0.14f, true));
+        TextView title = label("Pasang foto kamu sendiri sebagai latar beranda", 28, 0xFFFFFBF7, 0f, true);
         title.setPadding(0, dp(10), 0, 0);
         text.addView(title);
 
         TextView steps = label("Pindai kode QR dengan kamera HP kamu, atau buka alamatnya, "
                 + "pada Wi-Fi atau jaringan yang sama dengan TV. Lalu masukkan kode di bawah ini dan pilih gambar.",
-                16, 0xFFB9C4BC, 0f, false);
+                16, 0xC4FFEBD8, 0f, false);
         steps.setLineSpacing(dp(6), 1f);
         steps.setPadding(0, dp(14), 0, dp(4));
         text.addView(steps);
 
         String ip = RemoteServer.lanIp(this);
         TextView url = label(ip == null ? "Tidak ada alamat jaringan: sambungkan TV ke Wi-Fi atau Ethernet."
-                : "http://" + ip + ":" + PORT, 22, 0xFF7FD4A0, 0f, true);
+                : "http://" + ip + ":" + PORT, 22, 0xFFFF9F1C, 0f, true);
         url.setPadding(0, dp(14), 0, dp(22));
         text.addView(url);
 
-        text.addView(label("KODE DI TV INI", 12, 0xFF8FA096, 0.14f, false));
-        codeView = label(code, 64, 0xFFFFFFFF, 0.18f, true);
+        text.addView(label("KODE DI TV INI", 12, 0xA8FFEAD6, 0.14f, true));
+        codeView = label(code, 58, 0xFFFFFBF7, 0.18f, true);
         codeView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         codeView.setPadding(0, dp(2), 0, dp(10));
         text.addView(codeView);
 
-        TextView hint = label("Tekan OK di remote TV untuk kode baru.", 14, 0xFF8FA096, 0f, false);
+        TextView hint = label("Tekan OK di remote TV untuk kode baru.", 14, 0xA8FFEAD6, 0f, false);
         text.addView(hint);
 
-        status = label("", 15, 0xFFE0A96D, 0f, false);
+        status = label("", 15, 0xFFFFB84D, 0f, false);
         status.setLineSpacing(dp(4), 1f);
         status.setPadding(0, dp(16), 0, 0);
         if (!FileApi.hasAllFilesAccess()) {
@@ -137,7 +144,7 @@ public class RemoteWallpaperActivity extends Activity {
         text.addView(status);
 
         QrView qr = new QrView(this);
-        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(dp(400), dp(400));
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(dp(360), dp(360));
         qlp.leftMargin = dp(40);
         root.addView(qr, qlp);
         if (ip == null || !qr.setText("http://" + ip + ":" + PORT)) qr.setVisibility(View.INVISIBLE);
@@ -150,7 +157,7 @@ public class RemoteWallpaperActivity extends Activity {
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         v.setTextColor(color);
         v.setLetterSpacing(letterSpacing);
-        if (bold) v.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        v.setTypeface(Fonts.outfit(this, bold ? 600 : 400));
         return v;
     }
 
@@ -355,7 +362,7 @@ public class RemoteWallpaperActivity extends Activity {
         /** The upload page; {@code error} is shown above the form when it isn't null. */
         private String form(String error) {
             boolean canSave = FileApi.hasAllFilesAccess();
-            return "<!doctype html><html lang=en><meta name=viewport content=\"width=device-width,initial-scale=1\">"
+            return "<!doctype html><html lang=id><meta name=viewport content=\"width=device-width,initial-scale=1\">"
                     + "<meta name=color-scheme content=dark><title>Wallpaper SwadayaTV</title>"
                     + "<style>"
                     + "body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#0b0f0c;color:#eef2ee}"
@@ -385,7 +392,7 @@ public class RemoteWallpaperActivity extends Activity {
         }
 
         private String done(String name) {
-            return "<!doctype html><html lang=en><meta name=viewport content=\"width=device-width,initial-scale=1\">"
+            return "<!doctype html><html lang=id><meta name=viewport content=\"width=device-width,initial-scale=1\">"
                     + "<meta name=color-scheme content=dark><title>Wallpaper terkirim</title>"
                     + "<style>body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#0b0f0c;"
                     + "color:#eef2ee}h1{font-size:22px;margin:0 0 8px}p{color:#b9c4bc}"

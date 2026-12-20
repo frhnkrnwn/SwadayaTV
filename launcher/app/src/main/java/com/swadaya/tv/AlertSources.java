@@ -140,13 +140,13 @@ final class AlertSources {
                 List<Alerts.Alert> now = new ArrayList<>();
                 if (r != null) {
                     now.add(new Alerts.Alert("update:" + r.version, Alerts.UPDATE,
-                            "SwadayaTV " + r.version + " is available", "Open to update (your settings are kept)",
+                            "SwadayaTV " + r.version + " tersedia", "Buka untuk memperbarui (pengaturanmu tetap tersimpan)",
                             System.currentTimeMillis(), UpdateActivity.intent(ctx, r)));
                     SharedPreferences p = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE);
                     if (!r.version.equals(p.getString("update_banner", null))) {
                         p.edit().putString("update_banner", r.version).apply();
                         main.post(() -> banner.showMessage(R.drawable.ic_update, NetState.GREEN,
-                                "SwadayaTV " + r.version + " is available · open the bell to update", 6000));
+                                "SwadayaTV " + r.version + " tersedia · buka lonceng untuk memperbarui", 6000));
                     }
                 }
                 alerts.sync(Alerts.UPDATE, now);
@@ -204,7 +204,7 @@ final class AlertSources {
         }
         Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg))
                 .setPackage("com.android.vending");
-        return new Alerts.Alert("playapp:" + pkg + "@" + found, Alerts.PLAY, label, "Update on the Play Store",
+        return new Alerts.Alert("playapp:" + pkg + "@" + found, Alerts.PLAY, label, "Perbarui di Play Store",
                 found, open);
     }
 
@@ -316,9 +316,9 @@ final class AlertSources {
             Intent switchTo = new Intent(Intent.ACTION_VIEW).setDataAndType(
                     TvContract.buildChannelUriForPassthroughInput(d[2]), "vnd.android.cursor.item/channel");
             long now = System.currentTimeMillis();
-            alerts.add(new Alerts.Alert("hdmi:" + k + "@" + now, Alerts.HDMI, "New device on " + d[1],
+            alerts.add(new Alerts.Alert("hdmi:" + k + "@" + now, Alerts.HDMI, "Perangkat baru di " + d[1],
                     d[0], now, switchTo));
-            banner.showMessage(R.drawable.ic_input, NetState.GREEN, "New device on " + d[1] + " · " + d[0], 5000);
+            banner.showMessage(R.drawable.ic_input, NetState.GREEN, "Perangkat baru di " + d[1] + " · " + d[0], 5000);
         }
         announcedCec.addAll(present);
     }
@@ -352,12 +352,12 @@ final class AlertSources {
                 }
                 Long down = btLastDown.get(addr);
                 if (down != null && now - down < BT_SETTLE_MS) return;
-                btAlert("Bluetooth connected", shown, now);
+                btAlert("Bluetooth terhubung", shown, now, true);
             } else {
                 btLastDown.put(addr, now);
                 Runnable alertLater = () -> {
                     btPendingDown.remove(addr);
-                    btAlert("Bluetooth disconnected", shown, System.currentTimeMillis());
+                    btAlert("Bluetooth terputus", shown, System.currentTimeMillis(), false);
                 };
                 btPendingDown.put(addr, alertLater);
                 main.postDelayed(alertLater, BT_SETTLE_MS);
@@ -365,11 +365,11 @@ final class AlertSources {
         }
     };
 
-    private void btAlert(String title, String name, long now) {
+    private void btAlert(String title, String name, long now, boolean connected) {
         if (!LauncherSettings.flag(ctx, LauncherSettings.ALERT_BT)) return;
         alerts.add(new Alerts.Alert("bt:" + title + ":" + name + "@" + now, Alerts.BLUETOOTH, title, name, now,
                 new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        banner.showMessage(R.drawable.ic_bluetooth, title.endsWith("connected") && !title.contains("dis")
+        banner.showMessage(R.drawable.ic_bluetooth, connected
                 ? NetState.GREEN : 0xFFB3B3B3, title + " · " + name, 4000);
     }
 
@@ -391,9 +391,9 @@ final class AlertSources {
                     int pct = Math.round(used * 100);
                     Intent clean = ctx.getPackageManager().getLeanbackLaunchIntentForPackage("com.xiaomi.mitv.tvmanager");
                     long now = System.currentTimeMillis();
-                    alerts.add(new Alerts.Alert("mem@" + now, Alerts.MEMORY, "Memory is " + pct + "% full",
-                            clean != null ? "Open TV Manager to free some" : "Close apps you're not using", now, clean));
-                    banner.showMessage(R.drawable.ic_ram, 0xFFFFB340, "Memory is " + pct + "% full", 4000);
+                    alerts.add(new Alerts.Alert("mem@" + now, Alerts.MEMORY, "Memori terpakai " + pct + "%",
+                            clean != null ? "Buka Manajer TV untuk melegakan memori" : "Tutup aplikasi yang tidak dipakai", now, clean));
+                    banner.showMessage(R.drawable.ic_ram, 0xFFFFB340, "Memori terpakai " + pct + "%", 4000);
                 } else if (!memoryArmed && used < high - MEMORY_REARM_GAP) {
                     memoryArmed = true;
                 }

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
@@ -26,7 +27,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.text.DateFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -46,13 +47,14 @@ import java.util.function.Supplier;
  * this class what's focused.
  */
 final class SettingsScreen {
-    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, GREEN = 0xFF34C759, AMBER = 0xFFFFB340;
+    private static final int TEXT = 0xFFFFFBF7, DIM = 0xA8FFEAD6, GREEN = 0xFF5CE6AA, AMBER = 0xFFFF9F1C;
+    private static final Locale LOCALE_ID = new Locale("id", "ID");
     private static final int TOGGLE = 0, CHOICE = 1, PICKER = 2, ACTION = 3, INFO = 4, CHECK = 5;
 
     static final int HOME = 0, PRAYER = 1, WEATHER = 2, USAGE = 3, SAVER = 4, NET = 5, ALERTS = 6, STATUS = 7,
             REMOTE = 8, BUTTONS = 9, HIDDEN = 10, SPEED = 11, MISC = 12, ABOUT = 13;
     private static final String[] CATS = {"Beranda", "Waktu salat", "Cuaca", "Paling sering dipakai", "Screen saver",
-            "Net traffic", "Notifikasi", "Overlay info", "Remote HP", "Pemetaan tombol", "Aplikasi berjalan",
+            "Pantau jaringan", "Notifikasi", "Overlay info", "Remote HP", "Pemetaan tombol", "Aplikasi berjalan",
             "Tes kecepatan", "Lainnya", "Tentang"};
     private static final String[] CAT_SUBS = {"Kartu, jam, dan wallpaper", "Zona dan kartu",
             "Prakiraan dan kualitas udara", "Aplikasi teratasmu minggu ini", "Yang ditampilkan TV saat diam",
@@ -64,6 +66,10 @@ final class SettingsScreen {
             R.drawable.ic_chart, R.drawable.ic_screensaver, R.drawable.ic_signal, R.drawable.ic_bell,
             R.drawable.ic_status_bar, R.drawable.ic_phone, R.drawable.ic_remote_buttons, R.drawable.ic_ram,
             R.drawable.ic_speed, R.drawable.ic_settings, R.drawable.ic_info};
+    private static final int[] CAT_TINTS = {
+            0xFFFF9F43, 0xFFFFD166, 0xFF68D6FF, 0xFF5CE6AA, 0xFFC084FC, 0xFF64DFDF, 0xFFFFB84D,
+            0xFFF4A261, 0xFF5CE6AA, 0xFFFF8A5B, 0xFF7BDFF2, 0xFFFFD166, 0xFFE5C3A6, 0xFFFF9F43
+    };
     /** Net traffic's connection list updates this often while it's on screen. */
     private static final long NET_REFRESH_MS = 3_000;
     private static final String LIVE_TV = "com.mediatek.wwtv.tvcenter";
@@ -156,23 +162,21 @@ final class SettingsScreen {
         this.worker = worker;
         this.host = host;
         dp = ctx.getResources().getDisplayMetrics().density;
-        // Dark backdrop: text stays readable over bright wallpapers, which still show through
+        // Warm twilight backdrop: text stays readable over bright wallpapers, which still show through
         // (dimmed) as a preview while picking one.
-        root.setBackgroundColor(0xB8000000);
+        root.setBackgroundColor(0xD416111D);
 
-        // Title: [gear] Settings / Category
+        // Title: [gear] Pengaturan / Category
         LinearLayout title = new LinearLayout(ctx);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView gear = icon(R.drawable.ic_settings, TEXT, 22);
-        gear.setBackgroundResource(R.drawable.sys_bg);
-        gear.setScaleType(ImageView.ScaleType.CENTER);
-        title.addView(gear, new LinearLayout.LayoutParams(px(44), px(44)));
-        TextView name = text(30, 300, TEXT);
+        ImageView gear = boxedIcon(R.drawable.ic_settings, 0xFFFFB84D, 0x2EFF8A1E, 0x45FFB84D, 14, 12);
+        title.addView(gear, new LinearLayout.LayoutParams(px(46), px(46)));
+        TextView name = text(28, 600, TEXT);
         name.setText("Pengaturan");
         LinearLayout.LayoutParams nlp = wrap();
         nlp.setMarginStart(px(16));
         title.addView(name, nlp);
-        crumb = text(15, 400, DIM);
+        crumb = text(15, 500, 0xFFFFD166);
         LinearLayout.LayoutParams clp = wrap();
         clp.setMarginStart(px(12));
         title.addView(crumb, clp);
@@ -202,15 +206,16 @@ final class SettingsScreen {
         for (int i = 0; i < CATS.length; i++) {
             LinearLayout c = new LinearLayout(ctx);
             c.setGravity(Gravity.CENTER_VERTICAL);
-            c.setPadding(px(14), 0, px(14), 0);
-            ImageView ic = icon(CAT_ICONS[i], TEXT, 18);
-            ic.setBackgroundResource(R.drawable.np_button);
-            ic.setScaleType(ImageView.ScaleType.CENTER);
-            c.addView(ic, new LinearLayout.LayoutParams(px(32), px(32)));
-            TextView t = text(16, 500, TEXT);
+            c.setPadding(px(12), 0, px(14), 0);
+            int tint = CAT_TINTS[i % CAT_TINTS.length];
+            int bg = (tint & 0x00FFFFFF) | 0x26000000;
+            int stroke = (tint & 0x00FFFFFF) | 0x40000000;
+            ImageView ic = boxedIcon(CAT_ICONS[i], tint, bg, stroke, 10, 8);
+            c.addView(ic, new LinearLayout.LayoutParams(px(34), px(34)));
+            TextView t = text(15.5f, 500, TEXT);
             t.setText(CATS[i]);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.setMarginStart(px(14));
+            lp.setMarginStart(px(13));
             c.addView(t, lp);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(50));
             rlp.bottomMargin = px(4);
@@ -249,8 +254,8 @@ final class SettingsScreen {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         pane.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        TextView hint = text(12, 400, DIM);
-        hint.setText("BACK  kembali     ▲ ▼  pindah     OK  pilih");
+        TextView hint = text(12, 500, DIM);
+        hint.setText("KEMBALI  tutup     ▲ ▼  pindah     OK  pilih");
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
         hl.setMargins(px(64), 0, 0, px(20));
@@ -298,6 +303,20 @@ final class SettingsScreen {
             speedRunning = false;
         }
         main.removeCallbacks(speedTick);
+        // Drop heavyweight wallpaper preview thumbnails once Settings closes (reloaded on demand).
+        thumbs.clear();
+    }
+
+    /** Memory pressure while Home is in background: release cached Settings bitmaps and detached rows. */
+    void trimMemory() {
+        if (shown) return;
+        thumbs.clear();
+        teamCrests.clear();
+        synchronized (appIcons) {
+            appIcons.clear();
+        }
+        rowList.removeAllViews();
+        rowViews.clear();
     }
 
     /** What the highlight frames. */
@@ -464,8 +483,8 @@ final class SettingsScreen {
             if (TrafficMonitor.running || TrafficMonitor.preparing) {
                 TrafficMonitor.stop(ctx);
             } else if (!pro) {
-                showProDialog("Net Traffic adalah fitur Pro",
-                        "Aktifkan SwadayaTV untuk memakai monitor Net traffic. "
+                showProDialog("Pantau jaringan adalah fitur Pro",
+                        "Aktifkan SwadayaTV untuk memakai fitur Pantau jaringan. "
                                 + "Semua fitur lain — launcher, remote HP, Globe — tetap gratis. "
                                 + "Aktivasi ini juga bentuk dukungan untuk pengembang.");
             } else {
@@ -541,7 +560,7 @@ final class SettingsScreen {
             long at = System.currentTimeMillis() - Math.max(0, elapsed - e.lastSeen);
             // The server's name when the connection gave one, else its address.
             String server = e.hosts.isEmpty() ? e.ip + ":" + e.port : e.hosts.get(e.hosts.size() - 1);
-            r.sub = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(at)) + " · " + server
+            r.sub = waktuSingkat(at) + " · " + server
                     + " · " + e.connections + " kali";
             r.value = () -> "↓ " + TrafficMonitor.bytes(e.received) + "  ↑ " + TrafficMonitor.bytes(e.sent);
             String place = country;
@@ -591,7 +610,7 @@ final class SettingsScreen {
         }
         items.add(detail("Negara", country != null ? country : "Tidak diketahui", "Perkiraan, dari alamat IP"));
         long now = android.os.SystemClock.elapsedRealtime(), wall = System.currentTimeMillis();
-        DateFormat t = DateFormat.getTimeInstance(DateFormat.MEDIUM);
+        SimpleDateFormat t = new SimpleDateFormat(LauncherSettings.use24h(ctx) ? "HH.mm.ss" : "h.mm.ss a", LOCALE_ID);
         String first = e.firstSeen < 0 ? "—" : t.format(new Date(wall - Math.max(0, now - e.firstSeen)));
         items.add(detail("Terlihat", first + " – " + t.format(new Date(wall - Math.max(0, now - e.lastSeen))),
                 e.connections + " koneksi dimulai" + " dalam 30 menit terakhir"));
@@ -785,10 +804,22 @@ final class SettingsScreen {
     }
 
     private static String speedAgo(long timeMs) {
-        long d = System.currentTimeMillis() - timeMs;
-        if (d < 60_000) return "baru saja";
-        return android.text.format.DateUtils.getRelativeTimeSpanString(timeMs, System.currentTimeMillis(),
-                android.text.format.DateUtils.MINUTE_IN_MILLIS).toString();
+        return relatifId(timeMs, System.currentTimeMillis());
+    }
+
+    private String waktuSingkat(long epochMs) {
+        return new SimpleDateFormat(LauncherSettings.use24h(ctx) ? "HH.mm" : "h.mm a", LOCALE_ID)
+                .format(new Date(epochMs));
+    }
+
+    private static String relatifId(long pastMs, long nowMs) {
+        long diffMin = Math.max(0L, nowMs - pastMs) / 60_000L;
+        if (diffMin < 1) return "baru saja";
+        if (diffMin < 60) return diffMin + " menit lalu";
+        long jam = diffMin / 60L;
+        if (jam < 24) return jam + " jam lalu";
+        long hari = jam / 24L;
+        return hari + " hari lalu";
     }
 
     private List<Row> rowsFor(int c) {
@@ -874,7 +905,7 @@ final class SettingsScreen {
             out.add(toggle(LauncherSettings.GLOBE_COUNTRIES, "Negara",
                     "Bendera dan nama negara sesekali, dan saat kamu berhenti memutar"));
             out.add(toggle(LauncherSettings.GLOBE_TRAFFIC, "Koneksi internet",
-                    "Rute dari Pengaturan → Net traffic"));
+                    "Rute dari Pengaturan → Pantau jaringan"));
             out.add(toggle(LauncherSettings.GLOBE_LEGEND, "Legenda", "Arti tiap warna dan ikon, dengan editan dan gempa terbaru"));
         }
     }
@@ -891,7 +922,7 @@ final class SettingsScreen {
         r.action = this::openZonePicker;
         out.add(r);
         out.add(toggle(LauncherSettings.AZAN, "Azan", "Memutar azan dan menampilkan banner di tiap waktu salat, selama TV menyala"));
-        out.add(toggle(LauncherSettings.PRAYER_SUBUH_OFFSET, "Muhammadiyah Subuh (+8 min)", "Menambah 8 menit ke waktu salat Subuh"));
+        out.add(toggle(LauncherSettings.PRAYER_SUBUH_OFFSET, "Subuh Muhammadiyah (+8 mnt)", "Menambah 8 menit ke waktu salat Subuh"));
         out.add(choice(LauncherSettings.PRAYER_REMINDER, "Pengingat sebelum salat",
                 "Banner di atas aplikasi apa pun, tanpa suara, selama TV menyala",
                 new int[] {0, 5, 10, 15, 30}, new String[] {"Nonaktif", "5 mnt", "10 mnt", "15 mnt", "30 mnt"}));
@@ -1091,9 +1122,7 @@ final class SettingsScreen {
                 };
                 long seen = d.optLong("lastSeen"), now = System.currentTimeMillis();
                 r.sub = seen <= 0 ? "Tersanding"
-                        : now - seen < 60_000 ? "Terakhir dipakai baru saja"
-                        : "Terakhir dipakai " + android.text.format.DateUtils.getRelativeTimeSpanString(
-                                seen, now, android.text.format.DateUtils.MINUTE_IN_MILLIS);
+                        : "Terakhir dipakai " + relatifId(seen, now);
                 out.add(r);
             }
         } catch (org.json.JSONException ignored) {
@@ -1394,7 +1423,7 @@ final class SettingsScreen {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
             long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pi.getLongVersionCode() : pi.versionCode;
             version = pi.versionName + " (" + code + ")";
-            installed = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(pi.lastUpdateTime));
+            installed = new SimpleDateFormat("d MMM yyyy, HH.mm", LOCALE_ID).format(new Date(pi.lastUpdateTime));
         } catch (PackageManager.NameNotFoundException ignored) {
         }
         out.add(info("Versi", version));
@@ -1571,7 +1600,7 @@ final class SettingsScreen {
         }
         Row u = new Row(ACTION, "Periksa pembaruan");
         long at = UpdateCheck.lastCheckedAt();
-        String when = at == 0 ? "" : " · " + DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(at));
+        String when = at == 0 ? "" : " · " + waktuSingkat(at);
         if (updChecking) u.sub = "Memeriksa…";
         else if (at != 0) u.sub = UpdateCheck.lastFailed() ? "Tidak bisa memeriksa. Coba lagi" + when : "Kamu sudah memakai versi terbaru" + when;
         u.action = this::checkForUpdate;
@@ -2433,13 +2462,13 @@ final class SettingsScreen {
         h.setOrientation(LinearLayout.VERTICAL);
         h.setPadding(px(16), px(14), px(14), px(4));
         View line = new View(ctx);
-        line.setBackgroundColor(0x26FFFFFF);
+        line.setBackgroundColor(0x2BFFE4C8);
         h.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(1))));
-        TextView t = text(12, 500, DIM);
+        TextView t = text(11.5f, 600, 0xFFFFD166);
         t.setText(title.toUpperCase(Locale.ROOT));
         t.setLetterSpacing(0.08f);
         LinearLayout.LayoutParams tl = wrap();
-        tl.topMargin = px(12);
+        tl.topMargin = px(11);
         h.addView(t, tl);
         return h;
     }
@@ -2491,7 +2520,7 @@ final class SettingsScreen {
                 break;
             case CHOICE:
             case PICKER: {
-                TextView pill = text(14, 500, TEXT);
+                TextView pill = text(13.5f, 600, 0xFFFFE5C2);
                 pill.setText(r.type == CHOICE ? r.names[indexOf(r.values, LauncherSettings.choice(ctx, r.key))] : value);
                 pill.setBackgroundResource(R.drawable.pill_bg);
                 pill.setPadding(px(12), px(5), px(12), px(5));
@@ -2585,14 +2614,28 @@ final class SettingsScreen {
         return lp;
     }
 
+    private ImageView boxedIcon(int res, int iconColor, int bgColor, int strokeColor, int radiusDp, int padDp) {
+        ImageView i = new ImageView(ctx);
+        i.setImageResource(res);
+        i.setImageTintList(ColorStateList.valueOf(iconColor));
+        i.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int p = px(padDp);
+        i.setPadding(p, p, p, p);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(bgColor);
+        bg.setCornerRadius(px(radiusDp));
+        bg.setStroke(Math.max(1, Math.round(1f * dp)), strokeColor);
+        i.setBackground(bg);
+        return i;
+    }
+
     private ImageView icon(int res, int color, int sizeDp) {
         ImageView i = new ImageView(ctx);
         i.setImageResource(res);
         i.setImageTintList(ColorStateList.valueOf(color));
         i.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        i.setMaxWidth(px(sizeDp));
-        i.setMaxHeight(px(sizeDp));
-        i.setAdjustViewBounds(true);
+        int pad = Math.max(0, px(1));
+        i.setPadding(pad, pad, pad, pad);
         return i;
     }
 

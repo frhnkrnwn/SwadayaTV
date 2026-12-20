@@ -9,8 +9,10 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.media.audiofx.Visualizer;
@@ -67,8 +69,8 @@ import java.util.regex.Pattern;
 final class NowPlayingPanel {
     static final int SHUFFLE = 0, PREV = 1, PLAY_PAUSE = 2, NEXT = 3, REPEAT = 4, OPEN = 5,
             BUTTONS = 6;
-    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, LIVE = 0xFFFF5A52,
-            ACCENT = 0xFFF5C044;
+    private static final int TEXT = 0xFFFFFBF7, DIM = 0xA8FFEAD6, LIVE = 0xFFFF5A52,
+            ACCENT = 0xFFFF9F1C;
     /** Cover is a square this size, and sets the card's height. */
     private static final int COVER = 88;
     private static final long DUMPSYS_EVERY_MS = 4000;
@@ -202,21 +204,22 @@ final class NowPlayingPanel {
         clp.setMarginEnd(px(12));
         topRow.addView(col, clp);
 
-        source = text(9.5f, 500, DIM);
+        source = text(9.5f, 600, ACCENT);
         source.setLetterSpacing(0.08f);
         col.addView(source);
-        title = text(15f, 500, TEXT);
+        title = text(15f, 600, TEXT);
         col.addView(title, top(3));
-        artist = text(12f, 400, 0xB3FFFFFF);
+        artist = text(12f, 400, 0xC4FFEBD8);
         col.addView(artist, top(2));
 
         LinearLayout progress = new LinearLayout(ctx);
         progress.setGravity(Gravity.CENTER_VERTICAL);
         bar = new Bar(ctx);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, px(3), 1f);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, px(4), 1f);
         blp.setMarginEnd(px(8));
         progress.addView(bar, blp);
         time = text(9.5f, 500, DIM);
+        time.setFontFeatureSettings("tnum");
         progress.addView(time);
         col.addView(progress, top(6));
 
@@ -664,7 +667,7 @@ final class NowPlayingPanel {
             // The helper reports length 0 for live streams; dumpsys doesn't expose the length at all.
             bar.setVisibility(View.GONE);
             boolean live = helper != null;
-            setText(time, live ? "\u25CF LIVE" : NowPlayingControls.clock(pos));
+            setText(time, live ? "\u25CF LANGSUNG" : NowPlayingControls.clock(pos));
             // Red, the broadcast "on air" colour (green already means OK/on in the System card).
             time.setTextColor(live ? LIVE : DIM);
         }
@@ -876,14 +879,17 @@ final class NowPlayingPanel {
         return Math.round(dps * dp);
     }
 
-    /** The equalizer strip along the cover's bottom edge: bars fed by {@link EqModel}. */
+    /** The equalizer strip along the cover's bottom edge: warm sunset bars fed by {@link EqModel}. */
     private static final class EqView extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint scrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
         private float[] levels = new float[EqModel.BARS];
+        private int lastH;
 
         EqView(Context c) {
             super(c);
+            scrimPaint.setColor(0x66120D16);
         }
 
         void setLevels(float[] l) {
@@ -895,16 +901,19 @@ final class NowPlayingPanel {
         protected void onDraw(Canvas canvas) {
             int w = getWidth(), h = getHeight();
             if (w == 0 || h == 0) return;
-            paint.setColor(0x4D000000); // scrim so white bars read over bright artwork
-            canvas.drawRect(0, 0, w, h, paint);
+            if (h != lastH) {
+                lastH = h;
+                barPaint.setShader(new LinearGradient(0, 0, 0, h,
+                        0xF2FFD166, 0xF2FF8A1E, Shader.TileMode.CLAMP));
+            }
+            canvas.drawRect(0, 0, w, h, scrimPaint);
             int bars = levels.length;
-            float slot = w / (float) bars, barW = slot * 0.52f;
-            paint.setColor(0xE6FFFFFF);
+            float slot = w / (float) bars, barW = slot * 0.54f;
             for (int i = 0; i < bars; i++) {
                 float lh = Math.max(2f, levels[i] * (h - 3));
                 float x = i * slot + (slot - barW) / 2f;
                 r.set(x, h - lh, x + barW, h);
-                canvas.drawRoundRect(r, barW / 2f, barW / 2f, paint);
+                canvas.drawRoundRect(r, barW / 2f, barW / 2f, barPaint);
             }
         }
     }
@@ -928,10 +937,10 @@ final class NowPlayingPanel {
         protected void onDraw(Canvas canvas) {
             float h = getHeight(), rad = h / 2f;
             r.set(0, 0, getWidth(), h);
-            paint.setColor(0x26FFFFFF);
+            paint.setColor(0x2BFFEAD6);
             canvas.drawRoundRect(r, rad, rad, paint);
             r.right = getWidth() * fraction;
-            paint.setColor(0xD9FFFFFF);
+            paint.setColor(ACCENT);
             canvas.drawRoundRect(r, rad, rad, paint);
         }
     }

@@ -6,6 +6,7 @@ import android.database.ContentObserver;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Network;
 import android.os.Build;
 import android.os.Handler;
@@ -16,6 +17,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -37,8 +39,9 @@ import java.util.concurrent.Executor;
  * Network and USB-debugging values are event driven.
  */
 final class SystemPanel {
-    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, ICON = 0xA6FFFFFF;
-    private static final int GOOD = 0xFF63D489, WARN = 0xFFFFB340, BAD = 0xFFFF6B5E;
+    private static final int TEXT = 0xFFFFFBF7, DIM = 0xA8FFEAD6, ICON = 0xD9FFD4AE;
+    private static final int ACCENT = 0xFFFF9F43, ACCENT_BG = 0x2EFF8A1E;
+    private static final int GOOD = 0xFF5CE6AA, WARN = 0xFFFFB84D, BAD = 0xFFFF6B5E;
     private static final long TICK_MS = 5000;
 
     private final Context ctx;
@@ -70,14 +73,21 @@ final class SystemPanel {
 
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        // A small icon before the title, like the other cards' (the TV: this card is about it).
+        // Rounded sunset-amber badge before the title, harmonizing with Prayer/Weather/Soccer/Daily.
+        FrameLayout badge = new FrameLayout(ctx);
+        GradientDrawable bbg = new GradientDrawable();
+        bbg.setColor(ACCENT_BG);
+        bbg.setCornerRadius(px(7));
+        badge.setBackground(bbg);
         ImageView mark = new ImageView(ctx);
         mark.setImageResource(R.drawable.ic_tv);
-        mark.setImageTintList(ColorStateList.valueOf(DIM));
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(12), px(12));
-        mlp.setMarginEnd(px(5));
-        header.addView(mark, mlp);
-        TextView title = small("SISTEM", DIM);
+        mark.setImageTintList(ColorStateList.valueOf(ACCENT));
+        badge.addView(mark, new FrameLayout.LayoutParams(px(12), px(12), Gravity.CENTER));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(22), px(22));
+        mlp.setMarginEnd(px(7));
+        header.addView(badge, mlp);
+        TextView title = small("SISTEM", 0xEBFFF4E8);
+        title.setTypeface(Fonts.outfit(ctx, 600));
         header.addView(title);
         TextView device = small(Build.MODEL + " · Android " + Build.VERSION.RELEASE
                 + " · " + cores + "×" + (maxKhz > 0 ? fmt1(maxKhz / 1e6) + "GHz" : "CPU"), DIM);
@@ -176,7 +186,7 @@ final class SystemPanel {
     void refreshNetwork() {
         SysInfo.Net n = SysInfo.network(ctx);
         // The Wi-Fi button is icon-only, so the network's name lives here.
-        String where = n.ethernet ? "LAN" : n.wifi && n.name != null ? n.name : n.wifi ? "WI-FI" : "OFFLINE";
+        String where = n.ethernet ? "LAN" : n.wifi && n.name != null ? n.name : n.wifi ? "WI-FI" : "TERPUTUS";
         ip.set(n.ip != null ? n.ip : "—", (n.vpn ? "VPN · " : "IP · ") + where, n.ip != null ? TEXT : WARN, -1);
         // A VPN up (Net traffic's, or another): a "VPN" badge instead of the network icon.
         ip.icon.setImageResource(n.vpn ? R.drawable.ic_vpn : R.drawable.ic_ip);
@@ -304,7 +314,8 @@ final class SystemPanel {
 
             value = new TextView(ctx);
             value.setTextSize(14f);
-            value.setTypeface(Fonts.outfit(ctx, 500));
+            value.setTypeface(Fonts.outfit(ctx, 600));
+            value.setFontFeatureSettings("tnum");
             value.setTextColor(TEXT);
             value.setSingleLine(true);
             value.setEllipsize(TextUtils.TruncateAt.END);
@@ -323,7 +334,7 @@ final class SystemPanel {
 
             if (withBar) {
                 bar = new Bar(ctx);
-                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(3));
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(4));
                 blp.setMarginEnd(px(10));
                 blp.topMargin = px(5);
                 col.addView(bar, blp);
@@ -340,7 +351,7 @@ final class SystemPanel {
             if (fraction >= 0) c = fraction > 0.92f ? BAD : fraction > 0.8f ? WARN : TEXT;
             value.setTextColor(c);
             icon.setImageTintList(ColorStateList.valueOf(c == TEXT ? ICON : c));
-            if (bar != null && fraction >= 0) bar.set(fraction, c == TEXT ? 0xB3FFFFFF : c);
+            if (bar != null && fraction >= 0) bar.set(fraction, c == TEXT ? GOOD : c);
         }
     }
 
@@ -366,7 +377,7 @@ final class SystemPanel {
         protected void onDraw(Canvas canvas) {
             float h = getHeight(), rad = h / 2f;
             r.set(0, 0, getWidth(), h);
-            paint.setColor(0x26FFFFFF);
+            paint.setColor(0x2BFFEAD6);
             canvas.drawRoundRect(r, rad, rad, paint);
             r.right = getWidth() * fraction;
             paint.setColor(color);

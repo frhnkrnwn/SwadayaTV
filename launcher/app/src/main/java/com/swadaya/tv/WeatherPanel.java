@@ -2,11 +2,13 @@ package com.swadaya.tv;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -50,7 +52,8 @@ final class WeatherPanel {
     /** Minutes past the hour Copernicus has its new reading out. */
     private static final int AIR_MINUTE = 1;
     private static final int MAX_BYTES = 2 << 20;
-    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, ICON = 0xA6FFFFFF;
+    private static final int TEXT = 0xFFFFFBF7, DIM = 0xA8FFEAD6, ICON = 0xD9FFEAD6;
+    private static final int SKY_ACCENT = 0xFF68D6FF, SKY_BG = 0x2E38BDF8, GOLD = 0xFFFFD166;
     private static final String NONE = "–";
     /** One thread for all weather fetches (the card's and Settings'), apart from the app's worker. */
     private static final ExecutorService NET = Executors.newSingleThreadExecutor(r -> {
@@ -78,21 +81,29 @@ final class WeatherPanel {
         this.ctx = ctx;
         this.effects = effects;
         dp = ctx.getResources().getDisplayMetrics().density;
-        // Title: WEATHER · BANDUNG, and today's outlook in words on the right.
+        // Title: CUACA · BANDUNG with rounded sky-blue icon badge, and today's outlook on the right.
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        titleIcon = icon(R.drawable.ic_sun_ring, DIM); // a ring sun: not the prayer card's solid ones
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(px(12), px(12));
-        tlp.setMarginEnd(px(5));
-        header.addView(titleIcon, tlp);
-        title = small("CUACA", DIM, 10.5f, 0.08f);
+        FrameLayout badge = new FrameLayout(ctx);
+        GradientDrawable bbg = new GradientDrawable();
+        bbg.setColor(SKY_BG);
+        bbg.setCornerRadius(px(7));
+        badge.setBackground(bbg);
+        titleIcon = icon(R.drawable.ic_sun_ring, SKY_ACCENT);
+        badge.addView(titleIcon, new FrameLayout.LayoutParams(px(12), px(12), Gravity.CENTER));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(px(22), px(22));
+        tlp.setMarginEnd(px(7));
+        header.addView(badge, tlp);
+        title = small("CUACA", 0xEBFFF4E8, 10.5f, 0.08f);
+        title.setTypeface(Fonts.outfit(ctx, 600));
         header.addView(title);
-        outlook = small("", DIM, 10.5f, 0.02f);
+        outlook = small("", GOLD, 10.5f, 0.02f);
+        outlook.setTypeface(Fonts.outfit(ctx, 600));
         outlook.setGravity(Gravity.END);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         olp.setMarginStart(px(10));
         header.addView(outlook, olp);
-        header.setPadding(0, 0, px(8), 0); // the card's right edge, as the columns below have
+        header.setPadding(0, 0, px(10), 0);
         root.addView(header);
 
         LinearLayout row = new LinearLayout(ctx);
@@ -102,20 +113,22 @@ final class WeatherPanel {
         root.addView(row, rlp);
 
         // Weather: the day's range, then morning / afternoon / night, then when BMKG's forecast came in.
-        LinearLayout sky = column(row, 1.65f);
+        LinearLayout sky = column(row, 1.65f, false);
         LinearLayout top = new LinearLayout(ctx);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        skyIcon = icon(R.drawable.ic_cloud, ICON);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(px(16), px(16));
+        skyIcon = icon(R.drawable.ic_cloud, SKY_ACCENT);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(px(17), px(17));
         slp.setMarginEnd(px(6));
         top.addView(skyIcon, slp);
-        // The range, then how hot it feels now (BMKG), with a small word before it: "FEELS 35°C".
-        LinearLayout temps = new LinearLayout(ctx); // baseline-aligned: the word sits on the numbers' line
+        // The range, then how hot it feels now (BMKG), with a small word before it: "TERASA 35°C".
+        LinearLayout temps = new LinearLayout(ctx);
         temp = value();
+        temp.setTextSize(15.5f);
         temps.addView(temp);
         feelsLabel = small("TERASA", DIM, 8.5f, 0.06f);
-        temps.addView(feelsLabel, start(9));
+        temps.addView(feelsLabel, start(8));
         feelsTemp = value();
+        feelsTemp.setTextSize(14f);
         temps.addView(feelsTemp, start(4));
         top.addView(temps);
         sky.addView(top);
@@ -125,17 +138,17 @@ final class WeatherPanel {
         for (int i = 0; i < 3; i++) {
             partIcons[i] = icon(R.drawable.ic_cloud, ICON);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(px(12), px(12));
-            ilp.setMarginEnd(px(2));
-            if (i > 0) ilp.setMarginStart(px(5));
+            ilp.setMarginEnd(px(3));
+            if (i > 0) ilp.setMarginStart(px(6));
             parts.addView(partIcons[i], ilp);
             parts.addView(small(names[i], DIM, 7.5f, 0.03f));
         }
-        sky.addView(parts, top(5));
-        skyTime = small("BMKG", DIM, 8.5f, 0.06f);
+        sky.addView(parts, top(6));
+        skyTime = small("BMKG", DIM, 8.5f, 0.05f);
         sky.addView(skyTime, top(5));
 
-        pm25 = new Gauge(column(row, 1f));
-        aqi = new Gauge(column(row, 1f));
+        pm25 = new Gauge(column(row, 1f, true));
+        aqi = new Gauge(column(row, 1f, true));
         render();
     }
 
@@ -256,7 +269,7 @@ final class WeatherPanel {
         word.setVisibility(show);
         if (Double.isNaN(value)) return;
         setText(number, Math.round(value) + "°C");
-        number.setTextColor(old ? DIM : TEXT);
+        number.setTextColor(old ? DIM : GOLD);
     }
 
     /** "15:40" or "3:40 PM", as the home clock is set. */
@@ -573,9 +586,17 @@ final class WeatherPanel {
         return lp;
     }
 
-    private LinearLayout column(LinearLayout row, float weight) {
+    private LinearLayout column(LinearLayout row, float weight, boolean boxed) {
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
+        if (boxed) {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(0x17FFF3E4);
+            g.setCornerRadius(px(11));
+            g.setStroke(Math.max(1, Math.round(0.8f * dp)), 0x1FFFE4C8);
+            col.setBackground(g);
+            col.setPadding(px(8), px(6), px(7), px(6));
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
         lp.setMarginEnd(px(8));
         row.addView(col, lp);
@@ -592,7 +613,8 @@ final class WeatherPanel {
     private TextView value() {
         TextView t = new TextView(ctx);
         t.setTextSize(14f);
-        t.setTypeface(Fonts.outfit(ctx, 500));
+        t.setTypeface(Fonts.outfit(ctx, 600));
+        t.setFontFeatureSettings("tnum");
         t.setTextColor(TEXT);
         t.setSingleLine(true);
         t.setIncludeFontPadding(false);
@@ -625,10 +647,11 @@ final class WeatherPanel {
             col.addView(value, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             band = small("", DIM, 8.5f, 0.06f);
-            col.addView(band, top(5));
+            band.setTypeface(Fonts.outfit(ctx, 600));
+            col.addView(band, top(3));
             // A point smaller than the other captions: the joined line is the card's longest.
-            sub = small("", DIM, 8f, 0f);
-            col.addView(sub, top(5));
+            sub = small("", DIM, 7.8f, 0f);
+            col.addView(sub, top(3));
         }
 
         void set(String v, String bandName, int bandColor, String d, int detailColor, String l, boolean old) {

@@ -2,7 +2,9 @@ package com.swadaya.tv;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -26,7 +28,7 @@ import java.util.concurrent.Executor;
  * builds the views and does the work off the main thread.
  */
 final class UpScreen {
-    private static final int TEXT = 0xFFFFFFFF, DIM = 0x8CFFFFFF, AMBER = 0xFFFFB340;
+    private static final int TEXT = 0xFFFFFBF7, DIM = 0xA8FFEAD6, AMBER = 0xFFFF9F1C;
     private static final int ROW_H = 64, BUTTON = 34; // dp
     private static final String HINT = "OK untuk tutup paksa  ·  tahan OK untuk opsi";
     /** What a row is: a running app, a hidden one (shown on request), or the "Hidden apps" toggle. */
@@ -58,24 +60,42 @@ final class UpScreen {
         this.worker = worker;
         this.listener = listener;
         dp = ctx.getResources().getDisplayMetrics().density;
+        root.setBackgroundColor(0xEB16111D);
 
         LinearLayout columns = new LinearLayout(ctx);
         columns.setOrientation(LinearLayout.HORIZONTAL);
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT);
-        clp.setMargins(px(64), px(56), px(64), 0); // lists run to the bottom edge
+        clp.setMargins(px(64), px(52), px(64), 0); // lists run to the bottom edge
         root.addView(columns, clp);
 
         // Column 1: running apps.
         LinearLayout col1 = column(columns);
-        TextView title = text(30, 300, TEXT);
+        LinearLayout head = new LinearLayout(ctx);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView badge = new ImageView(ctx);
+        badge.setImageResource(R.drawable.ic_ram);
+        badge.setImageTintList(ColorStateList.valueOf(0xFF7BDFF2));
+        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int bpad = px(10);
+        badge.setPadding(bpad, bpad, bpad, bpad);
+        GradientDrawable bbg = new GradientDrawable();
+        bbg.setColor(0x267BDFF2);
+        bbg.setCornerRadius(px(12));
+        bbg.setStroke(Math.max(1, Math.round(1f * dp)), 0x407BDFF2);
+        badge.setBackground(bbg);
+        head.addView(badge, new LinearLayout.LayoutParams(px(40), px(40)));
+        TextView title = text(27, 600, TEXT);
         title.setText("Aplikasi berjalan");
-        col1.addView(title);
+        LinearLayout.LayoutParams tlp = wrap();
+        tlp.setMarginStart(px(14));
+        head.addView(title, tlp);
+        col1.addView(head);
         status = text(13, 400, DIM);
         status.setText(HINT);
         status.setSingleLine(false);
         LinearLayout.LayoutParams slp = wrap();
-        slp.topMargin = px(4);
+        slp.topMargin = px(6);
         slp.bottomMargin = px(14);
         col1.addView(status, slp);
         scroll = new ScrollView(ctx);
@@ -133,7 +153,7 @@ final class UpScreen {
             ImageView b = buttons.get(n);
             if (b == null) continue;
             boolean on = n == i;
-            b.setColorFilter(on ? 0xFF000000 : TEXT);
+            b.setColorFilter(on ? 0xFF1A120A : TEXT);
             b.setBackgroundResource(on ? R.drawable.circle_amber : R.drawable.np_button);
         }
         View r = row(i);

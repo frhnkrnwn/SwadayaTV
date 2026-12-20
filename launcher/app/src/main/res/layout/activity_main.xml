@@ -7,7 +7,8 @@
     tools:ignore="MergeRootFrame"
     android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/home_canvas_bg">
 
     <!-- Live wallpaper: a looping video under everything; the photo layer above it doubles as
          its poster while it loads and as the fade screen between two videos. -->
@@ -67,8 +68,12 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:letterSpacing="-0.02"
-                android:textColor="#FFFFFF"
-                android:textSize="56sp" />
+                android:shadowColor="#66000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="8"
+                android:textColor="#FFFBF7"
+                android:textSize="58sp" />
 
             <!-- Centred on the clock digits in MainActivity.centreDatesOnClock(). -->
             <LinearLayout
@@ -82,30 +87,30 @@
                     android:id="@+id/greeting"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="18sp" />
+                    android:textColor="#FFE2B8"
+                    android:textSize="18.5sp" />
 
                 <TextView
                     android:id="@+id/date"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#D9FFFFFF"
-                    android:textSize="17sp" />
+                    android:textColor="#EBFFF5EC"
+                    android:textSize="16.5sp" />
 
                 <TextView
                     android:id="@+id/hijri"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:textColor="#8CFFFFFF"
-                    android:textSize="15sp" />
+                    android:textColor="#A8FFE8D2"
+                    android:textSize="14.5sp" />
 
                 <TextView
                     android:id="@+id/holidayCountdown"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:textColor="#FFC857"
+                    android:layout_marginTop="2dp"
+                    android:textColor="#FFD166"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -247,9 +252,13 @@
             android:layout_gravity="top"
             android:ellipsize="end"
             android:gravity="center"
+            android:shadowColor="#80000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="10"
             android:singleLine="true"
-            android:textColor="#F2FFFFFF"
-            android:textSize="34sp" />
+            android:textColor="#FFF9F2"
+            android:textSize="30sp" />
 
         <FrameLayout
             android:id="@+id/dockBand"
@@ -354,7 +363,7 @@
         android:minWidth="20dp"
         android:paddingStart="6dp"
         android:paddingEnd="6dp"
-        android:textColor="#FF000000"
+        android:textColor="#FF1A120A"
         android:textSize="11sp"
         android:visibility="gone" />
 </FrameLayout>

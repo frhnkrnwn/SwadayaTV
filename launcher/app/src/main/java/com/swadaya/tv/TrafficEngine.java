@@ -44,9 +44,9 @@ final class TrafficEngine {
         if (loaded) return;
         Map<String, String> pins = pins(read(ctx.getAssets().open("netengine.txt")));
         String abi = abi(pins);
-        if (abi == null) throw new IOException("no engine for this TV's processor");
+        if (abi == null) throw new IOException("komponen belum mendukung prosesor TV ini");
         File dir = new File(ctx.getFilesDir(), "netengine/" + abi);
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("can't create the engine folder");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("gagal menyiapkan folder komponen");
         for (String lib : LIBS) {
             File f = new File(dir, lib);
             String want = pins.get(abi + " " + lib);
@@ -55,7 +55,7 @@ final class TrafficEngine {
             if (got == null) {
                 TrafficMonitor.status = "Mengunduh komponen lalu lintas…";
                 got = download(ctx, abi, lib);
-                if (!want.equals(sha256(got))) throw new IOException("the downloaded engine didn't match; not loaded");
+                if (!want.equals(sha256(got))) throw new IOException("sidik jari komponen tidak cocok; dibatalkan");
             }
             File tmp = new File(dir, lib + ".tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) {
@@ -63,7 +63,7 @@ final class TrafficEngine {
             }
             //noinspection ResultOfMethodCallIgnored
             f.delete();
-            if (!tmp.renameTo(f)) throw new IOException("can't save the engine");
+            if (!tmp.renameTo(f)) throw new IOException("gagal menyimpan komponen");
         }
         for (String lib : LIBS) {
             File f = new File(dir, lib);
@@ -111,7 +111,7 @@ final class TrafficEngine {
     private static byte[] download(Context ctx, String abi, String lib) throws IOException {
         String version = UpdateCheck.installedVersion(ctx);
         String tag = version == null ? null : UpdateCheck.releaseTag(version);
-        if (tag == null) throw new IOException("this version's release wasn't found on GitHub");
+        if (tag == null) throw new IOException("rilis untuk versi ini belum ditemukan di GitHub");
         String url = "https://github.com/" + UpdateCheck.REPO + "/releases/download/" + tag
                 + "/netengine-" + abi + "-" + lib;
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
@@ -120,8 +120,8 @@ final class TrafficEngine {
         c.setRequestProperty("User-Agent", Wallpapers.UA);
         try {
             int code = c.getResponseCode();
-            if (code != 200) throw new IOException("engine download HTTP " + code
-                    + (code == 404 ? " (this version's release doesn't have it)" : ""));
+            if (code != 200) throw new IOException("unduhan komponen HTTP " + code
+                    + (code == 404 ? " (berkas belum tersedia di rilis ini)" : ""));
             return read(c.getInputStream()).getBytes(StandardCharsets.ISO_8859_1);
         } finally {
             c.disconnect();
@@ -135,7 +135,7 @@ final class TrafficEngine {
             byte[] b = new byte[16 * 1024];
             for (int n; (n = s.read(b)) > 0; ) {
                 buf.write(b, 0, n);
-                if (buf.size() > MAX_BYTES) throw new IOException("engine file too large");
+                if (buf.size() > MAX_BYTES) throw new IOException("berkas komponen terlalu besar");
             }
             return buf.toString("ISO-8859-1");
         }

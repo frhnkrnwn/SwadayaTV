@@ -55,6 +55,12 @@ public class UpdateActivity extends Activity {
     }
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        applyOverrideConfiguration(UiScale.config(base));
+    }
+
+    @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Intent in = getIntent();
@@ -234,25 +240,25 @@ public class UpdateActivity extends Activity {
 
     private void buildCard() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0x99000000);
+        root.setBackgroundColor(0xA8120D18);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(px(36), px(30), px(36), px(28));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF01C1C20);
-        bg.setStroke(px(1), 0x29FFFFFF);
+        bg.setColor(0xF5221B29);
+        bg.setStroke(px(1), 0x3DFFE3C6);
         bg.setCornerRadius(px(24));
         card.setBackground(bg);
 
-        title = text(24, 0xFFFFFFFF, 600);
+        title = text(24, 0xFFFFFBF7, 600);
         title.setText("Memperbarui SwadayaTV" + (version != null ? " ke " + version : ""));
-        status = text(17, 0xCCFFFFFF, 400);
+        status = text(17, 0xD9FFEBD8, 400);
         status.setPadding(0, px(12), 0, px(22));
         LinearLayout buttons = new LinearLayout(this);
         buttons.setGravity(Gravity.END);
-        primary = text(16, 0xFFFFFFFF, 500);
+        primary = text(16, 0xFFFFFBF7, 600);
         primary.setVisibility(View.GONE);
-        cancel = text(16, 0xFFFFFFFF, 500);
+        cancel = text(16, 0xFFFFFBF7, 600);
         button(cancel, "Batal", this::finish);
         buttons.addView(primary);
         buttons.addView(cancel);
@@ -285,15 +291,16 @@ public class UpdateActivity extends Activity {
         lp.setMarginStart(px(12));
         b.setLayoutParams(lp);
         GradientDrawable off = new GradientDrawable(), on = new GradientDrawable();
-        off.setColor(0x1FFFFFFF);
-        off.setCornerRadius(px(22));
-        on.setColor(0xFFFFFFFF);
-        on.setCornerRadius(px(22));
+        off.setColor(0x24FFF3E4);
+        off.setStroke(px(1), 0x36FFE2C4);
+        off.setCornerRadius(px(20));
+        on.setColor(0xFFFF8A1E);
+        on.setCornerRadius(px(20));
         b.setBackground(b.isFocused() ? on : off);
-        b.setTextColor(b.isFocused() ? 0xFF000000 : 0xFFFFFFFF);
+        b.setTextColor(b.isFocused() ? 0xFF1A120A : 0xFFFFFBF7);
         b.setOnFocusChangeListener((v, has) -> {
             v.setBackground(has ? on : off);
-            ((TextView) v).setTextColor(has ? 0xFF000000 : 0xFFFFFFFF);
+            ((TextView) v).setTextColor(has ? 0xFF1A120A : 0xFFFFFBF7);
         });
         b.setOnClickListener(v -> action.run());
         if (b == primary) b.requestFocus();

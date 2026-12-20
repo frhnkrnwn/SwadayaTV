@@ -348,17 +348,18 @@ final class Weather {
     /** BMKG's English description in Indonesian; one this list doesn't know passes through as-is. */
     static String terjemah(String desc) {
         switch (desc.trim().toLowerCase(Locale.ROOT)) {
-            case "sunny": case "clear": case "clear sky": return "Cerah";
-            case "partly cloudy": return "Cerah berawan";
-            case "mostly cloudy": case "cloudy": return "Berawan";
+            case "sunny": case "clear": case "clear sky": case "fair": return "Cerah";
+            case "partly cloudy": case "few clouds": case "scattered clouds": return "Cerah berawan";
+            case "mostly cloudy": case "cloudy": case "broken clouds": return "Berawan";
             case "overcast": return "Mendung";
-            case "light rain": return "Hujan ringan";
-            case "moderate rain": return "Hujan sedang";
-            case "heavy rain": return "Hujan lebat";
+            case "light rain": case "light rain shower": case "slight rain": return "Hujan ringan";
+            case "moderate rain": case "rain shower": case "showers": return "Hujan sedang";
+            case "heavy rain": case "violent rain": return "Hujan lebat";
             case "rain": return "Hujan";
-            case "thunderstorm": case "thunderstorms": return "Hujan petir";
-            case "drizzle": return "Gerimis";
-            case "fog": case "haze": return "Berkabut";
+            case "thunderstorm": case "thunderstorms": case "heavy thunderstorm":
+            case "thunderstorm with rain": case "isolated thunderstorms": return "Hujan petir";
+            case "drizzle": case "light drizzle": return "Gerimis";
+            case "fog": case "foggy": case "mist": case "haze": return "Berkabut";
             case "smoke": return "Berasap";
             case "snow": return "Salju";
             default: return desc.trim();
