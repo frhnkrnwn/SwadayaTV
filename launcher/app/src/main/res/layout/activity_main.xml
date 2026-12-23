@@ -291,46 +291,6 @@
                 android:orientation="horizontal" />
         </FrameLayout>
 
-        <!-- Shown in the bottom dock zone when dock.txt has no apps yet, so Home never leaves
-             the bottom ~20% as an unexplained void. -->
-        <LinearLayout
-            android:id="@+id/emptyDockHint"
-            android:layout_width="832dp"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|center_horizontal"
-            android:background="@drawable/dock_band"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingTop="11dp"
-            android:paddingEnd="18dp"
-            android:paddingBottom="11dp"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/emptyDockBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:letterSpacing="0.04"
-                android:text="DOCK BERANDA KOSONG"
-                android:textColor="#FFB84D"
-                android:textSize="11.5sp" />
-
-            <TextView
-                android:id="@+id/emptyDockText"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:singleLine="true"
-                android:text="Tekan ▼ ke Semua Aplikasi, lalu tahan OK pada aplikasi untuk menyematkan ke Beranda"
-                android:textColor="#D9FFF4E8"
-                android:textSize="12.5sp" />
-        </LinearLayout>
-
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/grid"
             android:layout_width="match_parent"

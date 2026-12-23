@@ -172,7 +172,7 @@ public class MainActivity extends Activity {
     private SoccerPanel soccer;
     private DailyPanel daily;
     private View prayerCard, weatherCard, soccerCard, sysCardView, dailyCardView, leftCardsView;
-    private View emptyDockHint, gridHeader;
+    private View gridHeader;
     private TextView greeting, holidayCountdown, gridMeta, gridFooterHint;
     private WeatherEffects weatherFx;
     /** Usage scores; all time drives the grid order. */
@@ -391,14 +391,6 @@ public class MainActivity extends Activity {
         this.sysCardView = sysCard;
         this.dailyCardView = dailyCard;
         this.leftCardsView = findViewById(R.id.leftCards);
-        emptyDockHint = findViewById(R.id.emptyDockHint);
-        TextView emptyBadge = findViewById(R.id.emptyDockBadge);
-        TextView emptyText = findViewById(R.id.emptyDockText);
-        emptyBadge.setTypeface(Fonts.outfit(this, 700));
-        emptyText.setTypeface(Fonts.outfit(this, 400));
-        emptyDockHint.setOnClickListener(v -> {
-            if (!apps.isEmpty()) moveFocus(GRID, 0);
-        });
         gridHeader = findViewById(R.id.gridHeader);
         TextView gridTitle = findViewById(R.id.gridTitle);
         gridMeta = findViewById(R.id.gridMeta);
@@ -410,7 +402,7 @@ public class MainActivity extends Activity {
             if ((r - l) != (or - ol)) positionHero(false);
         });
         homeViews = new View[] {findViewById(R.id.clockBlock), findViewById(R.id.pills), findViewById(R.id.dockBand),
-                emptyDockHint, sysCard, prayerCard, dailyCard, weatherCard, soccerCard,
+                sysCard, prayerCard, dailyCard, weatherCard, soccerCard,
                 findViewById(R.id.peekFade), nowCard};
         system = new SystemPanel(this, sysCard, worker);
         nowPlaying = new NowPlayingPanel(this, nowCard, worker, shown -> {
@@ -581,7 +573,6 @@ public class MainActivity extends Activity {
         int bandH = px(tileH + 2 * BAND_PAD_V);
         int bandTop = screenH - px(PEEK + BAND_GAP) - bandH;
         place(findViewById(R.id.dockBand), bandTop, 0);
-        place(emptyDockHint, screenH - px(PEEK + 60), 0);
         int heroTop = bandTop - px(HERO_GAP + HERO_H);
         place(hero, heroTop, 0);
         place(glow, heroTop + px(HERO_H / 2) - px(410), 0);
@@ -823,10 +814,7 @@ public class MainActivity extends Activity {
         if (dock.isEmpty()) {
             dockShown = false;
             band.setVisibility(View.INVISIBLE);
-            emptyDockHint.setVisibility(View.VISIBLE);
-            emptyDockHint.setAlpha(onGridPage(section) ? 0f : 1f);
         } else {
-            emptyDockHint.setVisibility(View.GONE);
             if (!dockShown && dockTilesReady()) {
                 revealDock(firstLoad); // cached icons: no need to wait for a render
             }
@@ -1243,7 +1231,6 @@ public class MainActivity extends Activity {
         View dockBand = findViewById(R.id.dockBand);
         for (View v : homeViews) {
             if (v == dockBand && !dockShown) continue;
-            if (v == emptyDockHint && (!appsLoaded || !dock.isEmpty())) continue;
             v.animate().cancel();
             if (animate) v.animate().alpha(visible ? 1f : 0f).setDuration(visible ? 320 : 220).start();
             else v.setAlpha(visible ? 1f : 0f);
