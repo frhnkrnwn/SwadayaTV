@@ -139,7 +139,8 @@ public final class TrafficVpnService extends VpnService {
             }
         } catch (Throwable e) {
             if (!stop) TrafficMonitor.status = "Monitor berhenti: " + (e instanceof java.io.IOException
-                    ? e.getMessage() : e.getClass().getSimpleName() + ": " + e.getMessage());
+                    ? e.getMessage() : e.getClass().getSimpleName() + ": " + e.getMessage())
+                    + "; jaringan normal dipulihkan";
         } finally {
             synchronized (NATIVE_LOCK) {
                 stop = true;
@@ -261,8 +262,11 @@ public final class TrafficVpnService extends VpnService {
                 int unknown = 0;
                 for (TrafficHistory.Entry e : TrafficMonitor.HISTORY.snapshot(SystemClock.elapsedRealtime())) {
                     if (!locations.containsKey(e.ip)) {
-                        if (locations.size() >= 256) locations.remove(locations.keySet().iterator().next());
-                        locations.put(e.ip, geo.lookup(e.ip));
+                        Countries.Country found = geo.lookup(e.ip);
+                        if (found != null) { // unknown stays uncached: country data may still be downloading
+                            if (locations.size() >= 256) locations.remove(locations.keySet().iterator().next());
+                            locations.put(e.ip, found);
+                        }
                     }
                     Countries.Country country = locations.get(e.ip);
                     if (country == null) unknown++;

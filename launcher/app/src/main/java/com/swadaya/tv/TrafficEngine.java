@@ -115,8 +115,8 @@ final class TrafficEngine {
         String url = "https://github.com/" + UpdateCheck.REPO + "/releases/download/" + tag
                 + "/netengine-" + abi + "-" + lib;
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(15_000);
-        c.setReadTimeout(20_000);
+        c.setConnectTimeout(10_000);
+        c.setReadTimeout(15_000);
         c.setRequestProperty("User-Agent", Wallpapers.UA);
         try {
             int code = c.getResponseCode();

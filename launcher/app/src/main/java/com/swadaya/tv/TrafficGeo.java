@@ -17,26 +17,59 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Country-level, offline IP lookup. Queries never leave the device. Used on a worker only. */
+/**
+ * Country-level, offline IP lookup. Queries never leave the device.
+ *
+ * Preparing the data (first run: downloading the IPv4/IPv6 country lists and building the SQLite
+ * index) happens on a background thread, never before the tunnel: forwarding must start first and
+ * keep working even if the download stalls or fails. Until the data is ready lookup() answers
+ * null ("country unknown"); a failed preparation is retried later instead of stopping the monitor.
+ */
 final class TrafficGeo implements AutoCloseable {
     private static final String SOURCE = "https://github.com/sapics/ip-location-db/releases/download/latest/";
-    private final SQLiteDatabase db;
-    private final Map<String, Countries.Country> countries = new HashMap<>();
+    private volatile SQLiteDatabase db;
+    private volatile Map<String, Countries.Country> countries = new HashMap<>();
+    private volatile boolean closed;
+    private final Thread preparer;
 
-    TrafficGeo(Context ctx) throws Exception {
-        File dir = new File(ctx.getFilesDir(), "traffic");
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("gagal menyiapkan folder data lalu lintas");
-        File file = new File(dir, "country-v1.db");
-        if (!file.isFile()) build(file);
-        db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
-        if (!GlobeFeeds.fetchCountries(ctx)) { db.close(); throw new java.io.IOException("peta negara belum tersedia"); }
-        for (Countries.Country c : GlobeFeeds.countries(ctx)) {
-            if (c.code.isEmpty()) continue; // no ISO code (N. Cyprus, Somaliland): never in the IP data
-            // Territories can share their country's code (AU: Australia, Ashmore and Cartier, Indian
-            // Ocean Ter.): the country itself wins, so 1.1.1.1 lands on Australia.
-            Countries.Country had = countries.get(c.code.toUpperCase(Locale.ROOT));
-            if (had == null || (!had.sovereign.isEmpty() && c.sovereign.isEmpty())) {
-                countries.put(c.code.toUpperCase(Locale.ROOT), c);
+    TrafficGeo(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        preparer = new Thread(() -> prepare(app), "traffic-geo");
+        preparer.setDaemon(true);
+        preparer.start();
+    }
+
+    private void prepare(Context ctx) {
+        for (int attempt = 0; !closed && attempt < 6; attempt++) {
+            SQLiteDatabase opened = null;
+            try {
+                File dir = new File(ctx.getFilesDir(), "traffic");
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("gagal menyiapkan folder data lalu lintas");
+                File file = new File(dir, "country-v1.db");
+                if (!file.isFile()) build(file);
+                opened = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+                if (!GlobeFeeds.fetchCountries(ctx)) throw new java.io.IOException("peta negara belum tersedia");
+                Map<String, Countries.Country> map = new HashMap<>();
+                for (Countries.Country c : GlobeFeeds.countries(ctx)) {
+                    if (c.code.isEmpty()) continue; // no ISO code (N. Cyprus, Somaliland): never in the IP data
+                    // Territories can share their country's code (AU: Australia, Ashmore and Cartier, Indian
+                    // Ocean Ter.): the country itself wins, so 1.1.1.1 lands on Australia.
+                    Countries.Country had = map.get(c.code.toUpperCase(Locale.ROOT));
+                    if (had == null || (!had.sovereign.isEmpty() && c.sovereign.isEmpty())) {
+                        map.put(c.code.toUpperCase(Locale.ROOT), c);
+                    }
+                }
+                synchronized (this) {
+                    if (closed) { opened.close(); return; }
+                    countries = map;
+                    db = opened; // publish last: lookup() only runs once everything is ready
+                }
+                return;
+            } catch (Exception e) {
+                if (opened != null) opened.close();
+                if (closed || Thread.currentThread().isInterrupted()) return;
+                // Country names are decoration: forwarding carries on without them, retry later.
+                try { Thread.sleep(30_000L * (attempt + 1)); } catch (InterruptedException ie) { return; }
             }
         }
     }
@@ -53,9 +86,8 @@ final class TrafficGeo implements AutoCloseable {
                 out.beginTransaction();
                 try (SQLiteStatement insert = out.compileStatement("INSERT OR REPLACE INTO ranges VALUES(?,?,?,?)")) {
                     for (int family : new int[] {4, 6}) {
-                        TrafficMonitor.status = "Mengunduh data negara (IPv" + family + ")…";
                         HttpURLConnection c = (HttpURLConnection) new URL(SOURCE + "server-country-ipv" + family + "-num.csv").openConnection();
-                        c.setConnectTimeout(15000); c.setReadTimeout(20000);
+                        c.setConnectTimeout(8000); c.setReadTimeout(10000);
                         try {
                             if (c.getResponseCode() != 200) throw new java.io.IOException("basis data negara HTTP " + c.getResponseCode());
                             int rows = 0;
@@ -99,16 +131,24 @@ final class TrafficGeo implements AutoCloseable {
     }
 
     Countries.Country lookup(String ip) {
+        SQLiteDatabase ready = db;
+        if (ready == null) return null; // data still downloading/building: country unknown for now
         try {
             InetAddress address = InetAddress.getByName(ip); // numeric strings produced by inet_ntop only
             String key = hex(new BigInteger(1, address.getAddress()));
             int family = address.getAddress().length == 4 ? 4 : 6;
-            try (Cursor c = db.rawQuery("SELECT e,c FROM ranges WHERE f=? AND s<=? ORDER BY s DESC LIMIT 1",
+            try (Cursor c = ready.rawQuery("SELECT e,c FROM ranges WHERE f=? AND s<=? ORDER BY s DESC LIMIT 1",
                     new String[] {Integer.toString(family), key})) {
                 return c.moveToFirst() && key.compareTo(c.getString(0)) <= 0 ? countries.get(c.getString(1)) : null;
             }
         } catch (Exception ignored) { return null; }
     }
 
-    @Override public void close() { db.close(); }
+    @Override public void close() {
+        synchronized (this) {
+            closed = true;
+            if (db != null) { db.close(); db = null; }
+        }
+        preparer.interrupt();
+    }
 }
