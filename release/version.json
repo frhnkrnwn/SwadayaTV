@@ -1,13 +1,13 @@
 {
-  "versionName": "1.2.32",
-  "versionCode": 86,
-  "build": 86,
-  "tag": "v1.2.32-build86",
-  "releaseDate": "2026-12-23",
+  "versionName": "1.2.33",
+  "versionCode": 87,
+  "build": 87,
+  "tag": "v1.2.33-build87",
+  "releaseDate": "2026-12-26",
   "apkUrl": "https://frhnkrnwn.github.io/SwadayaTV/release/tvhome-latest.apk",
   "apkName": "tvhome-latest.apk",
-  "apkSize": 948239,
-  "apkSha256": "a30cc84539edf48d724a9202c7da566f65f5ddbb19d212ca2198df092373b451",
-  "changelog": "Bar petunjuk \"DOCK BERANDA KOSONG\" dihapus dari beranda: dock kosong kini tampil bersih tanpa tulisan yang menimpa kartu, termasuk baris tim favorit di kartu Sepak Bola. Aplikasi tetap dibuka lewat Semua Aplikasi dengan menekan Bawah, dan aplikasi bisa disematkan ke Beranda dengan menahan OK.",
+  "apkSize": 948323,
+  "apkSha256": "aa130d8c405bef505ccb46df1047691cb2917d2ac7c406a24f447ca3dc68b05b",
+  "changelog": "",
   "notesUrl": "https://frhnkrnwn.github.io/SwadayaTV/whats-new.html"
 }
