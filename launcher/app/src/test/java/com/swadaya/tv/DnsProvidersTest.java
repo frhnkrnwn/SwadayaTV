@@ -1,7 +1,10 @@
 package com.swadaya.tv;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -83,5 +86,30 @@ public class DnsProvidersTest {
         int[] idx = DnsProviders.indices();
         assertEquals(DnsProviders.count(), idx.length);
         for (int i = 0; i < idx.length; i++) assertEquals(i, idx[i]);
+    }
+
+    @Test public void onlyProvidersNeedProbe() {
+        // System choices apply at once (escape hatch); every provider is probed first.
+        assertFalse(DnsProviders.needsProbe(DnsProviders.AUTO));
+        assertFalse(DnsProviders.needsProbe(DnsProviders.OFF));
+        assertFalse(DnsProviders.needsProbe(-1));
+        assertFalse(DnsProviders.needsProbe(DnsProviders.count()));
+        for (int i = DnsProviders.OFF + 1; i < DnsProviders.count(); i++) {
+            assertTrue(DnsProviders.NAMES[i], DnsProviders.needsProbe(i));
+        }
+    }
+
+    @Test public void dnsQueryIsWellFormed() {
+        byte[] q = DnsProviders.dnsQuery("one.one.one.one");
+        assertEquals(0x53, q[0] & 0xff);
+        assertEquals(0x57, q[1] & 0xff);
+        assertEquals(0x01, q[2] & 0xff); // RD
+        assertEquals(1, q[5] & 0xff);    // QDCOUNT
+        // 12 header + (1+3)*4 labels + root 0 + type/class 4
+        assertEquals(12 + 16 + 1 + 4, q.length);
+        assertArrayEquals(new byte[]{0, 0, 1, 0, 1},
+                java.util.Arrays.copyOfRange(q, q.length - 5, q.length));
+        assertEquals(3, q[12] & 0xff);
+        assertEquals('o', q[13]);
     }
 }

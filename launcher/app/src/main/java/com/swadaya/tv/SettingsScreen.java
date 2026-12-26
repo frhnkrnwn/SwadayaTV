@@ -1744,17 +1744,46 @@ final class SettingsScreen {
             r.checked = idx == current;
             if (r.checked) focus = items.size();
             r.action = () -> {
-                if (DnsProviders.apply(ctx, idx)) {
-                    closePicker();
-                } else {
-                    android.widget.Toast.makeText(ctx,
-                            "Memerlukan WRITE_SECURE_SETTINGS dari skrip setup",
-                            android.widget.Toast.LENGTH_LONG).show();
+                if (!DnsProviders.needsProbe(idx)) {
+                    // System choices apply at once: the escape hatch if DNS is broken.
+                    if (DnsProviders.apply(ctx, idx)) {
+                        closePicker();
+                    } else {
+                        toastDnsPermission();
+                    }
+                    return;
                 }
+                // Provider hostname: prove its DoT endpoint answers on this network
+                // before writing strict mode, which has no fallback (a blocked
+                // provider would kill all DNS = "no internet").
+                android.widget.Toast.makeText(ctx,
+                        "Menguji DNS " + DnsProviders.NAMES[idx] + "\u2026",
+                        android.widget.Toast.LENGTH_SHORT).show();
+                new Thread(() -> {
+                    int result = DnsProviders.applyChecked(ctx, idx);
+                    main.post(() -> {
+                        if (result == DnsProviders.APPLY_OK) {
+                            closePicker();
+                        } else if (result == DnsProviders.APPLY_PROBE_FAILED) {
+                            android.widget.Toast.makeText(ctx,
+                                    "DNS " + DnsProviders.NAMES[idx] + " tidak bisa dijangkau"
+                                            + " dari jaringan ini \u2014 dibatalkan, DNS tidak berubah",
+                                    android.widget.Toast.LENGTH_LONG).show();
+                        } else {
+                            toastDnsPermission();
+                        }
+                    });
+                }).start();
             };
             items.add(r);
         }
         openPicker("DNS Pribadi", items, focus);
+    }
+
+    private void toastDnsPermission() {
+        android.widget.Toast.makeText(ctx,
+                "Memerlukan WRITE_SECURE_SETTINGS dari skrip setup",
+                android.widget.Toast.LENGTH_LONG).show();
     }
 
     // ---------------------------------------------------------------- pemilih tim favorit

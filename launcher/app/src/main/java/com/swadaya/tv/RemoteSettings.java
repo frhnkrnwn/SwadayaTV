@@ -170,8 +170,15 @@ final class RemoteSettings {
                 if (DnsProviders.REMOTE_KEY.equals(key)) {
                     // Not a LauncherSettings choice: the value lives in Settings.Global.
                     if (n < 0 || n >= DnsProviders.count()) return "Bukan salah satu pilihan.";
-                    return DnsProviders.apply(ctx, n) ? null
-                            : "Perlu WRITE_SECURE_SETTINGS dari skrip setup.";
+                    // Probe before strict hostname mode (no fallback): a provider this
+                    // network blocks would kill all DNS. Runs on the server thread.
+                    int dnsResult = DnsProviders.applyChecked(ctx, n);
+                    if (dnsResult == DnsProviders.APPLY_OK) return null;
+                    if (dnsResult == DnsProviders.APPLY_PROBE_FAILED) {
+                        return "DNS " + DnsProviders.NAMES[n] + " tidak bisa dijangkau dari"
+                                + " jaringan TV \u2014 dibatalkan, DNS tidak berubah.";
+                    }
+                    return "Perlu WRITE_SECURE_SETTINGS dari skrip setup.";
                 }
                 JSONArray opts = row.getJSONArray("options");
                 for (int i = 0; i < opts.length(); i++) {
