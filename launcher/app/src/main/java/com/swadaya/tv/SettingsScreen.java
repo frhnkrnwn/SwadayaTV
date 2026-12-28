@@ -1001,6 +1001,8 @@ final class SettingsScreen {
     }
 
     private void homeRows(List<Row> out) {
+        out.add(toggle(LauncherSettings.LIGHT_MODE, "Mode Enteng",
+                "Buat TV RAM kecil: kartu cuaca, sepak bola, dan sistem tidak dimuat, efek cuaca dan wallpaper video mati, animasi berhenti. Musik latar tetap jalan"));
         out.add(choice(LauncherSettings.CLOCK, "Jam", "Format 24 jam standar Indonesia, atau ikuti pengaturan TV",
                 new int[] {LauncherSettings.CLOCK_24, LauncherSettings.CLOCK_AUTO, LauncherSettings.CLOCK_12},
                 new String[] {"24 jam", "Otomatis", "12 jam"}));

@@ -522,7 +522,7 @@ public class MainActivity extends Activity {
         });
         LauncherSettings.addListener(settingsChanged);
         LauncherSettings.detectZone(this); // the prayer zone's Auto: the TV's zone from its location
-        applyCardSettings();
+        applyCardSettings(); // Mode Enteng: heavy cards unloaded from the start
         loadApps(); // restores focus when the list arrives
         startForegroundService(new Intent(this, RemoteService.class));
     }
@@ -948,7 +948,7 @@ public class MainActivity extends Activity {
         band.setAlpha(0f);
         band.setScaleX(0.78f);
         band.setScaleY(0.78f);
-        band.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240)
+        band.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(dur(240))
                 .setInterpolator(new DecelerateInterpolator(1.6f))
                 .setListener(new android.animation.AnimatorListenerAdapter() {
                     @Override
@@ -958,7 +958,7 @@ public class MainActivity extends Activity {
                         band.setScaleY(1f);
                         if (!onGridPage(section)) band.setAlpha(1f);
                         highlight.animate().cancel();
-                        highlight.animate().alpha(1f).setDuration(140).start();
+                        highlight.animate().alpha(1f).setDuration(dur(140)).start();
                     }
                 }).start();
         updateHero(true);
@@ -1057,8 +1057,8 @@ public class MainActivity extends Activity {
         int oldLevel = pageLevel(oldSection), newLevel = pageLevel(newSection);
         if (oldLevel != newLevel) {
             float y = newLevel * screenH;
-            page.animate().translationY(y).setDuration(420).setInterpolator(new DecelerateInterpolator(2f)).start();
-            upPage.animate().translationY(y - screenH).setDuration(420)
+            page.animate().translationY(y).setDuration(dur(420)).setInterpolator(new DecelerateInterpolator(2f)).start();
+            upPage.animate().translationY(y - screenH).setDuration(dur(420))
                     .setInterpolator(new DecelerateInterpolator(2f)).start();
             if ((oldLevel == 0) != (newLevel == 0)) {
                 boolean homeOn = isHomeCardsOnScreen(newSection);
@@ -1074,15 +1074,15 @@ public class MainActivity extends Activity {
         // Settings (gear) fades in over home.
         if ((oldSection == SETTINGS) != (newSection == SETTINGS)) {
             boolean open = newSection == SETTINGS;
-            page.animate().alpha(open ? 0f : 1f).setDuration(220).start(); // bell badge follows
+            page.animate().alpha(open ? 0f : 1f).setDuration(dur(220)).start(); // bell badge follows
             settingsPage.animate().cancel();
             if (open) {
                 settingsPage.setAlpha(0f);
                 settingsPage.setVisibility(View.VISIBLE);
-                settingsPage.animate().alpha(1f).setDuration(220).withEndAction(null).start();
+                settingsPage.animate().alpha(1f).setDuration(dur(220)).withEndAction(null).start();
             } else {
                 settingsScreen.hidden(); // Button Mapper works again
-                settingsPage.animate().alpha(0f).setDuration(180)
+                settingsPage.animate().alpha(0f).setDuration(dur(180))
                         .withEndAction(() -> settingsPage.setVisibility(View.GONE)).start();
                 if (wallpaperPreview != null) { // left Settings mid-preview (Home): saved one back
                     wallpaperPreview = null;
@@ -1098,15 +1098,15 @@ public class MainActivity extends Activity {
         // The card detail (short OK on a card) fades in over home the same way.
         if ((oldSection == DETAIL) != (newSection == DETAIL)) {
             boolean open = newSection == DETAIL;
-            page.animate().alpha(open ? 0f : 1f).setDuration(220).start();
+            page.animate().alpha(open ? 0f : 1f).setDuration(dur(220)).start();
             detailPage.animate().cancel();
             if (open) {
                 detailPage.setAlpha(0f);
                 detailPage.setVisibility(View.VISIBLE);
-                detailPage.animate().alpha(1f).setDuration(220).withEndAction(null).start();
+                detailPage.animate().alpha(1f).setDuration(dur(220)).withEndAction(null).start();
             } else {
                 detailScreen.hidden();
-                detailPage.animate().alpha(0f).setDuration(180)
+                detailPage.animate().alpha(0f).setDuration(dur(180))
                         .withEndAction(() -> detailPage.setVisibility(View.GONE)).start();
             }
             boolean homeOn = isHomeCardsOnScreen(newSection);
@@ -1118,7 +1118,7 @@ public class MainActivity extends Activity {
         if (onGridPage(oldSection) != onGridPage(newSection)) {
             boolean toGrid = onGridPage(newSection);
             page.animate().translationY(toGrid ? -gridShift() : 0)
-                    .setDuration(420).setInterpolator(new DecelerateInterpolator(2f)).start();
+                    .setDuration(dur(420)).setInterpolator(new DecelerateInterpolator(2f)).start();
             setHomeVisible(!toGrid, true);
             // Back on the home screen the peek shows the first row again.
             int scrolled = gridScroll();
@@ -1179,7 +1179,7 @@ public class MainActivity extends Activity {
         if (PEEK <= 0) return;
         View fade = findViewById(R.id.peekFade);
         fade.animate().cancel();
-        fade.animate().alpha(show ? 1f : 0f).setDuration(show ? 320 : 220).start();
+        fade.animate().alpha(show ? 1f : 0f).setDuration(dur(show ? 320 : 220)).start();
     }
 
     private void updateGridChrome() {
@@ -1201,13 +1201,13 @@ public class MainActivity extends Activity {
     private void setHomeVisible(boolean visible, boolean animate) {
         View topFade = findViewById(R.id.gridTopFade);
         topFade.animate().cancel();
-        if (animate) topFade.animate().alpha(visible ? 0f : 1f).setDuration(visible ? 220 : 320).start();
+        if (animate) topFade.animate().alpha(visible ? 0f : 1f).setDuration(dur(visible ? 220 : 320)).start();
         else topFade.setAlpha(visible ? 0f : 1f);
 
         gridHeader.animate().cancel();
         if (!visible) gridHeader.setVisibility(View.VISIBLE);
         if (animate) {
-            gridHeader.animate().alpha(visible ? 0f : 1f).setDuration(visible ? 180 : 300)
+            gridHeader.animate().alpha(visible ? 0f : 1f).setDuration(dur(visible ? 180 : 300))
                     .withEndAction(visible ? () -> gridHeader.setVisibility(View.GONE) : null).start();
         } else {
             gridHeader.setAlpha(visible ? 0f : 1f);
@@ -1218,7 +1218,7 @@ public class MainActivity extends Activity {
         gridFooterHint.animate().cancel();
         if (wantFooter) gridFooterHint.setVisibility(View.VISIBLE);
         if (animate) {
-            gridFooterHint.animate().alpha(wantFooter ? 1f : 0f).setDuration(wantFooter ? 300 : 180)
+            gridFooterHint.animate().alpha(wantFooter ? 1f : 0f).setDuration(dur(wantFooter ? 300 : 180))
                     .withEndAction(!wantFooter ? () -> gridFooterHint.setVisibility(View.GONE) : null).start();
         } else {
             gridFooterHint.setAlpha(wantFooter ? 1f : 0f);
@@ -1226,13 +1226,13 @@ public class MainActivity extends Activity {
         }
 
         grid.animate().cancel();
-        if (animate) grid.animate().alpha(visible ? PEEK_ALPHA : 1f).setDuration(visible ? 320 : 220).start();
+        if (animate) grid.animate().alpha(visible ? PEEK_ALPHA : 1f).setDuration(dur(visible ? 320 : 220)).start();
         else grid.setAlpha(visible ? PEEK_ALPHA : 1f);
         View dockBand = findViewById(R.id.dockBand);
         for (View v : homeViews) {
             if (v == dockBand && !dockShown) continue;
             v.animate().cancel();
-            if (animate) v.animate().alpha(visible ? 1f : 0f).setDuration(visible ? 320 : 220).start();
+            if (animate) v.animate().alpha(visible ? 1f : 0f).setDuration(dur(visible ? 320 : 220)).start();
             else v.setAlpha(visible ? 1f : 0f);
         }
     }
@@ -1264,7 +1264,7 @@ public class MainActivity extends Activity {
         if (v == null) return;
         v.animate().cancel();
         if (animate) {
-            v.animate().scaleX(scale).scaleY(scale).setDuration(180)
+            v.animate().scaleX(scale).scaleY(scale).setDuration(dur(180))
                     .setInterpolator(new DecelerateInterpolator()).start();
         } else {
             v.setScaleX(scale);
@@ -1274,7 +1274,7 @@ public class MainActivity extends Activity {
             label.animate().cancel();
             label.setTextColor(on ? 0xFFFFFBF7 : 0xD9FFEAD6);
             float targetAlpha = on ? 1f : GRID_LABEL_IDLE_ALPHA;
-            if (animate) label.animate().alpha(targetAlpha).setDuration(180).start();
+            if (animate) label.animate().alpha(targetAlpha).setDuration(dur(180)).start();
             else label.setAlpha(targetAlpha);
         }
     }
@@ -1393,8 +1393,8 @@ public class MainActivity extends Activity {
         }
         float a = show ? 1f : 0f;
         if (animate) {
-            hero.animate().alpha(a).setDuration(220).start();
-            glow.animate().alpha(a).setDuration(320).start();
+            hero.animate().alpha(a).setDuration(dur(220)).start();
+            glow.animate().alpha(a).setDuration(dur(320)).start();
         } else {
             hero.setAlpha(a);
             glow.setAlpha(a);
@@ -1426,9 +1426,9 @@ public class MainActivity extends Activity {
         float targetX = Math.max(minX, Math.min(maxX, anchorCenterX - heroW / 2f));
         float glowX = anchorCenterX - screenW / 2f;
         if (animate) {
-            hero.animate().translationX(targetX).setDuration(180)
+            hero.animate().translationX(targetX).setDuration(dur(180))
                     .setInterpolator(new DecelerateInterpolator()).start();
-            glow.animate().translationX(glowX).setDuration(240)
+            glow.animate().translationX(glowX).setDuration(dur(240))
                     .setInterpolator(new DecelerateInterpolator()).start();
         } else {
             hero.setTranslationX(targetX);
@@ -1443,7 +1443,7 @@ public class MainActivity extends Activity {
             return;
         }
         glowAnim = ValueAnimator.ofArgb(glowColor, color);
-        glowAnim.setDuration(350);
+        glowAnim.setDuration(dur(350));
         glowAnim.addUpdateListener(a -> applyGlow((int) a.getAnimatedValue()));
         glowAnim.start();
     }
@@ -1983,7 +1983,7 @@ public class MainActivity extends Activity {
         menu.setVisibility(View.VISIBLE);
         menu.setAlpha(0f);
         menu.setTranslationY(-px(8));
-        menu.animate().alpha(1f).translationY(0).setDuration(160).start();
+        menu.animate().alpha(1f).translationY(0).setDuration(dur(160)).start();
         moveFocus(MENU, Math.max(0, Math.min(focus, items.size() - 1)));
     }
 
@@ -2086,7 +2086,7 @@ public class MainActivity extends Activity {
     }
 
     private void closeMenu() {
-        menu.animate().alpha(0f).translationY(-px(8)).setDuration(120)
+        menu.animate().alpha(0f).translationY(-px(8)).setDuration(dur(120))
                 .withEndAction(() -> menu.setVisibility(View.GONE)).start();
         int sec = menuReturnSection, idx = menuReturnIdx;
         menuReturnSection = TOP;
@@ -2242,6 +2242,9 @@ public class MainActivity extends Activity {
             case LauncherSettings.WEATHER_FX:
                 weather.settingsChanged();
                 break;
+            case LauncherSettings.LIGHT_MODE:
+                applyLightMode();
+                break;
             case LauncherSettings.WALL_DIM:
                 applyWallpaperDim();
                 break;
@@ -2268,10 +2271,14 @@ public class MainActivity extends Activity {
     private void applyCardSettings() {
         View prayerCard = findViewById(R.id.prayerPanel), weatherCard = findViewById(R.id.weatherPanel),
                 soccerCard = findViewById(R.id.soccerPanel);
+        boolean light = LauncherSettings.lightMode(this);
         boolean showPrayer = LauncherSettings.flag(this, LauncherSettings.SHOW_PRAYER);
         prayerCard.setVisibility(showPrayer ? View.VISIBLE : View.GONE);
-        weatherCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_WEATHER) ? View.VISIBLE : View.GONE);
-        soccerCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER) ? View.VISIBLE : View.GONE);
+        // Mode Enteng: the heavy cards are not loaded (weather fetch/render stops in
+        // WeatherPanel.refresh, soccer polling in setSoccerVisible, system sampling in
+        // showSystem). Prayer, Daily and Now Playing stay — music is never sacrificed.
+        weatherCard.setVisibility(!light && LauncherSettings.flag(this, LauncherSettings.SHOW_WEATHER) ? View.VISIBLE : View.GONE);
+        soccerCard.setVisibility(!light && LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER) ? View.VISIBLE : View.GONE);
         showDaily();
         findViewById(R.id.sysPanel).setVisibility(showSystem() ? View.VISIBLE : View.GONE);
         applyCompactCards(!dock.isEmpty());
@@ -2288,6 +2295,44 @@ public class MainActivity extends Activity {
         placeNowPlaying();
     }
 
+    /** Animation length: 0 in Mode Enteng (every setDuration in this file goes through here,
+     *  so transitions land instantly and end actions still fire), else as written. */
+    private int dur(int ms) {
+        return LauncherSettings.lightMode(this) ? 0 : ms;
+    }
+
+    /**
+     * Mode Enteng on/off, applied live: animations stop (dur), heavy cards unload via
+     * applyCardSettings, the wallpaper falls back to a still photo at half decode size,
+     * weather effects stop. Turning it off restores everything from the saved choices —
+     * nothing is overwritten.
+     */
+    private void applyLightMode() {
+        boolean light = LauncherSettings.lightMode(this);
+        if (light && weatherFx != null) weatherFx.pause();
+        else if (live && weatherFx != null) weatherFx.resume();
+        applyCardSettings();
+        loadWallpaper();
+        if (!light) weather.settingsChanged(); // fetch again now, not at the next minute
+    }
+
+    /** Small-RAM TV, never decided: offer Mode Enteng once. Declining is final; the
+     *  switch stays in Settings → Beranda either way. */
+    private void maybeOfferLightMode() {
+        if (!LauncherSettings.lightOfferDue(this)) return;
+        LauncherSettings.markLightOffered(this);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Mode Enteng")
+                .setMessage("RAM TV ini kecil. Mode Enteng mematikan kartu cuaca, sepak bola, "
+                        + "dan sistem, efek cuaca, wallpaper video, dan animasi supaya beranda "
+                        + "lebih ringan. Musik latar tetap jalan. Bisa diubah kapan saja di "
+                        + "Pengaturan → Beranda.")
+                .setPositiveButton("Aktifkan", (d, w) ->
+                        LauncherSettings.setFlag(this, LauncherSettings.LIGHT_MODE, true))
+                .setNegativeButton("Tidak usah", null)
+                .show();
+    }
+
     private boolean isHomeCardsOnScreen(int sec) {
         return !onGridPage(sec) && !onUpPage(sec) && sec != SETTINGS && sec != DETAIL;
     }
@@ -2299,7 +2344,8 @@ public class MainActivity extends Activity {
     }
 
     private boolean showSystem() {
-        return LauncherSettings.flag(this, LauncherSettings.SHOW_SYSTEM);
+        return !LauncherSettings.lightMode(this)
+                && LauncherSettings.flag(this, LauncherSettings.SHOW_SYSTEM);
     }
 
     /** The System card only samples while it's on screen and switched on. */
@@ -2310,7 +2356,8 @@ public class MainActivity extends Activity {
     /** The Soccer card only polls while Home is live, on screen, and switched on. */
     private void setSoccerVisible(boolean onScreen) {
         if (soccer != null) {
-            soccer.setVisible(live && onScreen && LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER));
+            soccer.setVisible(live && onScreen && !LauncherSettings.lightMode(this)
+                    && LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER));
         }
     }
 
@@ -2378,8 +2425,9 @@ public class MainActivity extends Activity {
 
     private void startWiggle(View v) {
         stopWiggle();
+        if (LauncherSettings.lightMode(this)) return; // no wiggle; a 0 ms infinite repeat would spin
         wiggle = ValueAnimator.ofFloat(-1.6f, 1.6f);
-        wiggle.setDuration(140);
+        wiggle.setDuration(dur(140));
         wiggle.setRepeatCount(ValueAnimator.INFINITE);
         wiggle.setRepeatMode(ValueAnimator.REVERSE);
         wiggle.addUpdateListener(a -> v.setRotation((float) a.getAnimatedValue()));
@@ -2504,6 +2552,13 @@ public class MainActivity extends Activity {
     /** The wallpaper chosen in Settings: a photo (below) or a live video (further below). */
     private void loadWallpaper() {
         String choice = wallpaperPreview != null ? wallpaperPreview : LauncherSettings.wallpaper(this);
+        // Mode Enteng: never a video (or the daily Bing fetch) — the last still photo the
+        // user chose, decoded at half size below. Their saved choice is untouched.
+        if (wallpaperPreview == null && LauncherSettings.lightMode(this)
+                && (LiveWallpapers.isVideo(choice) || Wallpapers.BING.equals(choice))) {
+            choice = LauncherSettings.wallpaperPhoto(this);
+            if (Wallpapers.BING.equals(choice)) choice = Wallpapers.DEFAULT;
+        }
         if (LiveWallpapers.isVideo(choice)) {
             loadVideoWallpaper(choice);
             return;
@@ -2545,7 +2600,10 @@ public class MainActivity extends Activity {
                 });
             }, "wallpaper-fetch").start();
         }
-        long stamp = found == null ? 0 : found.getPath().hashCode() * 31L ^ found.lastModified() ^ found.length();
+        // The light decode is a different bitmap of the same file: stamp it apart so toggling
+        // Mode Enteng actually reloads instead of keeping the full-size one (or vice versa).
+        long stamp = found == null ? 0 : found.getPath().hashCode() * 31L ^ found.lastModified() ^ found.length()
+                ^ (LauncherSettings.lightMode(this) && wallpaperPreview == null ? 0x11E57L : 0);
         if (stamp == wallpaperStamp) return;
         wallpaperStamp = stamp;
         // Over a wallpaper the peek shadow is light; on plain black it fades to near-black.
@@ -2565,7 +2623,11 @@ public class MainActivity extends Activity {
             o.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(file.getPath(), o);
             o.inSampleSize = 1;
-            while (o.outWidth / (o.inSampleSize * 2) >= screenW && o.outHeight / (o.inSampleSize * 2) >= screenH) {
+            // Mode Enteng decodes at half the screen: a quarter of the bitmap memory, and
+            // under the dim scrim nobody can tell on a small TV.
+            int wantW = LauncherSettings.lightMode(this) && wallpaperPreview == null ? screenW / 2 : screenW;
+            int wantH = LauncherSettings.lightMode(this) && wallpaperPreview == null ? screenH / 2 : screenH;
+            while (o.outWidth / (o.inSampleSize * 2) >= wantW && o.outHeight / (o.inSampleSize * 2) >= wantH) {
                 o.inSampleSize *= 2;
             }
             o.inJustDecodeBounds = false;
@@ -2754,7 +2816,7 @@ public class MainActivity extends Activity {
                 aturSkalaVideo(p);
                 videoView.setAlpha(0f);
                 if (live) p.start();
-                videoView.animate().alpha(1f).setDuration(400).withEndAction(() -> {
+                videoView.animate().alpha(1f).setDuration(dur(400)).withEndAction(() -> {
                     if (identity.equals(videoShown) && identity.equals(videoWanted)) {
                         wallpaper.setVisibility(View.GONE);
                     }
@@ -2950,6 +3012,10 @@ public class MainActivity extends Activity {
         if (section == NOW) focusHomeAnchor();
         refreshUsage();
         RemoteBridge.attach(remoteKeys);
+        // One-time Mode Enteng offer on a small-RAM TV, once home is actually in front.
+        main.postDelayed(() -> {
+            if (resumed && !isFinishing() && !isDestroyed()) maybeOfferLightMode();
+        }, 1200);
     }
 
     /**
@@ -3031,7 +3097,7 @@ public class MainActivity extends Activity {
         if (want == live) return;
         live = want;
         if (want) {
-            weatherFx.resume();
+            if (!LauncherSettings.lightMode(this)) weatherFx.resume();
             system.onResume();
             if (LauncherSettings.flag(this, LauncherSettings.SHOW_NOW)) nowPlaying.start();
         } else {
