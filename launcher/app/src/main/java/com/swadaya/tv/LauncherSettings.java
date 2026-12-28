@@ -34,7 +34,13 @@ final class LauncherSettings {
             SHOW_SOCCER = "show_soccer", SOCCER_LEAGUE = "soccer_league", SOCCER_TEAM = "soccer_team",
             PRAYER_SUBUH_OFFSET = "prayer_subuh_offset",
             SHOW_DAILY = "show_daily",
-            USER_NAME = "user_name";
+            USER_NAME = "user_name",
+            // Mode Enteng (Settings → Beranda): for small-RAM TVs. Heavy cards (weather, soccer,
+            // system), weather effects and video wallpaper stay unloaded, animations stop, and
+            // the photo wallpaper decodes at half size. Prayer/Daily/Now Playing stay: core
+            // features and background music are never sacrificed. Off unless switched on, or
+            // accepted from the one-time offer on a small-RAM TV (LIGHT_OFFERED once shown).
+            LIGHT_MODE = "light_mode", LIGHT_OFFERED = "light_mode_offered";
     // The info overlay's pills (Settings → Overlay info, OverlayPills): each pill has its own
     // show switch (starts on) and its own slot (Kiri/Tengah/Kanan). Indexed by OverlayPills.
     static final String STATUS_SPEED_SHOW = "status_speed_show", STATUS_SPEED_POS = "status_speed_pos",
@@ -104,7 +110,8 @@ final class LauncherSettings {
                 ALERT_UPDATE, ALERT_PLAY, ALERT_HDMI, ALERT_BT, ALERT_MEMORY}) {
             edit.putBoolean(key, false);
         }
-        edit.putInt(PRAYER_REMINDER, 0).putString(WALLPAPER, Wallpapers.NONE).apply();
+        edit.putInt(PRAYER_REMINDER, 0).putString(WALLPAPER, Wallpapers.NONE)
+                .putBoolean(LIGHT_MODE, true).putBoolean(LIGHT_OFFERED, true).apply();
     }
 
     /** Not a stored setting: tells listeners (the azan in RemoteService) to play once now. */
@@ -132,7 +139,34 @@ final class LauncherSettings {
     private static boolean defaultFlag(String key) {
         return !STATUS_BAR.equals(key) && !GLOBE_CLOUDS.equals(key) && !GLOBE_WIND.equals(key)
                 && !GLOBE_COUNTRIES.equals(key) && !GLOBE_TRAFFIC.equals(key)
-                && !PRAYER_SUBUH_OFFSET.equals(key) && !TRAFFIC_ALWAYS_ON.equals(key);
+                && !PRAYER_SUBUH_OFFSET.equals(key) && !TRAFFIC_ALWAYS_ON.equals(key)
+                && !LIGHT_MODE.equals(key) && !LIGHT_OFFERED.equals(key);
+    }
+
+    /** Mode Enteng is on: heavy cards/effects/video wallpaper unloaded, animations stopped. */
+    static boolean lightMode(Context ctx) {
+        return flag(ctx, LIGHT_MODE);
+    }
+
+    /** At or below this much total RAM the one-time Mode Enteng offer is shown (1.5 GB). */
+    static final long LIGHT_RAM_LIMIT = 1536L * 1024 * 1024;
+
+    /** Pure form for tests: offer once, only on a small-RAM TV that hasn't decided yet. */
+    static boolean lightOfferDue(long totalRam, boolean lightOn, boolean alreadyOffered) {
+        return totalRam > 0 && totalRam <= LIGHT_RAM_LIMIT && !lightOn && !alreadyOffered;
+    }
+
+    static boolean lightOfferDue(Context ctx) {
+        android.app.ActivityManager am = ctx.getSystemService(android.app.ActivityManager.class);
+        if (am == null) return false;
+        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+        am.getMemoryInfo(mi);
+        return lightOfferDue(mi.totalMem, lightMode(ctx), flag(ctx, LIGHT_OFFERED));
+    }
+
+    /** The offer was shown (accepted or not): never ask again; the switch stays in Settings. */
+    static void markLightOffered(Context ctx) {
+        prefs(ctx).edit().putBoolean(LIGHT_OFFERED, true).apply();
     }
 
     static void setFlag(Context ctx, String key, boolean on) {

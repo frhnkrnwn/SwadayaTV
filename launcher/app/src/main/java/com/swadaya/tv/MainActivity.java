@@ -522,6 +522,9 @@ public class MainActivity extends Activity {
         });
         LauncherSettings.addListener(settingsChanged);
         LauncherSettings.detectZone(this); // the prayer zone's Auto: the TV's zone from its location
+        // Mode Enteng from the start: no animation at all (applyCardSettings unloads the
+        // heavy cards, loadWallpaper in onResume picks the still photo).
+        ValueAnimator.setDurationScale(LauncherSettings.lightMode(this) ? 0f : 1f);
         applyCardSettings();
         loadApps(); // restores focus when the list arrives
         startForegroundService(new Intent(this, RemoteService.class));
@@ -2242,6 +2245,9 @@ public class MainActivity extends Activity {
             case LauncherSettings.WEATHER_FX:
                 weather.settingsChanged();
                 break;
+            case LauncherSettings.LIGHT_MODE:
+                applyLightMode();
+                break;
             case LauncherSettings.WALL_DIM:
                 applyWallpaperDim();
                 break;
@@ -2268,10 +2274,14 @@ public class MainActivity extends Activity {
     private void applyCardSettings() {
         View prayerCard = findViewById(R.id.prayerPanel), weatherCard = findViewById(R.id.weatherPanel),
                 soccerCard = findViewById(R.id.soccerPanel);
+        boolean light = LauncherSettings.lightMode(this);
         boolean showPrayer = LauncherSettings.flag(this, LauncherSettings.SHOW_PRAYER);
         prayerCard.setVisibility(showPrayer ? View.VISIBLE : View.GONE);
-        weatherCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_WEATHER) ? View.VISIBLE : View.GONE);
-        soccerCard.setVisibility(LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER) ? View.VISIBLE : View.GONE);
+        // Mode Enteng: the heavy cards are not loaded (weather fetch/render stops in
+        // WeatherPanel.refresh, soccer polling in setSoccerVisible, system sampling in
+        // showSystem). Prayer, Daily and Now Playing stay — music is never sacrificed.
+        weatherCard.setVisibility(!light && LauncherSettings.flag(this, LauncherSettings.SHOW_WEATHER) ? View.VISIBLE : View.GONE);
+        soccerCard.setVisibility(!light && LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER) ? View.VISIBLE : View.GONE);
         showDaily();
         findViewById(R.id.sysPanel).setVisibility(showSystem() ? View.VISIBLE : View.GONE);
         applyCompactCards(!dock.isEmpty());
@@ -2288,6 +2298,39 @@ public class MainActivity extends Activity {
         placeNowPlaying();
     }
 
+    /**
+     * Mode Enteng on/off, applied live: animations stop (duration scale 0 in this process
+     * only; end actions still fire), heavy cards unload via applyCardSettings, the wallpaper
+     * falls back to a still photo at half decode size, weather effects stop. Turning it off
+     * restores everything from the saved choices — nothing is overwritten.
+     */
+    private void applyLightMode() {
+        boolean light = LauncherSettings.lightMode(this);
+        ValueAnimator.setDurationScale(light ? 0f : 1f);
+        if (light && weatherFx != null) weatherFx.pause();
+        else if (live && weatherFx != null) weatherFx.resume();
+        applyCardSettings();
+        loadWallpaper();
+        if (!light) weather.settingsChanged(); // fetch again now, not at the next minute
+    }
+
+    /** Small-RAM TV, never decided: offer Mode Enteng once. Declining is final; the
+     *  switch stays in Settings → Beranda either way. */
+    private void maybeOfferLightMode() {
+        if (!LauncherSettings.lightOfferDue(this)) return;
+        LauncherSettings.markLightOffered(this);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Mode Enteng")
+                .setMessage("RAM TV ini kecil. Mode Enteng mematikan kartu cuaca, sepak bola, "
+                        + "dan sistem, efek cuaca, wallpaper video, dan animasi supaya beranda "
+                        + "lebih ringan. Musik latar tetap jalan. Bisa diubah kapan saja di "
+                        + "Pengaturan → Beranda.")
+                .setPositiveButton("Aktifkan", (d, w) ->
+                        LauncherSettings.setFlag(this, LauncherSettings.LIGHT_MODE, true))
+                .setNegativeButton("Tidak usah", null)
+                .show();
+    }
+
     private boolean isHomeCardsOnScreen(int sec) {
         return !onGridPage(sec) && !onUpPage(sec) && sec != SETTINGS && sec != DETAIL;
     }
@@ -2299,7 +2342,8 @@ public class MainActivity extends Activity {
     }
 
     private boolean showSystem() {
-        return LauncherSettings.flag(this, LauncherSettings.SHOW_SYSTEM);
+        return !LauncherSettings.lightMode(this)
+                && LauncherSettings.flag(this, LauncherSettings.SHOW_SYSTEM);
     }
 
     /** The System card only samples while it's on screen and switched on. */
@@ -2310,7 +2354,8 @@ public class MainActivity extends Activity {
     /** The Soccer card only polls while Home is live, on screen, and switched on. */
     private void setSoccerVisible(boolean onScreen) {
         if (soccer != null) {
-            soccer.setVisible(live && onScreen && LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER));
+            soccer.setVisible(live && onScreen && !LauncherSettings.lightMode(this)
+                    && LauncherSettings.flag(this, LauncherSettings.SHOW_SOCCER));
         }
     }
 
@@ -2504,6 +2549,13 @@ public class MainActivity extends Activity {
     /** The wallpaper chosen in Settings: a photo (below) or a live video (further below). */
     private void loadWallpaper() {
         String choice = wallpaperPreview != null ? wallpaperPreview : LauncherSettings.wallpaper(this);
+        // Mode Enteng: never a video (or the daily Bing fetch) — the last still photo the
+        // user chose, decoded at half size below. Their saved choice is untouched.
+        if (wallpaperPreview == null && LauncherSettings.lightMode(this)
+                && (LiveWallpapers.isVideo(choice) || Wallpapers.BING.equals(choice))) {
+            choice = LauncherSettings.wallpaperPhoto(this);
+            if (Wallpapers.BING.equals(choice)) choice = Wallpapers.DEFAULT;
+        }
         if (LiveWallpapers.isVideo(choice)) {
             loadVideoWallpaper(choice);
             return;
@@ -2545,7 +2597,10 @@ public class MainActivity extends Activity {
                 });
             }, "wallpaper-fetch").start();
         }
-        long stamp = found == null ? 0 : found.getPath().hashCode() * 31L ^ found.lastModified() ^ found.length();
+        // The light decode is a different bitmap of the same file: stamp it apart so toggling
+        // Mode Enteng actually reloads instead of keeping the full-size one (or vice versa).
+        long stamp = found == null ? 0 : found.getPath().hashCode() * 31L ^ found.lastModified() ^ found.length()
+                ^ (LauncherSettings.lightMode(this) && wallpaperPreview == null ? 0x11E57L : 0);
         if (stamp == wallpaperStamp) return;
         wallpaperStamp = stamp;
         // Over a wallpaper the peek shadow is light; on plain black it fades to near-black.
@@ -2565,7 +2620,11 @@ public class MainActivity extends Activity {
             o.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(file.getPath(), o);
             o.inSampleSize = 1;
-            while (o.outWidth / (o.inSampleSize * 2) >= screenW && o.outHeight / (o.inSampleSize * 2) >= screenH) {
+            // Mode Enteng decodes at half the screen: a quarter of the bitmap memory, and
+            // under the dim scrim nobody can tell on a small TV.
+            int wantW = LauncherSettings.lightMode(this) && wallpaperPreview == null ? screenW / 2 : screenW;
+            int wantH = LauncherSettings.lightMode(this) && wallpaperPreview == null ? screenH / 2 : screenH;
+            while (o.outWidth / (o.inSampleSize * 2) >= wantW && o.outHeight / (o.inSampleSize * 2) >= wantH) {
                 o.inSampleSize *= 2;
             }
             o.inJustDecodeBounds = false;
@@ -2950,6 +3009,10 @@ public class MainActivity extends Activity {
         if (section == NOW) focusHomeAnchor();
         refreshUsage();
         RemoteBridge.attach(remoteKeys);
+        // One-time Mode Enteng offer on a small-RAM TV, once home is actually in front.
+        main.postDelayed(() -> {
+            if (resumed && !isFinishing() && !isDestroyed()) maybeOfferLightMode();
+        }, 1200);
     }
 
     /**
@@ -3031,7 +3094,7 @@ public class MainActivity extends Activity {
         if (want == live) return;
         live = want;
         if (want) {
-            weatherFx.resume();
+            if (!LauncherSettings.lightMode(this)) weatherFx.resume();
             system.onResume();
             if (LauncherSettings.flag(this, LauncherSettings.SHOW_NOW)) nowPlaying.start();
         } else {

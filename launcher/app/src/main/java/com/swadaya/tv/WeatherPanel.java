@@ -177,6 +177,11 @@ final class WeatherPanel {
 
     /** Called every minute (clock tick) and on resume: shows what's kept, fetches what's old. */
     void refresh() {
+        // Mode Enteng: no fetch, no render, no effects — the card is not loaded at all.
+        if (LauncherSettings.lightMode(ctx)) {
+            if (effects != null) effects.setWeather(Weather.FX_NONE, false, false);
+            return;
+        }
         // Fetched for the card or the effects (the effects work with the card hidden); both off: nothing.
         if (!LauncherSettings.flag(ctx, LauncherSettings.SHOW_WEATHER)
                 && !LauncherSettings.flag(ctx, LauncherSettings.WEATHER_FX)) {
@@ -299,7 +304,8 @@ final class WeatherPanel {
         kodeCuaca = cur == null || nowOld ? -1 : cur.code;
         if (effects != null) {
             // The weather now (an old reading counts as none): rain, lightning, and haze when the air is unhealthy.
-            boolean on = LauncherSettings.flag(ctx, LauncherSettings.WEATHER_FX);
+            boolean on = LauncherSettings.flag(ctx, LauncherSettings.WEATHER_FX)
+                    && !LauncherSettings.lightMode(ctx);
             int code = kodeCuaca;
             effects.setWeather(on ? Weather.rainEffect(code) : Weather.FX_NONE, on && Weather.thunder(code),
                     on && air != null && air.aqi > 100);
